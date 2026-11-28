@@ -2210,6 +2210,15 @@ The descriptor→`@N`-template renderer lived only in `md-cli` (`format/text.rs:
 - **Status:** OPEN. Partly advanced by the BIP-alignment cycle's `Vector.path` corpus-machinery + the new keyless vectors (Phase 3); the pathless partial-decode contract is downstream of the toolkit brainstorm.
 - **Tier:** `test` (cross-repo). **Companion:** `mnemonic-toolkit/design/FOLLOWUPS.md` → `roundtrip-testing-keyless-and-pathless-descriptors` (toolkit bundle/verify leg) + the parked `pathless-wallet-backup-partial-decode` brainstorm.
 
+### `md-mk-k-of-n-shares-plan` — plan K-of-N share encoding for md1 and mk1 (kept, not retired)
+
+- **Surfaced:** 2026-11-28 incomplete-CLI survey (`/mnt/project-files/incomplete-cli-2026-11-28/md-mk-ms.md` finding 9): the CLAUDE.md files promise "K-of-N share encoding is planned across the family in v0.2+, ms1 first", but no spec, plan, FOLLOWUP or BIP text tracked it. ms1 ships K-of-N (`ms split`/`combine`, `mnemonic ms-shares`); md1 and mk1 do not.
+- **What:** write the design for splitting an md1 policy card and an mk1 key card into K-of-N shares (threshold, share index and set id in the header; BCH stays the per-format fork), then the codec and CLI verbs (`split`/`combine`, matching `ms`).
+- **Ruling:** Brian, 2026-11-28: "I don't want to retire either. If they don't work right, warn and don't exit 0." So the feature stays planned; until it ships, any path that meets something it cannot handle correctly warns and exits nonzero, never 0.
+- **Status:** OPEN (planning; no design yet).
+- **Tier:** `feature` / cross-repo.
+- **Companion:** `mnemonic-key/design/FOLLOWUPS.md` → `md-mk-k-of-n-shares-plan` (mk1 leg).
+
 ### `impl-bch-erasure-decoding-md-mk` — port erasure-aware BCH decoding to md1 (+ mk1 companion), then re-upgrade the BIP MUST
 
 - **Surfaced:** 2026-07-10, cross-repo BIP-alignment cycle. Consolidated bug list `mnemonic-toolkit/design/BUGLIST_bip_alignment_cycle_2026-07-10.md` (downgrade-ledger DG-1); md1 SPEC `design/SPEC_md1_bip_alignment_and_code_honesty.md` §B-I5. The md1 BIP specified erasure-aware BCH decoding ("correct up to 8 erasures / 13–15 consecutive") as a MUST. Ground-truth check (this cycle): that capability does NOT exist in md-codec — `md repair` (`chunk.rs::decode_with_correction`) implements BCH **substitution**-error correction only (BM+Forney, t=4). Erasure decoding exists ONLY in the separate `wc-codec` word-card RS layer (`recover_up_to_m_erasures`), not in md-codec's bech32 BCH layer. This cycle downgraded the BIP MUST → SHOULD/informative (code-distance note) rather than ship a normative claim the reference decoder doesn't meet.
