@@ -17,11 +17,16 @@ from v0.x — see [`MIGRATION.md`](../../MIGRATION.md) and
 
 ## Install
 
-In-repo (recommended while md-cli is pre-1.0 and unpublished):
+In-repo, from a checkout of this repository:
 
 ```sh
 cargo install --path crates/md-cli
 ```
+
+**Do not `cargo install md-cli` from crates.io:** the newest release there
+is 0.13.0, many releases behind this crate, and cargo installs it without a
+warning. The [constellation installer](https://github.com/bg002h/mnemonic-toolkit)
+installs the current release binary instead.
 
 This produces an `md` binary in `~/.cargo/bin/`. To enable the policy
 compiler subcommand (`md compile`, `md encode --from-policy`):
@@ -84,15 +89,15 @@ md compile 'thresh(2,pk(@0),pk(@1),pk(@2))' --context segwitv0
 # → wsh(multi(2,@0,@1,@2))
 ```
 
-`encode`, `decode`, `inspect`, `bytecode`, `address`, and `compile` accept
-`--json` for structured output (schema versioned as `md-cli/2`). `verify`
+`encode`, `decode`, `inspect`, `bytecode`, `address`, `descriptor`, `compose`,
+`repair` and `compile` accept `--json` for structured output (schema versioned as `md-cli/2`). `verify`
 reports match/mismatch via exit code (0 = match, 1 = mismatch). Each
 subcommand's `--help` shows a worked example.
 
 ### Network selection
 
-`md encode`, `md verify`, and `md address` accept
-`--network mainnet|testnet|signet|regtest` (default `mainnet`). The wire
+`md encode`, `md verify`, `md address`, `md descriptor` and `md decompose`
+accept `--network mainnet|testnet|signet|regtest` (default `mainnet`). The wire
 format does not carry network — it's a CLI-side convenience for
 xpub/tpub validation and address rendering. `md decode`/`inspect`/`bytecode`
 are network-agnostic; pass `--network` to `md address` when rendering
@@ -169,4 +174,6 @@ inspection. Tracked for resolution at
 
 ## License
 
-MIT License — see [`../../LICENSE`](../../LICENSE).
+Dual-licensed, at your option, under the MIT License or the Unlicense
+(SPDX `MIT OR Unlicense`) — see [`../../LICENSE`](../../LICENSE) and
+[`../../UNLICENSE`](../../UNLICENSE).

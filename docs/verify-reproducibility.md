@@ -10,11 +10,14 @@
 > ~15-line caller stub (`.github/workflows/man-pages.yml` `repro` job), the
 > re-homed `musl-binaries` build, and `Cross.toml`.
 >
-> **`md` is fork-free.** Unlike the toolkit, `md` does NOT depend on the
-> miniscript `[patch.crates-io]` git fork (it uses the crates.io
-> `miniscript = "13.0.0"`). Its `cargo vendor` graph is a clean crates.io graph,
-> so the `[source]` activation is the **TWO-block** form (crates-io +
-> vendored-sources) — there is **no git-fork `[source]` stanza** here.
+> **`md` depends on a miniscript git fork.** Since 2026-08-20 (commit
+> `5b4d20ad`) the root `Cargo.toml` patches `miniscript` to a git rev of
+> `rust-bitcoin/rust-miniscript` (`[patch.crates-io]`), and `vendor/miniscript`
+> holds that rev's source. So the offline build needs the **THREE-block**
+> `[source]` activation (crates-io + the miniscript git source +
+> vendored-sources), the same form CI's `.github/workflows/man-pages.yml` uses.
+> The two-block form (crates-io + vendored-sources only) fails under
+> `--offline`: cargo cannot load the git-sourced `miniscript` dependency.
 
 ## 1. What reproducibility buys you — provenance, not just integrity
 
@@ -96,9 +99,29 @@ literals are what make the `--remap-path-prefix` from-side a known constant
 
 ## 4. The exact x86_64 build command + full env
 
-Run **inside the pinned container**, at the fixed `/build/src`, with
-`--network=none` (the build is fully offline against the committed `vendor/`
-tree):
+First read the miniscript rev from the committed `Cargo.lock` (CI's
+`resolve-miniscript-rev` job reads the same entry), and build the three-block
+`[source]` arguments from it:
+
+```sh
+MINISCRIPT_REV="$(sed -n '/^name = "miniscript"$/,/^source = /s/^source = .*?rev=\([0-9a-f]\{40\}\)#.*/\1/p' Cargo.lock)"
+GIT_SRC="git+https://github.com/rust-bitcoin/rust-miniscript?rev=${MINISCRIPT_REV}"
+SRC_CONFIG=(
+  --config 'source.crates-io.replace-with="vendored-sources"'
+  --config "source.\"${GIT_SRC}\".git=\"https://github.com/rust-bitcoin/rust-miniscript\""
+  --config "source.\"${GIT_SRC}\".rev=\"${MINISCRIPT_REV}\""
+  --config "source.\"${GIT_SRC}\".replace-with=\"vendored-sources\""
+  --config 'source.vendored-sources.directory="vendor"'
+)
+```
+
+`MINISCRIPT_REV` must be a 40-hex rev; if it is empty, stop. If `Cargo.lock`
+lists any other `source = "git+…"` line, these five arguments do not cover it
+and the offline build fails (CI's `prep` step refuses in that case).
+
+Then run the build **inside the pinned container**, at the fixed `/build/src`,
+with `--network=none` (the build is fully offline against the committed
+`vendor/` tree):
 
 ```sh
 docker run --rm --network=none \
@@ -110,18 +133,20 @@ docker run --rm --network=none \
   -e CARGO_BUILD_RUSTFLAGS="--remap-path-prefix=/build/src=/build --remap-path-prefix=/cargo=/cargo" \
   -e CFLAGS="-ffile-prefix-map=/build/src=/build -ffile-prefix-map=/cargo=/cargo" \
   -e CFLAGS_x86_64_unknown_linux_musl="-ffile-prefix-map=/build/src=/build -ffile-prefix-map=/cargo=/cargo" \
+  -e VER="<VER>" \
   "$CONTAINER_IMAGE" \
   bash -euxo pipefail -c '
     umask 022
     cargo build --locked --offline --release \
-      --target x86_64-unknown-linux-musl -p md-cli --bin md \
-      --config '"'"'source.crates-io.replace-with="vendored-sources"'"'"' \
-      --config '"'"'source.vendored-sources.directory="vendor"'"'"'
+      --target x86_64-unknown-linux-musl -p md-cli --bin md "$@"
     tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" \
       -cf - -C target/x86_64-unknown-linux-musl/release md \
-      | gzip -n -9 > md-<VER>-x86_64-linux-musl.tar.gz
-  '
+      | gzip -n -9 > "md-${VER}-x86_64-linux-musl.tar.gz"
+  ' bash "${SRC_CONFIG[@]}"
 ```
+
+The `[source]` arguments go in as positional arguments (`"$@"`), as in CI, so
+the shell quoting of the git-source keys survives the `bash -c` boundary.
 
 Notes on each load-bearing flag:
 
@@ -138,22 +163,27 @@ Notes on each load-bearing flag:
 - **`CFLAGS` / `CFLAGS_<triple>` `-ffile-prefix-map`** strips absolute paths from
   the libsecp256k1 objects compiled by `cc-rs` under `musl-gcc`.
 - **`SOURCE_DATE_EPOCH`** neutralizes `cc`'s `__DATE__` / `__TIME__`.
-- **The TWO-block job-scoped `[source]` activation is mandatory.** The `vendor/`
+- **The THREE-block job-scoped `[source]` activation is mandatory.** The `vendor/`
   directory is committed but **inert** — there is **no committed `.cargo/config.toml
   [source]` block** (a repo-global `[source]` block would bleed into every other
   cargo job via cargo's directory-ancestry config discovery). The redirect is
   activated **job-scoped** on the build command via `cargo --config` (stable
-  since 1.63). Because `md` is **fork-free**, only the two `cargo vendor`-emitted
-  blocks are needed (crates-io + vendored-sources) — there is **no git-fork
-  `source."git+…"` stanza** (that block exists only in the toolkit, which depends
-  on the miniscript fork). An external rebuilder MUST pass the same two
-  `--config` overrides (or use an isolated `$CARGO_HOME/config.toml` carrying the
-  verbatim `cargo vendor` output).
+  since 1.63). Because `md` patches `miniscript` to a git rev, three blocks are
+  needed: crates-io, the `source."git+https://github.com/rust-bitcoin/rust-miniscript?rev=<REV>"`
+  stanza, and vendored-sources. The two-block form fails under `--offline` with
+  `failed to load source for dependency miniscript` (CI shipped no x86_64 musl
+  asset after 0.12.0 because of it; `man-pages.yml`, F-678). An external
+  rebuilder MUST pass the same five `--config` overrides (or use an isolated
+  `$CARGO_HOME/config.toml` carrying the verbatim `cargo vendor` output).
 - **`--locked --offline`** + the committed `vendor/` tree mean the compile
   touches **no live external registry or git host** at build OR vendor time.
 
-This is the EXACT command the maintainer's CI runs (re-homed into the same
-container — see `.github/workflows/man-pages.yml` `musl-binaries` x86_64 leg).
+This is the command the maintainer's CI runs (re-homed into the same
+container — see `.github/workflows/man-pages.yml` `musl-binaries` x86_64 leg,
+whose `prep` step writes the same five `--config` arguments). CI also checks
+the rustc dep-info afterwards to prove `miniscript` compiled from
+`vendor/miniscript`, not from a git checkout; you can do the same:
+`grep -l '/vendor/miniscript/src/lib\.rs' target/x86_64-unknown-linux-musl/release/deps/miniscript-*.d`.
 
 ## 5. Expected per-artifact SHA-256 + the provenance tuple
 
@@ -248,10 +278,12 @@ effective* — when the two real paths differ.
 `man-pages.yml` has a `workflow_dispatch` trigger; a bare "Run workflow" click
 runs the `repro` caller job (the toolkit gate) against the current branch — the
 man-pages build + the release-upload steps are `if:`-guarded off for a manual
-dispatch, so only the gate runs. That proves `md`'s offline two-block
-reproducibility BEFORE any release tag relies on it.
+dispatch, so only the gate runs. Since F-678 the `musl-binaries` legs also
+build on a dispatch (they upload nothing). That proves `md`'s offline
+three-block reproducibility BEFORE any release tag relies on it.
 
-To reproduce the two-distinct-path proof yourself, inside the container:
+To reproduce the two-distinct-path proof yourself, inside the container (the
+scripts live in the toolkit's `ci/repro/`, not in this repo):
 
 ```sh
 # materialize the source at two distinct paths, then run the toolkit gate scripts:
@@ -260,9 +292,11 @@ ci/repro/cc-validate.sh  /build-a/src                # epoch load-bearing + zero
 ci/repro/gzip-residue.sh md-<VER>-x86_64-linux-musl.tar.gz 03
 ```
 
-(The `MINISCRIPT_REV` env the gate scripts read is **empty** for `md` — that
-selects the two-block `--config` form. The toolkit passes its own fork rev to
-select three-block.)
+(Set `MINISCRIPT_REV` to the rev read from `Cargo.lock` above before running
+them. The gate scripts select the three-block `--config` form from it; an empty
+`MINISCRIPT_REV` selects the two-block form, which cannot build `md` offline.
+Left unset, the scripts default to the toolkit's own rev, which is only correct
+while the two repos pin the same one.)
 
 ## 9. aarch64-unknown-linux-musl — built via `cross` under QEMU
 
@@ -313,18 +347,27 @@ CFLAGS="-ffile-prefix-map=/project=/build -ffile-prefix-map=/cargo=/cargo" \
 CFLAGS_aarch64_unknown_linux_musl="-ffile-prefix-map=/project=/build -ffile-prefix-map=/cargo=/cargo" \
 cross build --locked --offline --release \
   --target aarch64-unknown-linux-musl -p md-cli --bin md \
-  --config 'source.crates-io.replace-with="vendored-sources"' \
-  --config 'source.vendored-sources.directory="vendor"'
+  "${SRC_CONFIG[@]}"
 
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" \
   -cf - -C target/aarch64-unknown-linux-musl/release md \
   | gzip -n -9 > md-<VER>-aarch64-linux-musl.tar.gz
 ```
 
-The same TWO-block `[source]` activation (md is fork-free), the same `--locked
---offline`, the same gzip-pinned tar as the x86_64 leg. `cross` forwards the
-`--config` flags to the inner cargo; the committed `vendor/` (at
-`/project/vendor`) makes the build fully offline.
+`SRC_CONFIG` is the same five-argument THREE-block `[source]` activation as
+the x86_64 leg (§4), with the same `--locked --offline` and the same
+gzip-pinned tar. `cross` forwards the `--config` flags to the inner cargo, and
+the committed `vendor/` (at `/project/vendor`) supplies every crate, the
+miniscript fork included.
+
+> **cross fetches on the host first.** cross v0.2.5 runs a host-side
+> `cargo metadata` (no `--offline`, no `--config`) before it starts the
+> container, and that fetches the git `miniscript` into the host `CARGO_HOME`,
+> which cross mounts into the container. With the two-block form the build
+> then succeeds, but compiles `miniscript` from that fetch, not from `vendor/`.
+> Check the dep-info as in §4
+> (`target/aarch64-unknown-linux-musl/release/deps/miniscript-*.d` must name
+> `/vendor/miniscript/src/lib.rs`).
 
 > **Honest caveat — local rebuilds may not byte-match without the pinned env.**
 > A casual `cargo build`/`cross build` at an arbitrary `$PWD` without the remap +
