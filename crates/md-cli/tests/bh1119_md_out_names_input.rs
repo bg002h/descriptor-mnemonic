@@ -5,6 +5,9 @@
 //! fail on the base (exit code or stderr); c1-c7 pass on both. Each test runs
 //! the built `md` in a fresh directory holding the section 1 files.
 
+#[path = "common/repair_note.rs"]
+mod repair_note;
+
 use std::fs::{File, OpenOptions};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -399,11 +402,12 @@ fn n15_bytecode_stdout_appended_to_in_refuses() {
 fn n16_repair_stdout_appended_to_in_refuses() {
     let w = Row::new();
     let before = w.get("card.txt");
-    let r = w.run(
+    let mut r = w.run(
         &["repair", "--in", "card.txt"],
         Out::Append("card.txt"),
         None,
     );
+    r.stderr = repair_note::strip(&r.stderr);
     redirect_refused(&w, &r, &x2("--in card.txt"), "card.txt", &before);
 }
 

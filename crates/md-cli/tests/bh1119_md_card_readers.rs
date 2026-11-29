@@ -10,6 +10,9 @@
 
 #![allow(missing_docs)]
 
+#[path = "common/repair_note.rs"]
+mod repair_note;
+
 use std::process::Command;
 
 const S_DAMAGED: &str = "MD12QPQQXQQ8XTWHW4XWN4QH";
@@ -153,7 +156,7 @@ fn i3_c3_repair_mixed_case_input_refused_unchanged() {
     assert_eq!(code, 2);
     assert_eq!(out, "");
     assert_eq!(
-        err.trim_end(),
+        repair_note::strip(&err).trim_end(),
         "md: repair: codex32 decode error: chunk 0: string mixes upper and lower case (BIP-173 forbids mixed case)"
     );
 }
