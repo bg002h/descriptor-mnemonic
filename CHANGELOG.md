@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **`md repair` is hidden and deprecated** in favour of `mnemonic repair`
+  (mnemonic-toolkit `design/SPEC_repair_move.md` §6.1). It still runs with
+  the same flags, stdout and exit status. It no longer appears in `md --help`,
+  `gen-man` or `gui-schema` (which now skips every hidden verb);
+  `md repair --help` leads with `Deprecated: use \`mnemonic repair\` (it takes
+  the same md1 strings).`; and every run that parses prints one line, last on
+  stderr: `note: \`md repair\` is deprecated and will be removed in a later
+  release; use \`mnemonic repair\`, which takes the same md1 strings and exits
+  the same way.` A usage error prints clap's error alone. Do not merge before
+  a toolkit release carries `mnemonic repair`'s T1 (§6.2).
 - **BREAKING: exit codes follow the constellation exit-code spec**
   (mnemonic-engrave `design/SPEC_constellation_exit_codes.md`, revision 5, all
   eleven decisions as recommended). 0 is success; 64 a bad command line (nothing

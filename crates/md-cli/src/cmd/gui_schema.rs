@@ -63,7 +63,9 @@ pub(crate) fn build_schema(root: &Command) -> Value {
     let mut subcommands: Vec<Value> = Vec::new();
     for sub in root.get_subcommands() {
         let name = sub.get_name();
-        if HIDDEN_SUBCOMMANDS.contains(&name) {
+        // A `hide = true` verb (`repair`, deprecated in favour of
+        // `mnemonic repair`, SPEC_repair_move §6.1) is no GUI form either.
+        if HIDDEN_SUBCOMMANDS.contains(&name) || sub.is_hide_set() {
             continue;
         }
         subcommands.push(subcommand_to_json(sub));

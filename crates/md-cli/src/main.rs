@@ -22,6 +22,7 @@ mod process_hardening;
 mod seat;
 
 use clap::{Parser, Subcommand};
+use std::io::Write;
 use std::process::ExitCode;
 
 use error::CliError;
@@ -868,6 +869,8 @@ enum Command {
     #[cfg(feature = "json")]
     #[command(name = "gui-schema")]
     GuiSchema,
+    /// Deprecated: use `mnemonic repair` (it takes the same md1 strings).
+    ///
     /// BCH error-correction for md1 strings. Wraps `md_codec::decode_with_correction`
     /// and renders a per-chunk repair report.
     ///
@@ -886,6 +889,7 @@ enum Command {
     ///         added to the code above
     ///   64 -- a bad command line
     #[command(
+        hide = true,
         after_long_help = "ATOMIC SEMANTICS (multi-chunk):\n  When more than one md1 chunk is supplied, the call is atomic per plan\n  §1 D28: if ANY chunk fails BCH error-correction capacity (> 4 errors),\n  the WHOLE call exits 2 with the failing chunk index named on stderr.\n  NO partial corrected chunks are emitted on stdout.\n  An INCOMPLETE set (or one chunk of a larger set) is corrected chunk\n  by chunk and printed: exit 16 if a correction was applied, 0 if every\n  chunk was clean.\n\nINPUT FORMAT:\n  Accepts BOTH chunked-form md1 strings (those bearing a chunk header, as\n  emitted by `md encode --force-chunked` or by automatic chunking when the\n  payload exceeds 320 bits) AND non-chunked single-string md1 (those\n  emitted by plain `md encode` for small payloads). Since md-codec v0.35.0,\n  single-string md1 are repaired directly — no need to fall back to\n  `md decode`.\n\nEXAMPLES:\n  $ md repair md1yq802ggqqpsqwgtua24e7ssf3\n  $ md repair md1fwkhxpqpqztvyyy4qqxqqks883w6pg25z9m5rru59s2su80aw2q4qg9e343jwu6tsn md1fwkhxpq0yxs7q5yl6smtcxjz9m806prlsm794tkxqs6806lhaeh6qwafumf4dq3lcd md1fwkhxpq3umfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjqdxqaazpst259n\n  $ md repair --json md1yq802ggqqpsqwgtua24e7ssf3"
     )]
     Repair(cmd::repair::RepairArgs),
@@ -932,6 +936,10 @@ fn main() -> ExitCode {
             return ExitCode::from(out::exit_code(clap_exit_code(&e)));
         }
     };
+    // SPEC_repair_move §6.1 (mnemonic-toolkit): `md repair` is hidden and
+    // deprecated. Its note is printed once the verb has parsed, on success
+    // and refusal alike, and last: md has no last-line contract.
+    let deprecated_repair = matches!(cli.command, Command::Repair(_));
     let code = match dispatch(cli.command) {
         Ok(code) => code,
         Err(e) => {
@@ -939,8 +947,17 @@ fn main() -> ExitCode {
             e.exit_code()
         }
     };
+    if deprecated_repair {
+        // A failed write of the note adds nothing to the exit status.
+        let _ = writeln!(std::io::stderr(), "{REPAIR_DEPRECATION_NOTE}");
+    }
     ExitCode::from(out::exit_code(code))
 }
+
+/// The one stderr line `md repair` prints (SPEC_repair_move §6.1).
+pub(crate) const REPAIR_DEPRECATION_NOTE: &str = "note: `md repair` is deprecated and will be \
+    removed in a later release; use `mnemonic repair`, which takes the same md1 strings and \
+    exits the same way.";
 
 /// The exit status of a clap outcome: 0 for `--help`/`--version`, else 64
 /// (USAGE, spec decision 2) for every parse error -- an unknown verb or flag,
