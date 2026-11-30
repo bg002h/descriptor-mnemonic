@@ -47,6 +47,7 @@ name: release
 
 on:
   push:
+    branches: [main, 'ci/**']
     tags:
       - 'descriptor-mnemonic-md-cli-v*'
   workflow_dispatch:
