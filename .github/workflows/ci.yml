@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'ci/**']
   schedule:
     - cron: '15 7 * * *'
   workflow_dispatch:
