@@ -59,7 +59,7 @@ pub fn read_md1_inputs(
     // of a pipeline that built the path itself is the one message an operator
     // cannot act on.
     let buf = std::fs::read_to_string(path)
-        .map_err(|e| CliError::BadArg(format!("{flag} {}: {e}", path.display())))?;
+        .map_err(|e| CliError::read_failure(format_args!("{flag} {}", path.display()), &e))?;
     let mut out = Vec::new();
     for line in buf.lines() {
         let s = strip_display_separators(line);
@@ -68,7 +68,7 @@ pub fn read_md1_inputs(
         }
     }
     if out.is_empty() {
-        return Err(CliError::BadArg(format!(
+        return Err(CliError::Input(format!(
             "{flag} {}: no md1 strings in this file. An EMPTY file is what a FAILED \
              upstream command leaves behind -- check the command that wrote it.",
             path.display()
@@ -85,10 +85,10 @@ pub fn read_md1_inputs(
 /// made an earlier acceptance criterion unsatisfiable.
 pub fn read_template_file(path: &std::path::Path) -> Result<String, CliError> {
     let buf = std::fs::read_to_string(path)
-        .map_err(|e| CliError::BadArg(format!("--in {}: {e}", path.display())))?;
+        .map_err(|e| CliError::read_failure(format_args!("--in {}", path.display()), &e))?;
     let t = buf.trim();
     if t.is_empty() {
-        return Err(CliError::BadArg(format!(
+        return Err(CliError::Input(format!(
             "--in {}: no BIP-388 template in this file (it is empty or blank)",
             path.display()
         )));
@@ -108,7 +108,7 @@ pub fn read_template_file(path: &std::path::Path) -> Result<String, CliError> {
 /// is the case a re-run actually hits.
 ///
 /// mnemonic-io-lib 0.1.3 writes a temporary beside FILE and renames it over FILE, so a
-/// failed write leaves an existing FILE unchanged. A write error exits 1 with
+/// failed write leaves an existing FILE unchanged. A write error exits 32 with
 /// `md: cannot write the output: <FILE>: <error>` plus a state sentence only when a second
 /// look at FILE confirms it (bh-md-C4, R2); a standard-stream name says nothing about the disk.
 pub fn write_artifact(path: &std::path::Path, body: &str) -> Result<(), CliError> {
@@ -117,13 +117,13 @@ pub fn write_artifact(path: &std::path::Path, body: &str) -> Result<(), CliError
     match mnemonic_io_lib::write::write_private(path, body.as_bytes()) {
         Ok(()) => Ok(()),
         Err(e) => {
-            // R2 (T6): one line, exit 1. The state sentence is said only when a
+            // R2 (T6): one line, exit 32. The state sentence is said only when a
             // second look confirms it; a standard-stream alias is written into
             // the open stream, so nothing is said about the disk.
             let f = path.display();
             let after = if stdio { Snap::Other } else { Snap::take(path) };
             let tail = state_tail(&f.to_string(), &before, &after);
-            Err(CliError::Compose(format!(
+            Err(CliError::Io(format!(
                 "cannot write the output: {f}: {e}{tail}"
             )))
         }
@@ -169,6 +169,137 @@ impl<'a> InputName<'a> {
     }
 }
 
+// The three functions below are a copy, kept line-for-line, of the private
+// `spelled_alias`, `stdio_alias_of` and `alias_fd` in the vendored
+// mnemonic-io-lib (`vendor/mnemonic-io-lib/src/write.rs`, lines 157-237). md
+// uses them only to decide whether `--out` is a stream alias. Drop the copy when
+// io-lib exports them (FOLLOWUPS io-lib-stdio-alias-identity).
+
+/// The descriptor `p` names: as given, or as its canonical parent joined with
+/// its name (`/dev/./stdout`, or `d/1` with `d` -> `/dev/fd`).
+#[cfg(unix)]
+fn spelled_alias(p: &std::path::Path) -> Option<i32> {
+    use std::path::Path;
+    if let Some(n) = alias_fd(p) {
+        return Some(n);
+    }
+    let dir = match p.parent() {
+        Some(d) if !d.as_os_str().is_empty() => d,
+        _ => Path::new("."),
+    };
+    // The name itself must exist: `/dev/fd/1/.` has file_name `1` but is
+    // ENOTDIR to the kernel.
+    std::fs::symlink_metadata(p).ok()?;
+    alias_fd(&std::fs::canonicalize(dir).ok()?.join(p.file_name()?))
+}
+
+/// The descriptor `path` reaches: itself, or a hop of its last component's
+/// symlink chain (at most 40 hops).
+#[cfg(unix)]
+fn stdio_alias_of(path: &std::path::Path) -> Option<i32> {
+    let mut p = path.to_path_buf();
+    for _ in 0..=40 {
+        if let Some(n) = spelled_alias(&p) {
+            return Some(n);
+        }
+        if !std::fs::symlink_metadata(&p).ok()?.file_type().is_symlink() {
+            return None;
+        }
+        let link = std::fs::read_link(&p).ok()?;
+        p = if link.is_absolute() {
+            link
+        } else {
+            p.parent()?.join(link)
+        };
+    }
+    None
+}
+
+/// The descriptor of THIS process `p` names as spelled: 0, 1, 2 for
+/// `/dev/stdin|stdout|stderr`; N for `/dev/fd/N` and `/proc/W/fd/N`, W = `self`,
+/// `thread-self`, this pid, `self/task/T` or `<this pid>/task/T`. N and T are
+/// digits, and the name must exist, so a closed N, another process's thread T
+/// or `/dev/fd/01` is `None`. So is every other path.
+#[cfg(unix)]
+fn alias_fd(p: &std::path::Path) -> Option<i32> {
+    use std::path::Path;
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let s = p.to_str()?;
+    match s {
+        "/dev/stdin" => return Some(0),
+        "/dev/stdout" => return Some(1),
+        "/dev/stderr" => return Some(2),
+        _ => {}
+    }
+    let n = match s.strip_prefix("/dev/fd/") {
+        Some(n) => n,
+        None => {
+            let (who, n) = s.strip_prefix("/proc/")?.rsplit_once("/fd/")?;
+            let who = match who.split_once("/task/") {
+                Some((w, t)) if digits(t) && w != "thread-self" => w,
+                Some(_) => return None,
+                None => who,
+            };
+            // This process's pid as THIS /proc numbers it: getpid() differs in a
+            // pid namespace that kept its parent's /proc.
+            let me = std::fs::read_link("/proc/self").ok()?;
+            if who != "self" && who != "thread-self" && Path::new(who) != me {
+                return None;
+            }
+            n
+        }
+    };
+    if !digits(n) {
+        return None;
+    }
+    let fd = n.parse().ok()?;
+    std::fs::symlink_metadata(p).ok()?;
+    Some(fd)
+}
+
+/// `(dev, ino)` of the open file behind descriptor `fd`, through a duplicate;
+/// `None` when `fd` is closed or is not a regular file.
+#[cfg(unix)]
+fn fd_dev_ino(fd: i32) -> Option<(u64, u64)> {
+    use std::os::fd::{FromRawFd, OwnedFd};
+    use std::os::unix::fs::MetadataExt;
+    // SAFETY: fcntl(F_DUPFD_CLOEXEC) takes no pointer; a bad fd returns -1.
+    let dup = unsafe { libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 0) };
+    if dup < 0 {
+        return None;
+    }
+    // SAFETY: `dup` is a fresh descriptor this function owns.
+    let owned = unsafe { OwnedFd::from_raw_fd(dup) };
+    let m = std::fs::File::from(owned).metadata().ok()?;
+    m.is_file().then(|| (m.dev(), m.ino()))
+}
+
+/// X1 for a stream alias. `None`: `o` is not a stream alias (compare by path).
+/// `Some(hit)`: `o` is a stream alias, decided by the open descriptor only;
+/// `hit` is the index of the first input with the same `(dev, ino)`.
+#[cfg(unix)]
+fn stream_alias_input(
+    o: &std::path::Path,
+    eps: &[mnemonic_io_lib::write::Endpoint<'_>],
+) -> Option<Option<usize>> {
+    use std::os::unix::fs::MetadataExt;
+    let fd = stdio_alias_of(o)?;
+    let Some(id) = fd_dev_ino(fd) else {
+        return Some(None);
+    };
+    Some(eps.iter().position(|e| {
+        let input = match *e {
+            mnemonic_io_lib::write::Endpoint::Path(p) => std::fs::metadata(p)
+                .ok()
+                .filter(|m| m.is_file())
+                .map(|m| (m.dev(), m.ino())),
+            mnemonic_io_lib::write::Endpoint::Stdin => fd_dev_ino(0),
+            mnemonic_io_lib::write::Endpoint::Stdout => fd_dev_ino(1),
+        };
+        input == Some(id)
+    }))
+}
+
 /// FIX_bh1119_md_out_names_input S1-S4: refuse, before anything is read or
 /// printed, a run whose output is one of its own inputs.
 ///
@@ -177,7 +308,8 @@ impl<'a> InputName<'a> {
 /// `--out` (X3: stdout and FILE one file). Identity is the shared crate's
 /// `same_file` (symlinks followed, hard links equal, pipes and terminals never
 /// match). The checks run in order X2 (stdout), X1 (`--out`), X3; the first
-/// match refuses with exit 2 and names the first matching input.
+/// match refuses with exit 8 (REFUSED: a different destination waives it)
+/// and names the first matching input.
 pub fn refuse_output_names_input(
     stdout: bool,
     out: Option<&std::path::Path>,
@@ -190,17 +322,28 @@ pub fn refuse_output_names_input(
         if let Some(i) =
             mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Stdout, &eps)
         {
-            return Err(CliError::BadArg(format!(
+            return Err(CliError::Refused(format!(
                 "standard output is the same file as {}, so the output would go into the file md reads its input from. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.",
                 inputs[i].label
             )));
         }
     }
     if let Some(o) = out {
-        if let Some(i) =
-            mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &eps)
-        {
-            return Err(CliError::BadArg(format!(
+        // A stream alias (`/dev/stdout`, `/dev/fd/N`, ...) is decided by the open
+        // descriptor only, never by a path `stat` (which on macOS is not the
+        // redirected file); any other `--out` is compared by path.
+        #[cfg(unix)]
+        let hit = match stream_alias_input(o, &eps) {
+            Some(h) => h,
+            None => {
+                mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &eps)
+            }
+        };
+        #[cfg(not(unix))]
+        let hit =
+            mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &eps);
+        if let Some(i) = hit {
+            return Err(CliError::Refused(format!(
                 "--out {} is the same file as {} (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.",
                 o.display(),
                 inputs[i].label
@@ -213,7 +356,7 @@ pub fn refuse_output_names_input(
             )
             .is_some()
         {
-            return Err(CliError::BadArg(format!(
+            return Err(CliError::Refused(format!(
                 "--out {} and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.",
                 o.display()
             )));
@@ -305,7 +448,7 @@ pub fn read_md1_strings(args: &[String]) -> Result<Vec<String>, CliError> {
             consumed_stdin = true;
             let mut buf = String::new();
             std::io::Read::read_to_string(&mut std::io::stdin(), &mut buf)
-                .map_err(|e| CliError::BadArg(format!("stdin read: {e}")))?;
+                .map_err(|e| CliError::read_failure(format_args!("stdin read"), &e))?;
             for line in buf.lines() {
                 // mstring display-grouping (SPEC §3.2): strip separators so a
                 // grouped or unbroken card both re-ingest. (repair OUTPUT stays
@@ -322,7 +465,7 @@ pub fn read_md1_strings(args: &[String]) -> Result<Vec<String>, CliError> {
         }
     }
     if out.is_empty() {
-        return Err(CliError::BadArg(
+        return Err(CliError::Input(
             "expected at least one md1 string (positional or via stdin with '-')".into(),
         ));
     }

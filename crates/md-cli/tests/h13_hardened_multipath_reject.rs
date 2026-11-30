@@ -28,7 +28,10 @@ const TPUB48: &str = "tpubDFH9dgzveyD8zTbPUFuLrGmCydNvxehyNdUXKJAQN8x4aZ4j6UZqGf
 /// assert needs the two slots to hold the same key; the duplication was
 /// incidental filler, and it made the fixtures describe a wallet nobody would
 /// want.
-const TPUB48_B: &str = "tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M";
+/// Its header is set to depth 4, child 2' (the chain code and point of an
+/// earlier depth-3 fixture), so it agrees with the canonical `m/48'/1'/0'/2'`
+/// md encode writes for these shapes (bug hunt 2026-11-25 md#1/md#2).
+const TPUB48_B: &str = "tpubDE1uj2nfVDcnG8Rtvb69gEVKuJTqrYzNWYirVqW6f3PxfRqNgDAHeasKLaUXJqCMNUNVncVi4rspXiYYo8RKrop2xS4H9Ej9ezRnTECBJoF";
 
 /// (a) A well-formed hardened multipath alternative `<0';1'>` must be rejected
 /// with exit 1 and a typed template-parse error naming the hardened alt — NOT
@@ -48,7 +51,7 @@ fn encode_hardened_multipath_apostrophe_rejects() {
             "regtest",
         ])
         .assert()
-        .code(1)
+        .code(2)
         .stderr(predicate::str::contains("template parse error"))
         .stderr(predicate::str::contains("hardened"))
         // Must NOT silently collapse and emit an md1 phrase on stdout.
@@ -71,7 +74,7 @@ fn encode_hardened_multipath_h_form_rejects() {
             "regtest",
         ])
         .assert()
-        .code(1)
+        .code(2)
         .stderr(predicate::str::contains("template parse error"))
         .stderr(predicate::str::contains("hardened"))
         .stdout(predicate::str::contains("md1").not());
@@ -94,7 +97,7 @@ fn encode_hardened_multipath_mixed_rejects() {
             "regtest",
         ])
         .assert()
-        .code(1)
+        .code(2)
         .stderr(predicate::str::contains("template parse error"))
         .stdout(predicate::str::contains("md1").not());
 }
@@ -125,7 +128,7 @@ fn encode_malformed_hardened_multipath_rejects() {
                 "regtest",
             ])
             .assert()
-            .failure() // non-zero exit — NEVER exit 0 / silent collapse
+            .code(2) // non-zero exit — NEVER exit 0 / silent collapse
             // Must NOT silently emit a (collapsed) md1 phrase on stdout.
             .stdout(predicate::str::contains("md1").not())
             .get_output()
@@ -133,8 +136,8 @@ fn encode_malformed_hardened_multipath_rejects() {
         let code = out.status.code().unwrap_or(-1);
         assert_eq!(
             code,
-            1,
-            "malformed double-marker body `{body}` must reject with exit 1 \
+            2,
+            "malformed double-marker body `{body}` must reject with exit 2 \
              (typed TemplateParse), got exit {code}; stderr: {}",
             String::from_utf8_lossy(&out.stderr)
         );

@@ -2,7 +2,8 @@
 #![cfg_attr(not(unix), allow(dead_code, unused_imports))]
 //! FIX_bh1119_md_out_names_input (`design/FIX_bh1119_md_out_names_input.md`,
 //! section 4): an md output that is one of md's inputs is refused. Rows n1-n29
-//! fail on the base (exit code or stderr); c1-c7 pass on both. Each test runs
+//! fail on the base (exit code or stderr); c1-c7 pass on both. Rows n30-n34 and
+//! c8 are `FIX_md_macos_out_stdio_alias`. Each test runs
 //! the built `md` in a fresh directory holding the section 1 files.
 
 use std::fs::{File, OpenOptions};
@@ -152,7 +153,7 @@ fn x3(out: &str) -> String {
 
 /// A refusal: rc 2, nothing on a piped stdout, exactly `line` on stderr.
 fn refused(r: &Res, line: &str) {
-    assert_eq!(r.rc, 2, "stderr: {}", r.stderr);
+    assert_eq!(r.rc, 8, "stderr: {}", r.stderr);
     assert!(r.stdout.is_empty(), "stdout: {:?}", r.stdout);
     assert_eq!(r.stderr, line);
 }
@@ -311,7 +312,7 @@ fn n9_encode_out_dev_stdout_onto_in_refuses() {
         Out::Append("tpl.txt"),
         None,
     );
-    assert_eq!(r.rc, 2);
+    assert_eq!(r.rc, 8);
     assert_eq!(r.stderr, x1("/dev/stdout", "--in tpl.txt"));
     assert_eq!(w.get("tpl.txt"), before);
 }
@@ -320,7 +321,7 @@ fn n9_encode_out_dev_stdout_onto_in_refuses() {
 
 /// A redirect row: rc 2, exactly `line` on stderr, the file as `expect`.
 fn redirect_refused(w: &Row, r: &Res, line: &str, file: &str, expect: &[u8]) {
-    assert_eq!(r.rc, 2, "stderr: {}", r.stderr);
+    assert_eq!(r.rc, 8, "stderr: {}", r.stderr);
     assert_eq!(r.stderr, line);
     assert_eq!(w.get(file), expect);
 }
@@ -585,6 +586,108 @@ fn n29_first_matching_input_is_named() {
     assert_eq!(w.get("K.txt"), before);
 }
 
+// ---- X1 on macOS: a stream alias is decided by the open descriptor -------
+// FIX_md_macos_out_stdio_alias (`design/FIX_md_macos_out_stdio_alias.md`,
+// section 4): rows n30-n34 and c8.
+
+/// Run `sh -c '"$0" <args> <redir>' md` in the row directory, stdin null,
+/// stdout and stderr piped.
+#[cfg(unix)]
+fn sh_run(w: &Row, args: &str, redir: &str) -> Res {
+    let mut c = Command::new("sh");
+    c.arg("-c")
+        .arg(format!("\"$0\" {args} {redir}"))
+        .arg(env!("CARGO_BIN_EXE_md"))
+        .current_dir(w.dir.path())
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let o = c.output().unwrap();
+    Res {
+        rc: o.status.code().unwrap_or(-1),
+        stdout: o.stdout,
+        stderr: String::from_utf8_lossy(&o.stderr).into_owned(),
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn n30_encode_out_dev_fd_1_onto_in_refuses() {
+    let w = Row::new();
+    let before = w.get("tpl.txt");
+    let r = w.run(
+        &["encode", "--in", "tpl.txt", "--out", "/dev/fd/1"],
+        Out::Append("tpl.txt"),
+        None,
+    );
+    assert_eq!(r.rc, 8);
+    assert_eq!(r.stderr, x1("/dev/fd/1", "--in tpl.txt"));
+    assert_eq!(w.get("tpl.txt"), before);
+}
+
+#[test]
+#[cfg(unix)]
+fn n31_encode_out_dev_fd_3_onto_in_refuses() {
+    let w = Row::new();
+    let before = w.get("tpl.txt");
+    let r = sh_run(&w, "encode --in tpl.txt --out /dev/fd/3", "3>>tpl.txt");
+    refused(&r, &x1("/dev/fd/3", "--in tpl.txt"));
+    assert_eq!(w.get("tpl.txt"), before);
+}
+
+#[test]
+#[cfg(unix)]
+fn n32_encode_out_dev_stderr_onto_in_refuses() {
+    let w = Row::new();
+    let mut want = w.get("tpl.txt");
+    want.extend_from_slice(x1("/dev/stderr", "--in tpl.txt").as_bytes());
+    let r = sh_run(&w, "encode --in tpl.txt --out /dev/stderr", "2>>tpl.txt");
+    assert_eq!(r.rc, 8);
+    assert!(r.stdout.is_empty(), "stdout: {:?}", r.stdout);
+    assert_eq!(r.stderr, "");
+    assert_eq!(w.get("tpl.txt"), want);
+}
+
+#[test]
+#[cfg(unix)]
+fn n33_encode_out_symlink_to_dev_stdout_onto_in_refuses() {
+    let w = Row::new();
+    std::os::unix::fs::symlink("/dev/stdout", w.path("so")).unwrap();
+    let before = w.get("tpl.txt");
+    let r = w.run(
+        &["encode", "--in", "tpl.txt", "--out", "so"],
+        Out::Append("tpl.txt"),
+        None,
+    );
+    assert_eq!(r.rc, 8);
+    assert_eq!(r.stderr, x1("so", "--in tpl.txt"));
+    assert_eq!(w.get("tpl.txt"), before);
+}
+
+#[test]
+#[cfg(unix)]
+fn n34_descriptor_out_dev_stdout_onto_mk1_file_refuses() {
+    let w = Row::new();
+    let before = w.get("K.txt");
+    let r = w.run(
+        &[
+            "descriptor",
+            &w.m,
+            "--from-mk1-file",
+            "K.txt",
+            "--emit",
+            "md1",
+            "--out",
+            "/dev/stdout",
+        ],
+        Out::Append("K.txt"),
+        None,
+    );
+    assert_eq!(r.rc, 8);
+    assert_eq!(r.stderr, x1("/dev/stdout", "--from-mk1-file K.txt"));
+    assert_eq!(w.get("K.txt"), before);
+}
+
 // ---- controls: nothing is refused ---------------------------------------
 
 #[test]
@@ -664,7 +767,7 @@ fn c5_verify_against_md1_string_is_not_an_input() {
         Out::Pipe,
         None,
     );
-    assert_eq!(r.rc, 5, "stderr: {}", r.stderr);
+    assert_eq!(r.rc, 1, "stderr: {}", r.stderr);
     assert_eq!(w.get(&m), w.get("V.txt"));
 }
 
@@ -687,4 +790,26 @@ fn c7_encode_text_out_onto_stdout_not_checked() {
     let r = w.run(&["encode", TPL, "--out", "F"], Out::Append("F"), None);
     assert_eq!(r.rc, 0, "stderr: {}", r.stderr);
     assert_eq!(w.get("F"), w.get("card.txt"));
+}
+
+#[test]
+#[cfg(unix)]
+fn c8_encode_out_dev_stdout_other_file_writes() {
+    let w = Row::new();
+    w.put("F", "keep\n");
+    let before = w.get("tpl.txt");
+    let r = w.run(
+        &["encode", "--in", "tpl.txt", "--out", "/dev/stdout"],
+        Out::Append("F"),
+        None,
+    );
+    assert_eq!(r.rc, 0, "stderr: {}", r.stderr);
+    assert_eq!(
+        r.stderr,
+        "note: stdout is a keyless descriptor template (no keys)\n"
+    );
+    let mut want = b"keep\n".to_vec();
+    want.extend_from_slice(&w.get("card.txt"));
+    assert_eq!(w.get("F"), want);
+    assert_eq!(w.get("tpl.txt"), before);
 }

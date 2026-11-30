@@ -370,7 +370,7 @@ pub(crate) const ESCAPE: &str = "me sysw pack --as descriptor --in <your export 
 ///
 /// `Warn` writes to stderr and returns `Ok(())`; the caller proceeds. `Refuse`
 /// returns [`CliError::Unsupported`], which renders as
-/// `md: unsupported: <body>` at exit 1.
+/// `md: unsupported: <body>` at exit 2.
 pub fn check(
     occs: &[PlaceholderOccurrence],
     keys: &[ParsedKey],
@@ -483,6 +483,7 @@ fn card_key_bindings(d: &Descriptor) -> Vec<ParsedKey> {
         .map(|(i, payload)| ParsedKey {
             i: *i,
             depth: 0,
+            child_number: 0,
             payload: *payload,
         })
         .collect()
@@ -545,6 +546,7 @@ mod tests {
         ParsedKey {
             i,
             depth: 4,
+            child_number: 0,
             payload: [seed; 65],
         }
     }
