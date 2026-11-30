@@ -2,6 +2,89 @@
 
 Migration steps for upgrading between major releases of `md-codec` (formerly `wdm-codec`).
 
+## md-codec v0.43.0 → v0.48.x + md-cli v0.15.0 → v0.21.x [BREAKING]
+
+Collected from the [`CHANGELOG.md`](CHANGELOG.md) entries of md-codec 0.44.0
+to 0.48.7 and md-cli 0.16.0 to 0.21.1; each item names the release that made
+it. See the CHANGELOG for the full text.
+
+### Wire format
+
+- **A new wire version, 8 (md-codec 0.46.0).** A `tr()` whose internal key is
+  Liana's unspendable key (derived from the tap-tree's leaf keys, not the
+  BIP-341 NUMS H-point) is minted at version 8, which adds one kind bit to the
+  `tr()` body. Every other card is still version 4, byte-identical to earlier
+  releases. **A decoder older than md-codec 0.46.0 refuses a version-8 card**
+  with `Error::WireVersionMismatch { got: 8 }`. md-cli mints one from
+  `md compose --unspendable liana` (0.19.0) or a template with
+  `UNSPENDABLE(liana)` given to `md encode` (0.18.0). A NUMS policy and the same
+  policy with Liana's key have different wallet identities.
+
+### Library consumers (md-codec)
+
+- **`Body::Tr { is_nums, key_index, .. }` is now `Body::Tr { internal_key, .. }`**
+  (0.46.0), with the new `InternalKey` enum (`Slot(u8)`, `NumsPoint`,
+  `LianaUnspendable`). Code that matched the two old fields matches
+  `internal_key` instead. No version-4 wire byte changed.
+- **`compose::compose` and `compose::compose_with` take a final
+  `UnspendableKind` argument** (0.47.0). Pass `UnspendableKind::Nums` for the
+  previous output, byte-identical.
+- **`Error::UnspendableUseSiteNotCanonical` gains `idx: Option<u8>`** (0.47.0),
+  and **`Error::TlvUnknownTagOutOfRange { tag }` is new** (0.48.5). `Error` is
+  not `#[non_exhaustive]`, so an exhaustive `match` must add them.
+- **`compose::validate` refuses two or more key-less spend paths**
+  (`ComposeError::TooManyKeylessPaths`, 0.45.0). Such lists composed at 0.44.x
+  but produced a malleable policy that `md encode` and Bitcoin Core refused.
+- **Rendered xpubs carry the depth and child number of their origin** (0.44.0):
+  `to_miniscript` output strings change; addresses, wallet ids and wire bytes do
+  not. The parent fingerprint is still `00000000` (a card cannot carry it).
+- **An all-zero master fingerprint means "absent"** (0.44.1) in the
+  origin/key consistency check.
+- **`encode_payload` refuses a payload the decoder would refuse** (0.48.7), and
+  `to_miniscript_descriptor` refuses a chain no key has with
+  `Error::ChainIndexOutOfRange` (0.48.7).
+- **New API, additive:** `coordinator` and `descriptor_route` (0.48.0),
+  `correct_chunks` and `encode_payload_unadmitted` (0.47.0),
+  `chunk::split_unadmitted` (0.48.4). The `*_unadmitted` functions are for
+  re-emitting or hashing an existing card, never for minting one.
+
+### CLI consumers (md-cli)
+
+- **`md encode` and `md descriptor --emit md1` print each md1 string once**
+  (0.21.0). The grouped engraving card on stderr and its `group size:` /
+  `separator:` lines are gone; `--group-size N` groups stdout on request
+  (default `0`, so plain stdout is unchanged). `chunk-set-id:` stays on stderr.
+- **A second `--key` or `--fingerprint` for one `@i` is refused** (0.21.1) by
+  `encode`, `verify`, `descriptor` and `address`.
+- **Seating refuses an `mk1` card of the other network** (0.20.6): a testnet card
+  set run without `--network` now needs the `--network` the message names.
+- **A stdout that cannot take the output exits 1** with
+  `md: cannot write the output: <error>` (0.20.6); it used to panic (101) or
+  exit 0. **`md compile` and `md encode --from-policy` refuse a policy nesting
+  more than 8 `or`s** (0.20.6).
+- **`md encode --json` chunks exactly when the text path does** (0.20.5): a card
+  too big for one string gives `chunk_set_id` + `chunks`, not `phrase`.
+  `--policy-id-fingerprint` text goes to stderr (0.20.5); the `--json` field is
+  unchanged.
+- **`md compose` refuses a policy every known coordinator refuses** (0.20.0),
+  exit 1, unless `--md-only` is given; a key-less path under `--experimental`
+  now also needs `--md-only`. `md compose` and `md descriptor` print a
+  coordinator verdict on stderr.
+- **`md compose --unspendable liana|nums`** (0.19.0); the flag is refused under
+  `wsh`, `sh` and `sh-wsh`. `md compose --json` gains `unspendable_kind`
+  (schema string unchanged, `md-cli/2`).
+- **`md verify` no longer applies mint-time admission rules** (0.19.0): a card
+  that decodes is compared (match or mismatch) even when `md encode` would
+  refuse to mint it today.
+- **`md repair` exits 5 for a single corrected card at a wire version this
+  build cannot read** (0.19.0), printing the corrected card; it used to exit 2.
+- **A partial template completed by host seating gets its slot fingerprint from
+  the seated card** (0.17.0), so its composed wallet id differs from 0.16.x;
+  addresses do not change.
+- **`md descriptor`'s xpubs carry depth and child number** (0.16.0, from
+  md-codec 0.44.0); a coordinator that stored the old strings sees different
+  key text for the same addresses.
+
 ## md-codec v0.42.0 → v0.43.0 + md-cli v0.14.0 → v0.15.0 [BREAKING]
 
 **All four miniscript hash fragments become authorable** (SPEC_hashlock_kinds
