@@ -512,7 +512,7 @@ fn md_compile_refuses_a_duplicate_key_policy() {
             .unwrap();
         assert_eq!(
             out.status.code(),
-            Some(1),
+            Some(2),
             "`{expr}` (--context {ctx}) did not refuse; stdout:\n{}",
             String::from_utf8_lossy(&out.stdout)
         );
