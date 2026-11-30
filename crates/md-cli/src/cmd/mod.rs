@@ -282,7 +282,6 @@ fn stream_alias_input(
     o: &std::path::Path,
     eps: &[mnemonic_io_lib::write::Endpoint<'_>],
 ) -> Option<Option<usize>> {
-    use mnemonic_io_lib::write::Endpoint;
     use std::os::unix::fs::MetadataExt;
     let fd = stdio_alias_of(o)?;
     let Some(id) = fd_dev_ino(fd) else {
@@ -290,12 +289,12 @@ fn stream_alias_input(
     };
     Some(eps.iter().position(|e| {
         let input = match *e {
-            Endpoint::Path(p) => std::fs::metadata(p)
+            mnemonic_io_lib::write::Endpoint::Path(p) => std::fs::metadata(p)
                 .ok()
                 .filter(|m| m.is_file())
                 .map(|m| (m.dev(), m.ino())),
-            Endpoint::Stdin => fd_dev_ino(0),
-            Endpoint::Stdout => fd_dev_ino(1),
+            mnemonic_io_lib::write::Endpoint::Stdin => fd_dev_ino(0),
+            mnemonic_io_lib::write::Endpoint::Stdout => fd_dev_ino(1),
         };
         input == Some(id)
     }))
