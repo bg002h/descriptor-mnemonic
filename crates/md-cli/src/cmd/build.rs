@@ -58,8 +58,8 @@ pub fn gate_invalid_miniscript(
         return Ok(());
     }
     if !allow {
-        return Err(CliError::Unsupported(format!(
-            "this card's policy is not valid miniscript (it fails a miniscript type, timelock or \
+        return Err(CliError::Refused(format!(
+            "unsupported: this card's policy is not valid miniscript (it fails a miniscript type, timelock or \
              script-limit rule, or has a taproot leaf that can never be satisfied), so `md {cmd}` \
              will not render it: funds sent to it may be unspendable, or spendable without a \
              signature. The card still decodes (`md decode`, `md inspect`). To render it anyway, \

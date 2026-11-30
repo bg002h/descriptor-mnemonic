@@ -27,7 +27,7 @@ Pins md-codec `=0.49.0`. Not tagged or published.
   `--allow-invalid-miniscript` flag renders it anyway (Brian's decision, 2026-11-26).** Such a card (an untyped
   tree, a tap leaf whose root is not B, a tap leaf that can never be satisfied, a broken timelock or script limit;
   md-codec `policy_type_checks`) may be unspendable, or spendable without a signature, and md shows no summary for
-  it. Both verbs now exit 1 with nothing on stdout: "md: unsupported: this card's policy is not valid miniscript
+  it. Both verbs now exit 8 (refused; an override flag clears it) with nothing on stdout: "md: unsupported: this card's policy is not valid miniscript
   (...), so md address will not render it: funds sent to it may be unspendable, or spendable without a
   signature. ... pass --allow-invalid-miniscript." With the flag they render it and print "WARNING:
   --allow-invalid-miniscript: this policy is NOT valid miniscript. Funds sent to this wallet may be UNSPENDABLE,
