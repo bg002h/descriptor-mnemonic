@@ -10,7 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **macOS: `--out /dev/stdout` onto one of md's inputs is refused, as on Linux.** On macOS `md encode --in F --out /dev/stdout >>F` (and `/dev/fd/1`, `/dev/stderr`, any `/dev/fd/N` open on F, or a symlink to one of them; the same for `md descriptor --out` onto `--from-mk1-file` or `--verify-against`) appended the card to F at exit 0, because the path does not lead to the redirected file there. md now checks the open descriptor and refuses with the same message and exit 8 as on Linux, before reading or writing anything ([md-n9-macos-dev-stdout]).
 
-- **Release workflow: the smoke test pins the current `--from-policy` output.** The pinned string in `release.yml`'s smoke step had drifted, so the 0.22.0 tag workflow failed the smoke test on every native target and published no archives. 0.22.1 supersedes 0.22.0, whose release workflow built no archives; the smoke test and the macOS refusal above are the only changes from 0.22.0.
+- **Release workflow: the smoke test pins the current `--from-policy` output.** The pinned string in `release.yml`'s smoke step had drifted, so the 0.22.0 tag workflow failed the smoke test on every native target and published no archives. 0.22.1 supersedes 0.22.0, whose release workflow built no archives; the smoke test and the macOS refusal above are the only behavior changes from 0.22.0.
+
+- **Windows build: `STDOUT_WAS_CLOSED` is gated on `cfg(unix)`.** The flag is read only by the Unix code path, so the Windows target failed the release workflow's build on a `dead_code` error. The gate matches its users; no behavior changes on any platform.
 
 ## md-cli [0.22.0] — 2026-11-30
 
