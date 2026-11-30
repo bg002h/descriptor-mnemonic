@@ -249,7 +249,7 @@ fn excess_hardened_suffix_is_refused_not_noted() {
     // is not the key that origin names. This used to mint silently; since bug
     // hunt 2026-11-25 md#2 it is refused (the keyed note still never fires).
     let (stdout, stderr, code) = encode_keyed("wpkh(@0/84'/0'/0'/0'/*)", &[&format!("@0={K3}")]);
-    assert_eq!((code, stdout.as_str()), (1, ""), "{stderr}");
+    assert_eq!((code, stdout.as_str()), (2, ""), "{stderr}");
     assert!(!stderr.contains(KEYED), "{stderr}");
     assert!(
         stderr.contains("continues past depth 3 with a hardened step that no xpub can derive"),
@@ -311,7 +311,7 @@ fn a_shallower_origin_than_the_seated_key_is_refused() {
     // Bug hunt 2026-11-25 md#2: a depth-3 key declared at the 1-level origin
     // `m/0` would restore with a header rebuilt to depth 1.
     let (stdout, stderr, code) = encode_keyed("wpkh(@0/0/*)", &[&format!("@0={K3}")]);
-    assert_eq!((code, stdout.as_str()), (1, ""), "{stderr}");
+    assert_eq!((code, stdout.as_str()), (2, ""), "{stderr}");
     assert!(
         stderr.contains(
             "the extended key states depth 3, but the origin this card declares for @0 is `m/0`"
@@ -329,7 +329,7 @@ fn a_master_xpub_cannot_be_seated_at_all() {
     // pins WHY the CLI cannot exercise the guard; `emit_unhardened_origin_note`'s
     // own unit test reaches depth 0 directly.
     let (stdout, stderr, code) = encode_keyed("wpkh(@0/0/*)", &[&format!("@0={MASTER}")]);
-    assert_eq!(code, 1, "a master xpub must be refused: {stderr}");
+    assert_eq!(code, 2, "a master xpub must be refused: {stderr}");
     assert!(
         stderr.contains("account-level xpub at depth 3 or 4") && stderr.contains("got 0"),
         "the refusal must name the depth: {stderr}"

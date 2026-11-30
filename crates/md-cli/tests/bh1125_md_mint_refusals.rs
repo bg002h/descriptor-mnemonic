@@ -35,7 +35,7 @@ fn key(i: u8, x: &str) -> String {
 fn md2_depth4_key_under_depth3_origin_refused() {
     let k = key(0, X0);
     let (code, out, err) = run(&["encode", "wpkh(@0/84'/0'/0'/<0;1>/*)", "--key", &k]);
-    assert_eq!(code, 1, "stderr: {err}");
+    assert_eq!(code, 2, "stderr: {err}");
     assert_eq!(out, "");
     assert!(
         err.contains("--key @0: the extended key states depth 4, but the origin this card declares for @0 is `m/84'/0'/0'`"),
@@ -52,7 +52,7 @@ fn md2_child_number_contradicting_last_step_refused() {
         "--key",
         &k,
     ]);
-    assert_eq!(code, 1, "stderr: {err}");
+    assert_eq!(code, 2, "stderr: {err}");
     assert_eq!(out, "");
     assert!(
         err.contains("states depth 4 and child number 2'") && err.contains("whose step 4 is 1'"),
@@ -71,7 +71,7 @@ fn md2_path_override_is_what_is_compared() {
         "--path",
         "m/48'/0'/0'/1'",
     ]);
-    assert_eq!(code, 1, "stderr: {err}");
+    assert_eq!(code, 2, "stderr: {err}");
     assert!(err.contains("whose step 4 is 1'"), "stderr: {err}");
 }
 
@@ -93,7 +93,7 @@ fn md2_consistent_origin_still_mints() {
 #[test]
 fn md3_multipath_without_wildcard_refused_at_mint() {
     let (code, out, err) = run(&["encode", "wpkh(@0/<0;1>)", "--path", "bip84"]);
-    assert_eq!(code, 1, "stderr: {err}");
+    assert_eq!(code, 2, "stderr: {err}");
     assert_eq!(out, "");
     assert!(
         err.starts_with("md: unsupported: @0 has use-site `/<0;1>` with no trailing `/*`"),
@@ -111,7 +111,7 @@ fn a2_bare_placeholder_refused_at_mint() {
         ("wsh(multi(1,@0/<0;1>/*,@1))", "1"),
     ] {
         let (code, out, err) = run(&["encode", t, "--path", "bip84"]);
-        assert_eq!(code, 1, "{t}: stderr: {err}");
+        assert_eq!(code, 2, "{t}: stderr: {err}");
         assert_eq!(out, "", "{t}");
         assert_eq!(
             err,
@@ -160,7 +160,7 @@ fn md4_check_over_non_key_refused_at_mint() {
         "wsh(c:or_i(pk_k(@0/<0;1>/*),pk_h(@1/<0;1>/*)))",
     ] {
         let (code, out, err) = run(&["encode", t, "--path", "bip48"]);
-        assert_eq!(code, 1, "{t}: stderr: {err}");
+        assert_eq!(code, 2, "{t}: stderr: {err}");
         assert_eq!(out, "", "{t}");
         assert!(
             err.starts_with(
@@ -196,7 +196,7 @@ fn md5_keyed_hardened_wildcard_refused_at_mint() {
         "--key",
         &k,
     ]);
-    assert_eq!(code, 1, "stderr: {err}");
+    assert_eq!(code, 2, "stderr: {err}");
     assert_eq!(out, "");
     assert!(
         err.starts_with("md: unsupported: the shared use-site ends in a hardened wildcard"),
@@ -216,7 +216,7 @@ fn md5_keyless_hardened_wildcard_still_mints() {
 fn x4_zero_chain_code_key_refused_at_mint() {
     let k = key(0, ZERO_CHAIN_CODE);
     let (code, out, err) = run(&["encode", "wpkh(@0/84'/0'/0'/<0;1>/*)", "--key", &k]);
-    assert_eq!(code, 1, "stderr: {err}");
+    assert_eq!(code, 2, "stderr: {err}");
     assert_eq!(out, "");
     assert!(
         err.starts_with("md: unsupported: the key at @0 has an all-zero chain code"),
@@ -291,7 +291,7 @@ fn r4_unsatisfiable_tap_leaf_refused_at_mint() {
         "tr(@0/<0;1>/*,0)".to_string(),
     ] {
         let (code, out, err) = run(&["encode", &t, "--path", "bip48"]);
-        assert_eq!(code, 1, "{t}: stderr: {err}");
+        assert_eq!(code, 2, "{t}: stderr: {err}");
         assert_eq!(out, "", "{t}");
         assert!(
             err.contains("a taproot leaf can never be satisfied") && err.contains("; remove it"),

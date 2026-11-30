@@ -126,7 +126,7 @@ fn keyed_mint_fills_only_the_slots_with_no_origin() {
 fn keyed_mint_refuses_a_key_the_canonical_origin_contradicts() {
     let k = format!("@0={K4}");
     let (code, out, err) = run(&["encode", "wpkh(@0/<0;1>/*)", "--key", &k]);
-    assert_eq!((code, out.as_str()), (1, ""), "{err}");
+    assert_eq!((code, out.as_str()), (2, ""), "{err}");
     assert!(
         err.starts_with(
             "md: --key @0: no origin was given for @0, so md would write this shape's standard \
@@ -141,7 +141,7 @@ fn keyed_mint_refuses_a_key_the_canonical_origin_contradicts() {
 fn keyed_mint_refuses_an_empty_path() {
     let k = format!("@0={K3}");
     let (code, out, err) = run(&["encode", "wpkh(@0/<0;1>/*)", "--key", &k, "--path", "m"]);
-    assert_eq!((code, out.as_str()), (1, ""), "{err}");
+    assert_eq!((code, out.as_str()), (2, ""), "{err}");
     assert!(
         err.starts_with("md: unsupported: @0 would have no origin path on this keyed card"),
         "{err}"
@@ -152,7 +152,7 @@ fn keyed_mint_refuses_an_empty_path() {
 fn keyed_mint_refuses_a_non_canonical_wrapper_with_no_origin() {
     let k = format!("@0={K3}");
     let (code, out, err) = run(&["encode", "wsh(pk(@0/<0;1>/*))", "--key", &k]);
-    assert_eq!((code, out.as_str()), (1, ""), "{err}");
+    assert_eq!((code, out.as_str()), (2, ""), "{err}");
     assert!(
         err.starts_with("md: unsupported: @0 would have no origin path on this keyed card"),
         "{err}"

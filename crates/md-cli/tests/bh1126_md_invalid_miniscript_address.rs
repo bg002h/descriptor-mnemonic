@@ -60,7 +60,7 @@ fn address_and_descriptor_refuse_an_invalid_miniscript_card_by_default() {
             let mut args = vec![verb];
             args.extend(&card);
             let (code, out, err) = run(&args);
-            assert_eq!(code, 1, "{verb} {name}: stderr: {err}");
+            assert_eq!(code, 8, "{verb} {name}: stderr: {err}");
             assert_eq!(out, "", "{verb} {name}");
             assert!(
                 err.contains(REFUSAL) && err.contains(FLAG),

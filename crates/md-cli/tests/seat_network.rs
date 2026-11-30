@@ -65,9 +65,16 @@ fn md(args: &[String]) -> Out {
 
 fn run(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str) -> Out {
     let mut a: Vec<String> = Vec::new();
-    // md review r2 n-1: the verb is in the name, or two verbs sharing a tag
-    // race on one file across the test threads of this process.
-    let file = std::env::temp_dir().join(format!("c8b-{}-{tag}-{verb:?}.txt", std::process::id()));
+    // A unique name per call: the tests of this file run in parallel in one
+    // process, and several pass the same `tag`, so a shared name let one test
+    // delete or overwrite another's card file. The verb is in the name (md
+    // review r2 n-1) and a per-call sequence number makes it unique.
+    static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let file = std::env::temp_dir().join(format!(
+        "c8b-{}-{tag}-{verb:?}-{seq}.txt",
+        std::process::id()
+    ));
     match verb {
         Verb::AddressCards => {
             a.extend(["address".into(), POLICY.into(), "--from-mk1".into()]);
@@ -105,8 +112,8 @@ fn run(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str) -> Out {
 
 fn refused(o: &Out, what: &str, key_kind: &str, net: &str, remedy: &str) {
     assert_eq!(
-        o.code, 1,
-        "{what}: want exit 1, got {} / stdout {:?}",
+        o.code, 8,
+        "{what}: want exit 8, got {} / stdout {:?}",
         o.code, o.stdout
     );
     assert!(
@@ -263,7 +270,7 @@ Replace the card minted on the wrong network.\n";
                 Some("regtest"),
             ] {
                 let o = run(v, &mixed, net, "mix");
-                assert_eq!(o.code, 1, "{v:?} {net:?}: {}", o.stdout);
+                assert_eq!(o.code, 8, "{v:?} {net:?}: {}", o.stdout);
                 assert!(o.stdout.is_empty(), "{v:?} {net:?}: {}", o.stdout);
                 assert_eq!(o.stderr, MIX_LINE, "{v:?} {net:?}");
             }
