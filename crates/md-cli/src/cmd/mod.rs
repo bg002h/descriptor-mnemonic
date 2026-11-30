@@ -169,6 +169,138 @@ impl<'a> InputName<'a> {
     }
 }
 
+// The three functions below are a copy, kept line-for-line, of the private
+// `spelled_alias`, `stdio_alias_of` and `alias_fd` in the vendored
+// mnemonic-io-lib (`vendor/mnemonic-io-lib/src/write.rs`, lines 157-237). md
+// uses them only to decide whether `--out` is a stream alias. Drop the copy when
+// io-lib exports them (FOLLOWUPS io-lib-stdio-alias-identity).
+
+/// The descriptor `p` names: as given, or as its canonical parent joined with
+/// its name (`/dev/./stdout`, or `d/1` with `d` -> `/dev/fd`).
+#[cfg(unix)]
+fn spelled_alias(p: &std::path::Path) -> Option<i32> {
+    use std::path::Path;
+    if let Some(n) = alias_fd(p) {
+        return Some(n);
+    }
+    let dir = match p.parent() {
+        Some(d) if !d.as_os_str().is_empty() => d,
+        _ => Path::new("."),
+    };
+    // The name itself must exist: `/dev/fd/1/.` has file_name `1` but is
+    // ENOTDIR to the kernel.
+    std::fs::symlink_metadata(p).ok()?;
+    alias_fd(&std::fs::canonicalize(dir).ok()?.join(p.file_name()?))
+}
+
+/// The descriptor `path` reaches: itself, or a hop of its last component's
+/// symlink chain (at most 40 hops).
+#[cfg(unix)]
+fn stdio_alias_of(path: &std::path::Path) -> Option<i32> {
+    let mut p = path.to_path_buf();
+    for _ in 0..=40 {
+        if let Some(n) = spelled_alias(&p) {
+            return Some(n);
+        }
+        if !std::fs::symlink_metadata(&p).ok()?.file_type().is_symlink() {
+            return None;
+        }
+        let link = std::fs::read_link(&p).ok()?;
+        p = if link.is_absolute() {
+            link
+        } else {
+            p.parent()?.join(link)
+        };
+    }
+    None
+}
+
+/// The descriptor of THIS process `p` names as spelled: 0, 1, 2 for
+/// `/dev/stdin|stdout|stderr`; N for `/dev/fd/N` and `/proc/W/fd/N`, W = `self`,
+/// `thread-self`, this pid, `self/task/T` or `<this pid>/task/T`. N and T are
+/// digits, and the name must exist, so a closed N, another process's thread T
+/// or `/dev/fd/01` is `None`. So is every other path.
+#[cfg(unix)]
+fn alias_fd(p: &std::path::Path) -> Option<i32> {
+    use std::path::Path;
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let s = p.to_str()?;
+    match s {
+        "/dev/stdin" => return Some(0),
+        "/dev/stdout" => return Some(1),
+        "/dev/stderr" => return Some(2),
+        _ => {}
+    }
+    let n = match s.strip_prefix("/dev/fd/") {
+        Some(n) => n,
+        None => {
+            let (who, n) = s.strip_prefix("/proc/")?.rsplit_once("/fd/")?;
+            let who = match who.split_once("/task/") {
+                Some((w, t)) if digits(t) && w != "thread-self" => w,
+                Some(_) => return None,
+                None => who,
+            };
+            // This process's pid as THIS /proc numbers it: getpid() differs in a
+            // pid namespace that kept its parent's /proc.
+            let me = std::fs::read_link("/proc/self").ok()?;
+            if who != "self" && who != "thread-self" && Path::new(who) != me {
+                return None;
+            }
+            n
+        }
+    };
+    if !digits(n) {
+        return None;
+    }
+    let fd = n.parse().ok()?;
+    std::fs::symlink_metadata(p).ok()?;
+    Some(fd)
+}
+
+/// `(dev, ino)` of the open file behind descriptor `fd`, through a duplicate;
+/// `None` when `fd` is closed or is not a regular file.
+#[cfg(unix)]
+fn fd_dev_ino(fd: i32) -> Option<(u64, u64)> {
+    use std::os::fd::{FromRawFd, OwnedFd};
+    use std::os::unix::fs::MetadataExt;
+    // SAFETY: fcntl(F_DUPFD_CLOEXEC) takes no pointer; a bad fd returns -1.
+    let dup = unsafe { libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 0) };
+    if dup < 0 {
+        return None;
+    }
+    // SAFETY: `dup` is a fresh descriptor this function owns.
+    let owned = unsafe { OwnedFd::from_raw_fd(dup) };
+    let m = std::fs::File::from(owned).metadata().ok()?;
+    m.is_file().then(|| (m.dev(), m.ino()))
+}
+
+/// X1 for a stream alias. `None`: `o` is not a stream alias (compare by path).
+/// `Some(hit)`: `o` is a stream alias, decided by the open descriptor only;
+/// `hit` is the index of the first input with the same `(dev, ino)`.
+#[cfg(unix)]
+fn stream_alias_input(
+    o: &std::path::Path,
+    eps: &[mnemonic_io_lib::write::Endpoint<'_>],
+) -> Option<Option<usize>> {
+    use mnemonic_io_lib::write::Endpoint;
+    use std::os::unix::fs::MetadataExt;
+    let fd = stdio_alias_of(o)?;
+    let Some(id) = fd_dev_ino(fd) else {
+        return Some(None);
+    };
+    Some(eps.iter().position(|e| {
+        let input = match *e {
+            Endpoint::Path(p) => std::fs::metadata(p)
+                .ok()
+                .filter(|m| m.is_file())
+                .map(|m| (m.dev(), m.ino())),
+            Endpoint::Stdin => fd_dev_ino(0),
+            Endpoint::Stdout => fd_dev_ino(1),
+        };
+        input == Some(id)
+    }))
+}
+
 /// FIX_bh1119_md_out_names_input S1-S4: refuse, before anything is read or
 /// printed, a run whose output is one of its own inputs.
 ///
@@ -198,9 +330,20 @@ pub fn refuse_output_names_input(
         }
     }
     if let Some(o) = out {
-        if let Some(i) =
-            mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &eps)
-        {
+        // A stream alias (`/dev/stdout`, `/dev/fd/N`, ...) is decided by the open
+        // descriptor only, never by a path `stat` (which on macOS is not the
+        // redirected file); any other `--out` is compared by path.
+        #[cfg(unix)]
+        let hit = match stream_alias_input(o, &eps) {
+            Some(h) => h,
+            None => {
+                mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &eps)
+            }
+        };
+        #[cfg(not(unix))]
+        let hit =
+            mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &eps);
+        if let Some(i) = hit {
             return Err(CliError::Refused(format!(
                 "--out {} is the same file as {} (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.",
                 o.display(),
