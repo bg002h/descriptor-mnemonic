@@ -302,7 +302,7 @@ enum Command {
     /// Lower an ORDERED list of spend paths to a BIP-388 template by FIXED rules
     /// (SPEC_wallet_policy_composer.md §5). The opposite of `compile`: no search,
     /// no cost model, the same text from every implementation.
-    #[command(group = clap::ArgGroup::new("path_source").required(true).args(["paths", "preset"]))]
+    #[command(group = clap::ArgGroup::new("path_source").required(true).args(["paths", "scheme"]))]
     Compose {
         /// tr | wsh | sh-wsh | sh
         #[arg(long, value_name = "WRAPPER", required = true)]
@@ -310,22 +310,24 @@ enum Command {
         /// One spend path in listed order: `<k>of<n>[,older=N|older=Nu|after=H|after=Tt][,<hash>=HEX][,unsorted]`
         /// or `keyless,<hash>=HEX[,older=..|after=..]`, where `<hash>` is one of
         /// `sha256`/`hash256` (64 hex) or `ripemd160`/`hash160` (40 hex), at most
-        /// one per path. Repeatable. Mutually exclusive with --preset.
+        /// one per path. Repeatable. Mutually exclusive with --scheme.
         #[arg(long = "path", value_name = "PATH", action = clap::ArgAction::Append)]
         paths: Vec<String>,
-        /// One of the six named archetypes (SPEC_wallet_policy_composer.md
+        /// One of the six named wallet schemes (SPEC_wallet_policy_composer.md
         /// §4d): `<name>[,<k>of<n>]*[,<param>=<value>]*`, e.g.
         /// `kofn-recovery,2of3,older=26280`. Mutually exclusive with --path.
         /// For decaying-multisig, `older1` locks the FIRST (primary) tier and
         /// `older2` the second -- the primary tier does not spend immediately.
-        #[arg(long, value_name = "PRESET")]
-        preset: Option<String>,
+        // `--preset` is the old spelling, kept as a hidden alias.
+        #[arg(long, value_name = "SCHEME", alias = "preset")]
+        scheme: Option<String>,
         /// Admit key-less paths and unsorted-where-sorted-was-legal, with a warning.
         #[arg(long)]
         experimental: bool,
         /// Emit JSON: the origin-less template, the inline-origin template, the
         /// slot map, the taproot internal-key path, the EXPERIMENTAL marks, and
-        /// (with --preset) the resolved preset name and parameters.
+        /// (with --scheme) the resolved scheme name and parameters (JSON key
+        /// `preset`, unchanged).
         #[arg(long)]
         json: bool,
         /// Which unspendable taproot internal key to use when no spend path supplies
@@ -631,6 +633,14 @@ enum Command {
         /// authoring it.
         #[arg(long)]
         experimental: bool,
+        /// Render a CARD whose policy is not valid miniscript (an untyped
+        /// tree, a tap leaf whose root is not B, or a tap leaf that can never
+        /// be satisfied), which is refused without it. Prints a loud warning:
+        /// funds sent to such a wallet may be unspendable or spendable
+        /// without a signature. Has no effect on a valid policy or on
+        /// --template, whose parse refuses such policies outright.
+        #[arg(long = "allow-invalid-miniscript")]
+        allow_invalid_miniscript: bool,
     },
 
     /// Derive bitcoin addresses from a wallet-policy-mode descriptor.
@@ -821,6 +831,14 @@ enum Command {
         /// authoring it.
         #[arg(long)]
         experimental: bool,
+        /// Render a CARD whose policy is not valid miniscript (an untyped
+        /// tree, a tap leaf whose root is not B, or a tap leaf that can never
+        /// be satisfied), which is refused without it. Prints a loud warning:
+        /// funds sent to such a wallet may be unspendable or spendable
+        /// without a signature. Has no effect on a valid policy or on
+        /// --template, whose parse refuses such policies outright.
+        #[arg(long = "allow-invalid-miniscript")]
+        allow_invalid_miniscript: bool,
     },
     /// Turn a CONCRETE output descriptor back into the pieces md engraves:
     /// the keyless BIP-388 template, one origin-notated key line per slot, and
@@ -1170,7 +1188,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
         Command::Compose {
             wrapper,
             paths,
-            preset,
+            scheme,
             experimental,
             json,
             unspendable,
@@ -1178,7 +1196,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
         } => cmd::compose::run(
             &wrapper,
             &paths,
-            preset.as_deref(),
+            scheme.as_deref(),
             experimental,
             json,
             unspendable.as_deref(),
@@ -1207,6 +1225,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             json,
             verify_against,
             experimental,
+            allow_invalid_miniscript,
         } => {
             // FIX_bh1119_md_out_names_input S2/S3: first statement. Inputs in
             // order: --from-mk1-file, then --verify-against when it is a file
@@ -1238,6 +1257,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             let from_mk1 = collect_mk1(&from_mk1, from_mk1_file.as_deref())?;
             cmd::descriptor::run(cmd::descriptor::DescriptorArgs {
                 experimental,
+                allow_invalid_miniscript,
                 phrases: &phrases,
                 template: template.as_deref(),
                 keys: &keys,
@@ -1272,6 +1292,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             count,
             json,
             experimental,
+            allow_invalid_miniscript,
         } => {
             // FIX_bh1119_md_out_names_input S2/S3: first statement.
             let inputs: Vec<cmd::InputName<'_>> = from_mk1_file
@@ -1291,6 +1312,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             let from_mk1 = collect_mk1(&from_mk1, from_mk1_file.as_deref())?;
             cmd::address::run(cmd::address::AddressArgs {
                 experimental,
+                allow_invalid_miniscript,
                 phrases: &phrases,
                 template: template.as_deref(),
                 keys: &keys,
