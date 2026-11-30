@@ -4,6 +4,12 @@ All notable changes to `md-codec` and `md-cli` are documented in this file. Each
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [SemVer](https://semver.org/spec/v2.0.0.html) with the pre-1.0 convention that the second component (`0.X`) is the breaking-change axis.
 
+## md-cli [Unreleased]
+
+### Fixed
+
+- **macOS: `--out /dev/stdout` onto one of md's inputs is refused, as on Linux.** On macOS `md encode --in F --out /dev/stdout >>F` (and `/dev/fd/1`, `/dev/stderr`, any `/dev/fd/N` open on F, or a symlink to one of them; the same for `md descriptor --out` onto `--from-mk1-file` or `--verify-against`) appended the card to F at exit 0, because the path does not lead to the redirected file there. md now checks the open descriptor and refuses with the same message and exit 8 as on Linux, before reading or writing anything ([md-n9-macos-dev-stdout]).
+
 ## md-cli [0.22.0] — 2026-11-30
 
 Pins md-codec `=0.49.0`. Not tagged or published.
