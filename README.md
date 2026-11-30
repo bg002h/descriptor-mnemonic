@@ -5,10 +5,10 @@
 > **Status: Pre-Draft, AI + reference implementation, awaiting human review.**
 > This specification was produced by an AI assistant in collaboration with
 > the author, and is shipped alongside a working reference implementation
-> split across two Rust crates (MIT): the codec library at
+> split across two Rust crates (`MIT OR Unlicense`): the codec library at
 > [`crates/md-codec/`](crates/md-codec/) and the `md` CLI at
-> [`crates/md-cli/`](crates/md-cli/), locking the v0.1 wire format with
-> committed test vectors. The spec and impl have
+> [`crates/md-cli/`](crates/md-cli/), with committed test vectors for the
+> current (v0.30) wire format. The spec and impl have
 > not yet been reviewed end-to-end by a human or by the broader bitcoin
 > community. Tag values, header layout, HRP, and structural decisions
 > remain subject to change pending that review. Treat as a working sketch
@@ -46,7 +46,7 @@ versions) cosigners' extended public keys.
 ├── crates/
 │   ├── md-codec/                                  ← Rust reference codec library (v0.16+: library-only)
 │   ├── md-cli/                                    ← `md` CLI binary (v0.1+; ships the binary extracted from md-codec 0.15.x)
-│   └── md-signer-compat/                          ← layered named-signer-subset validator (v0.7+)
+│   └── xtask/                                     ← maintainer tasks (coordinator verdict table generation)
 ├── design/
 │   ├── POLICY_BACKUP.md   ← design rationale, decisions log, open items
 │   ├── PRIOR_ART.md       ← survey of related encoding schemes
@@ -64,7 +64,7 @@ versions) cosigners' extended public keys.
 - **For the `md` CLI:** [`crates/md-cli/README.md`](crates/md-cli/README.md) — install instructions, subcommand reference, network selection.
 - **For why the spec is the way it is:** `design/POLICY_BACKUP.md` documents the design decisions and tradeoffs in detail.
 - **For comparison with existing formats:** `design/PRIOR_ART.md`.
-- **For what real miniscripts look like under MD encoding:** `design/CORPUS.md` and the locked test vectors at `crates/md-codec/tests/vectors/` (per-shape `{template, phrase.txt, bytes.hex, descriptor.json}` quadruples; manifest at `manifest.rs`).
+- **For what real miniscripts look like under MD encoding:** `design/CORPUS.md` and the locked test vectors at `crates/md-codec/tests/vectors/` (per-shape `{template, phrase.txt, bytes.hex, descriptor.json}` quadruples; manifest is `MANIFEST` in `crates/md-codec/src/test_vectors.rs`).
 
 ## Man pages
 
@@ -103,15 +103,15 @@ MD addresses this with:
 
 ## What's covered in v0
 
-The v0 specification scope targets the most common self-custody case:
+The current scope (the BIP draft's §"Top-level descriptor scope" is normative):
 
-- A single user holding all seeds referenced by the policy (no foreign xpubs)
+- Top-level `wpkh()`, `wsh()`, `sh(wpkh())`, `sh(wsh())` and `tr()` (key-path only or with a script tree) are the primary shapes; `pkh()` and legacy `sh()` forms are decoded too, so any card a user engraved can be read back (the encoder warns on legacy P2SH).
 - Shared paths (all `@i` placeholders on one derivation path) **and per-`@N` divergent paths** (one path per placeholder, in placeholder-index order) — v0.10+
-- `wsh()` segwit v0 or `tr()` taproot script types
+- A keyless Template Card (the policy only), or a keyed card that carries the cosigners' xpubs, fingerprints and origins in its TLV section (`md encode --key`, the "K" form below). A key can also travel on its own `mk1` card (the sibling `mnemonic-key` format) and be seated onto a keyless card (the "S" form below).
 
 This covers single-key wallets, all common multisig configurations (including those where each cosigner derives from a distinct BIP 48 account), decaying multisig, simple inheritance, and timelock-based recovery — every Liana wallet template plus typical Coldcard self-custody setups.
 
-Foreign xpubs (multi-party multisig where you don't hold all seeds) are deferred to v1+. Per-`@N` divergent paths shipped in v0.10 (`Tag::OriginPaths`); the current wire format is **v0.30** (a clean break from v0.x — see `design/SPEC_v0_30_wire_format.md`, [`CHANGELOG.md`](CHANGELOG.md), and [`MIGRATION.md`](MIGRATION.md)). v0.32 (2026-05-11) replaced the v0.14-era 5-shape address-derivation allow-list with a generic AST → `miniscript::Descriptor` converter, covering every BIP-388-parseable shape.
+The standalone Xpub Card the early drafts planned is the job of `mk1` now. Per-`@N` divergent paths shipped in v0.10 (`Tag::OriginPaths`); the current wire format is **v0.30** (a clean break from v0.x — see `design/SPEC_v0_30_wire_format.md`, [`CHANGELOG.md`](CHANGELOG.md), and [`MIGRATION.md`](MIGRATION.md)). v0.32 (2026-05-11) replaced the v0.14-era 5-shape address-derivation allow-list with a generic AST → `miniscript::Descriptor` converter, covering every BIP-388-parseable shape.
 
 ## Moving between wallet forms
 
@@ -135,24 +135,24 @@ Which conversions work today is the "in \ out" matrix, kept byte-identical in fo
 
 ## Status
 
-This specification is in **Pre-Draft, AI + reference implementation, awaiting human review** status. The structure of the spec is in place and a reference implementation ships at [`crates/md-codec/`](crates/md-codec/) with 444 tests passing across the workspace (395 without default features). Independent human review of both the spec and the impl is the remaining gate. Open spec questions are tracked in `design/POLICY_BACKUP.md` §8; deferred work is tracked in [`design/FOLLOWUPS.md`](design/FOLLOWUPS.md).
+This specification is in **Pre-Draft, AI + reference implementation, awaiting human review** status. The structure of the spec is in place and a reference implementation ships at [`crates/md-codec/`](crates/md-codec/) with its tests run in CI (`cargo nextest run --locked`). Independent human review of both the spec and the impl is the remaining gate. Open spec questions are tracked in `design/POLICY_BACKUP.md` §8; deferred work is tracked in [`design/FOLLOWUPS.md`](design/FOLLOWUPS.md).
 
 The Rust reference implementation implements the current scope:
 
 - Full encode → bytecode → chunking → codex32 → BCH-checksummed string round-trip.
 - Decode pipeline with per-stage diagnostics (`DecodeReport` + `Confidence`).
-- 444 unit + integration tests across the workspace (395 without default features), including corpus round-trips, negative conformance vectors, hand-AST defensive coverage, and BCH known-vectors cross-checked against an independent Python implementation.
-- v0.30 wire-format test vectors locked in `crates/md-codec/tests/vectors/` (per-shape quadruples; manifest at `tests/vectors/manifest.rs`).
+- Unit + integration tests across the workspace, including corpus round-trips, negative conformance vectors, hand-AST defensive coverage, and BCH known-vectors cross-checked against an independent Python implementation.
+- v0.30 wire-format test vectors locked in `crates/md-codec/tests/vectors/` (per-shape quadruples; manifest `MANIFEST` in `crates/md-codec/src/test_vectors.rs`).
 - `Descriptor::derive_address` (v0.32+, feature `derive`, default-on) covers every BIP-388-parseable shape via the generic AST → `miniscript::Descriptor` converter at `crates/md-codec/src/to_miniscript.rs`.
-- An `md` CLI (in [`crates/md-cli/`](crates/md-cli/)) — `encode`, `decode`, `verify`, `inspect`, `bytecode`, `address`, `descriptor`, `decompose`, `compose`, `repair`, `vectors`, `gen-man` (the full table is [`crates/md-cli/README.md`](crates/md-cli/README.md)) — plus a `from-policy` mode (behind opt-in `cli-compiler` feature) wrapping rust-miniscript's policy compiler.
-- A sibling [`md-signer-compat`](crates/md-signer-compat/) crate (v0.7.0+) shipping named hardware-signer subsets (`COLDCARD_TAP`, `LEDGER_TAP`) with a `validate_tap_tree` walker, plus a `md-signer-compat validate --signer <name> ...` CLI binary.
+- An `md` CLI (in [`crates/md-cli/`](crates/md-cli/)) — `encode`, `decode`, `verify`, `inspect`, `bytecode`, `address`, `descriptor`, `decompose`, `compose`, `shape-key`, `repair`, `vectors`, `gui-schema`, `gen-man` (the full table is [`crates/md-cli/README.md`](crates/md-cli/README.md)) — plus `compile` and an `encode --from-policy` mode (behind the opt-in `cli-compiler` feature) wrapping rust-miniscript's policy compiler.
+- No signer-subset validator ships here: signer compatibility is the wallet's and the signer's concern (BIP draft §"Signer compatibility (informational)").
 
 The `Draft` status (the first formal BIP 2 status) will be claimed only after the spec has been reviewed by at least one human contributor end-to-end.
 
 The next development steps are tracked in `design/POLICY_BACKUP.md` §10:
 
 1. ~~Reference implementation (Rust)~~ — done; see `crates/md-codec/`.
-2. ~~Concrete test vectors for the corpus~~ — done; locked in `tests/vectors/v0.1.json`.
+2. ~~Concrete test vectors for the corpus~~ — done; locked in `crates/md-codec/tests/vectors/`.
 3. Implementation experience to refine the spec
 4. Submission to bitcoin-dev for community review
 5. Formal BIP submission

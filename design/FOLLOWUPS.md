@@ -851,8 +851,8 @@ The `<short-id>` is a stable handle (e.g., `5d-from-impl`, `5e-checksum-correcti
   - Originating plan file (in-session brainstorm + iteration log): `/home/bcg/.claude/plans/typed-rolling-spindle.md`
 - **What:** Pre-alpha wire-format redesign with clean break (no v0.x decode path; `WireVersionMismatch` rejection of v0.x payloads). Internal `version = 4`; crate version 0.18.x → 0.30.0. Nine concrete changes addressing 11 of the 16 v2-design-questions catalog items; 5 disposed of without code change (Q1/Q2/Q3 archived, Q6/Q11 deferred-or-wont-fix per spike). Empirical validation: −159/−172/−182 bits across the 17-wallet corpus in Modes A/B/C respectively.
 - **Cycle structure:** Cycle 1 (design, this cycle) closed by the `md-codec-v0.30-spec-frozen` tag. Cycle 2 (Phases A + B = tag-space rework + header layout). Cycle 3 (Phases C + E + F + G = multi packing + walker normalization + NUMS flag + error taxonomy sweep). Cycle 4 (Phase H = corpus regen). Cycle 5 (Phases I + J = BIP draft rewrite + final tag `md-codec-v0.30.0`). See `IMPLEMENTATION_PLAN_v0_30.md` §3–§5 for per-phase detail.
-- **Status:** Cycle 1 design-frozen. Implementation pending.
-- **Tier:** v0.30 (active)
+- **Status:** resolved (verified shipped 2026-11-28 incomplete-CLI survey: implemented in md-codec 0.30.0, 2026-05-10, Phases A-H with their commits listed in `CHANGELOG.md:1973`; `WireVersionMismatch` at `chunk.rs:72`; md-codec is now 0.48.7). Was: Cycle 1 design-frozen, implementation pending.
+- **Tier:** v0.30
 
 ### `v0.30-phase-a-tree-tests-ignored-pending-corpus-regen` — 12 `tree::tests` marked `#[ignore]` by Phase A
 
