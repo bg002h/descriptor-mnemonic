@@ -362,6 +362,9 @@ pub fn strip_display_separators(s: &str) -> String {
 /// #![deny(deprecated)]
 /// let _ = md_codec::encode::render_codex32_grouped("md1yqpqqxqq8xtwhw4xwn4qh", 4);
 /// ```
+#[deprecated(
+    note = "display grouping is whitespace-only across the constellation; use render_grouped(s, group_size, ' ')"
+)]
 pub fn render_codex32_grouped(s: &str, group_size: usize) -> String {
     render_grouped(s, group_size, '-')
 }
@@ -378,11 +381,13 @@ mod render_tests {
     use super::*;
 
     #[test]
+    #[allow(deprecated)]
     fn render_groups_at_4() {
         assert_eq!(render_codex32_grouped("md1qpz9r4cy7", 4), "md1q-pz9r-4cy7");
     }
 
     #[test]
+    #[allow(deprecated)]
     fn render_zero_group_size_no_grouping() {
         assert_eq!(render_codex32_grouped("md1qpz9r4cy7", 0), "md1qpz9r4cy7");
     }
@@ -399,6 +404,7 @@ mod render_tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn render_codex32_grouped_still_hyphens() {
         // back-compat wrapper: unchanged behavior
         assert_eq!(render_codex32_grouped("abcdefghij", 5), "abcde-fghij");

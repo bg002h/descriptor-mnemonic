@@ -179,7 +179,7 @@ enum Command {
         separator: char,
         /// Removed in v0.12.0; now a hard error. md1 is regular-code-only
         /// (payloads over 400 bits are chunked).
-        #[arg(long)]
+        #[arg(long, hide = true)]
         force_long_code: bool,
         /// Print the freshly-computed PolicyId fingerprint after the phrase.
         #[arg(long)]
