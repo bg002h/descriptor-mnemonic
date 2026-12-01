@@ -26,6 +26,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   --spend-path with ...`); `md gui-schema` names it `--spend-path`. Flag change: the toolkit manual and the
   mnemonic-gui md schema mirror follow.
 - **`cargo install md-cli` installs only `md`.** The `gen_ap2_grind` maintainer tool was auto-discovered as a second installed binary; it is now an example (`cargo run -p md-cli --example gen_ap2_grind --release`). The unused `anyhow` dependency is removed. No flag, output or exit code changes.
+- **`md encode --force-long-code` is hidden.** The flag has only refused since v0.12.0 (md1 is regular-code-only);
+  it no longer appears in `md encode --help`, `gen-man` or `gui-schema`. A script that still passes it gets the
+  same refusal and exit 64 as before. Flag change: the toolkit manual and the mnemonic-gui md schema mirror follow.
+
+## md-codec [Unreleased]
+
+### Deprecated
+
+- **`encode::render_codex32_grouped`** is deprecated. It renders hyphen grouping, and display grouping is
+  whitespace-only across the constellation, so no tool prints that form. Use `render_grouped(s, group_size, ' ')`.
+  Behaviour is unchanged; callers get a `deprecated` warning.
 
 ## md-cli [0.22.1] — 2026-11-30
 
