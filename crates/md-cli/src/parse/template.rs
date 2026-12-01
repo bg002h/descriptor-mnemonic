@@ -1452,6 +1452,12 @@ use md_codec::tree::{Body, InternalKey, Node};
 use miniscript::{Descriptor as MsDescriptor, DescriptorPublicKey};
 
 /// Walk the miniscript Descriptor's outermost wrapper and emit a `Node`.
+///
+/// MIRRORED in `mnemonic-toolkit` `crates/mnemonic-toolkit/src/parse_descriptor.rs`
+/// (the toolkit's descriptor-string walker, with `make_use_site_path` and the
+/// `/**` desugar); the two must agree on the md1 bytes they emit. A change to
+/// this walker or those helpers needs the same change there (see
+/// `design/FOLLOWUPS.md` `toolkit-check-pkk-non-tap-non-canonical`).
 fn walk_root(
     desc: &MsDescriptor<DescriptorPublicKey>,
     key_map: &std::collections::BTreeMap<String, u8>,
