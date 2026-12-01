@@ -227,7 +227,7 @@ pub(crate) fn refuse_repeated_slot_bindings(
             }
         }
     }
-    let hex = |fp: [u8; 4]| format!("{:02x}{:02x}{:02x}{:02x}", fp[0], fp[1], fp[2], fp[3]);
+    let hex = |fp: [u8; 4]| crate::format::text::hex(&fp);
     let mut first_fp: std::collections::BTreeMap<u8, [u8; 4]> = std::collections::BTreeMap::new();
     for f in fps {
         match first_fp.get(&f.i) {

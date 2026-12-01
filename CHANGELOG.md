@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+### Changed
+
+- **`cargo install md-cli` installs only `md`.** The `gen_ap2_grind` maintainer tool was auto-discovered as a second installed binary; it is now an example (`cargo run -p md-cli --example gen_ap2_grind --release`). The unused `anyhow` dependency is removed. No flag, output or exit code changes.
+
 ## md-cli [0.22.1] — 2026-11-30
 
 ### Fixed

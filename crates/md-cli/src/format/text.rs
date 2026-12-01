@@ -315,32 +315,24 @@ mod tests {
     }
 }
 
-use md_codec::chunk::ChunkHeader;
 use md_codec::identity::{Md1EncodingId, WalletDescriptorTemplateId, WalletPolicyId};
 
-pub fn fmt_md1_id(id: &Md1EncodingId) -> String {
-    let bytes = id.as_bytes();
-    let mut s = String::with_capacity(64);
+/// Lowercase hex, two digits per byte, no separator.
+pub fn hex(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
     for b in bytes {
         write!(s, "{b:02x}").unwrap();
     }
     s
+}
+pub fn fmt_md1_id(id: &Md1EncodingId) -> String {
+    hex(id.as_bytes())
 }
 pub fn fmt_template_id(id: &WalletDescriptorTemplateId) -> String {
-    let bytes = id.as_bytes();
-    let mut s = String::with_capacity(64);
-    for b in bytes {
-        write!(s, "{b:02x}").unwrap();
-    }
-    s
+    hex(id.as_bytes())
 }
 pub fn fmt_policy_id(id: &WalletPolicyId) -> String {
-    let bytes = id.as_bytes();
-    let mut s = String::with_capacity(32);
-    for b in bytes {
-        write!(s, "{b:02x}").unwrap();
-    }
-    s
+    hex(id.as_bytes())
 }
 /// 4-byte fingerprint of a `WalletPolicyId`. v0.14's `WalletPolicyId` has
 /// no `fingerprint()` method; we slice the first 4 bytes directly.
@@ -348,17 +340,15 @@ pub fn fmt_policy_id_fingerprint(id: &WalletPolicyId) -> String {
     let b = id.as_bytes();
     format!("0x{:02x}{:02x}{:02x}{:02x}", b[0], b[1], b[2], b[3])
 }
-#[allow(dead_code)] // declared for future chunked-display callers; no current usage
-pub fn fmt_chunk_header(h: &ChunkHeader) -> String {
-    format!(
-        "chunk-set-id=0x{:05x}, count={}, index={}",
-        h.chunk_set_id, h.count, h.index
-    )
-}
-
 #[cfg(test)]
 mod hash_tests {
     use super::*;
+
+    #[test]
+    fn hex_is_lowercase_two_digits_per_byte() {
+        assert_eq!(hex(&[]), "");
+        assert_eq!(hex(&[0x00, 0x0a, 0xff, 0x9e]), "000aff9e");
+    }
 
     #[test]
     fn policy_id_fingerprint_format() {

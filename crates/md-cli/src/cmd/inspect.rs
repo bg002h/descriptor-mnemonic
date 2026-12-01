@@ -1,7 +1,6 @@
 use crate::cmd::partial::{ORIGIN_UNSPECIFIED_MARKER, emit_partial_stderr_note};
 use crate::error::CliError;
 use crate::format::text;
-use std::fmt::Write as _;
 
 use md_codec::chunk::reassemble_with_opts;
 use md_codec::decode::{DecodeOpts, decode_md1_string_with_opts};
@@ -140,10 +139,7 @@ pub fn run(
                         Some(fp) => println!(
                             "  @{}: [{}] (origin path not on the card)",
                             e.idx,
-                            fp.iter().fold(String::with_capacity(8), |mut a, b| {
-                                let _ = write!(a, "{b:02x}");
-                                a
-                            })
+                            crate::format::text::hex(&fp)
                         ),
                         None => println!("  @{}: (origin path not on the card)", e.idx),
                     }
@@ -153,10 +149,7 @@ pub fn run(
                     Some(fp) => println!(
                         "  @{}: [{}/{}]",
                         e.idx,
-                        fp.iter().fold(String::with_capacity(8), |mut a, b| {
-                            let _ = write!(a, "{b:02x}");
-                            a
-                        }),
+                        crate::format::text::hex(&fp),
                         path.trim_start_matches("m/")
                     ),
                     None => println!("  @{}: {path}", e.idx),

@@ -415,7 +415,7 @@ fn refuse_key_reuse_across_slots(d: &Descriptor, cmd: &str) -> Result<(), CliErr
 }
 
 fn fp_hex(fp: [u8; 4]) -> String {
-    format!("{:02x}{:02x}{:02x}{:02x}", fp[0], fp[1], fp[2], fp[3])
+    crate::format::text::hex(&fp)
 }
 
 /// R9 (`design/SPEC_mdcli_mini.md` "R9 — `--from-mk1` arity"; FOLLOWUPS

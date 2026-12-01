@@ -1,5 +1,4 @@
-use md_codec::chunk::ChunkHeader;
-use md_codec::header::Header;
+use crate::format::text::hex;
 use md_codec::identity::{Md1EncodingId, WalletDescriptorTemplateId, WalletPolicyId};
 use serde::Serialize;
 
@@ -17,50 +16,6 @@ use serde::Serialize;
 /// NUMS point" would silently misclassify a kind-1 wallet's internal key
 /// after this ships. See `docs/json-schema-v1.md` for the full record.
 pub const SCHEMA: &str = "md-cli/2";
-
-fn hex(bytes: &[u8]) -> String {
-    let mut s = String::with_capacity(bytes.len() * 2);
-    for b in bytes {
-        use std::fmt::Write as _;
-        write!(s, "{b:02x}").unwrap();
-    }
-    s
-}
-
-// Mirror surface added in v0.31.0; not yet wired into the JSON emit path.
-#[allow(dead_code)]
-#[derive(Serialize)]
-pub struct JsonHeader {
-    pub version: u8,
-    pub divergent_paths: bool,
-}
-impl From<&Header> for JsonHeader {
-    fn from(h: &Header) -> Self {
-        Self {
-            version: h.version,
-            divergent_paths: h.divergent_paths,
-        }
-    }
-}
-
-#[allow(dead_code)]
-#[derive(Serialize)]
-pub struct JsonChunkHeader {
-    pub version: u8,
-    pub chunk_set_id: String,
-    pub count: u8,
-    pub index: u8,
-}
-impl From<&ChunkHeader> for JsonChunkHeader {
-    fn from(h: &ChunkHeader) -> Self {
-        Self {
-            version: h.version,
-            chunk_set_id: format!("0x{:05x}", h.chunk_set_id),
-            count: h.count,
-            index: h.index,
-        }
-    }
-}
 
 #[derive(Serialize)]
 pub struct JsonHash {
@@ -105,29 +60,6 @@ mod tests {
     #[test]
     fn schema_constant() {
         assert_eq!(SCHEMA, "md-cli/2");
-    }
-
-    #[test]
-    fn header_serializes() {
-        let h = Header {
-            version: 0,
-            divergent_paths: false,
-        };
-        let v = serde_json::to_value(JsonHeader::from(&h)).unwrap();
-        assert_eq!(v["version"], 0);
-        assert_eq!(v["divergent_paths"], false);
-    }
-
-    #[test]
-    fn chunk_header_csid_formatted() {
-        let h = ChunkHeader {
-            version: 0,
-            chunk_set_id: 0xABCDE,
-            count: 3,
-            index: 1,
-        };
-        let v = serde_json::to_value(JsonChunkHeader::from(&h)).unwrap();
-        assert_eq!(v["chunk_set_id"], "0xabcde");
     }
 }
 
