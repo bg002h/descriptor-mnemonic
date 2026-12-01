@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **`md repair` is hidden and deprecated** in favour of `mnemonic repair`
+  (mnemonic-toolkit `design/SPEC_repair_move.md` §6.1). It still runs with
+  the same flags, stdout and exit status. It no longer appears in `md --help`,
+  `gen-man` or `gui-schema` (which now skips every hidden verb);
+  `md repair --help` leads with `Deprecated: use \`mnemonic repair\` (it takes
+  the same md1 strings).`; and every run that parses prints one line, last on
+  stderr: `note: \`md repair\` is deprecated and will be removed in a later
+  release; use \`mnemonic repair\`, which takes the same md1 strings and exits
+  the same way.` A usage error prints clap's error alone. Do not merge before
+  a toolkit release carries `mnemonic repair`'s T1 (§6.2).
 - **`md compose --path` is now `--spend-path` (naming ruling md-8, 2026-12-01).** The flag takes one spend path,
   while `--path` on `encode`, `verify`, `descriptor` and `address` is an origin path. The grammar, values, order,
   output and exit codes are unchanged, and `--path` is still accepted as a hidden alias (absent from `--help`), so

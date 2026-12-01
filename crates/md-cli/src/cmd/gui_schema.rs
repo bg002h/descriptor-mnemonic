@@ -63,7 +63,9 @@ pub(crate) fn build_schema(root: &Command) -> Value {
     let mut subcommands: Vec<Value> = Vec::new();
     for sub in root.get_subcommands() {
         let name = sub.get_name();
-        if HIDDEN_SUBCOMMANDS.contains(&name) {
+        // A `hide = true` verb (`repair`, deprecated in favour of
+        // `mnemonic repair`, SPEC_repair_move §6.1) is no GUI form either.
+        if HIDDEN_SUBCOMMANDS.contains(&name) || sub.is_hide_set() {
             continue;
         }
         subcommands.push(subcommand_to_json(sub));
@@ -79,6 +81,11 @@ fn subcommand_to_json(sub: &Command) -> Value {
     let mut flags: Vec<Value> = Vec::new();
     let mut positionals: Vec<Value> = Vec::new();
     for arg in sub.get_arguments() {
+        // A hidden arg is not part of the CLI's surface, and the schema is the
+        // GUI's mirror of that surface (same rule as ms-cli's gui-schema).
+        if arg.is_hide_set() {
+            continue;
+        }
         // Skip the auto-generated --help / --version flags clap synthesises.
         if matches!(
             arg.get_action(),
@@ -218,6 +225,30 @@ mod tests {
         assert!(v["subcommands"].is_array());
         let arr = v["subcommands"].as_array().unwrap();
         assert!(!arr.is_empty(), "subcommands array must not be empty");
+    }
+
+    #[test]
+    fn gui_schema_skips_hidden_args_and_subcommands() {
+        let root = Command::new("md")
+            .subcommand(
+                Command::new("shown")
+                    .arg(Arg::new("vis").long("vis"))
+                    .arg(Arg::new("secret").long("secret").hide(true))
+                    .arg(Arg::new("hidden-pos").hide(true)),
+            )
+            .subcommand(Command::new("gone").hide(true));
+        let v = build_schema(&root);
+        let subs = v["subcommands"].as_array().unwrap();
+        assert_eq!(subs.len(), 1, "{v}");
+        assert_eq!(subs[0]["name"], json!("shown"));
+        let flags: Vec<&str> = subs[0]["flags"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(flags, ["--vis"]);
+        assert!(subs[0]["positionals"].as_array().unwrap().is_empty(), "{v}");
     }
 
     #[test]

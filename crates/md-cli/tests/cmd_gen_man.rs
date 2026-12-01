@@ -45,10 +45,15 @@ fn gen_man_produces_nonempty_page_set() {
         "md-bytecode.1",
         "md-vectors.1",
         "md-address.1",
-        "md-repair.1",
     ] {
         assert!(p.contains(expected), "{expected} missing: {p:?}");
     }
+    // `repair` is hidden (deprecated for `mnemonic repair`, mnemonic-toolkit
+    // SPEC_repair_move §6.1): gen-man skips hidden verbs.
+    assert!(
+        !p.contains("md-repair.1"),
+        "a hidden verb has no page: {p:?}"
+    );
 }
 
 #[test]
