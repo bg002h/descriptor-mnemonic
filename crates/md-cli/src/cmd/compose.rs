@@ -47,7 +47,7 @@ fn parse_u16(s: &str, what: &str) -> Result<u16, CliError> {
         .map_err(|_| CliError::Compose(format!("{what}: `{s}` is not a number in 0..=65535")))
 }
 
-/// One `--path` value: `<k>of<n>[,opt]*` or `keyless[,opt]*`.
+/// One `--spend-path` value: `<k>of<n>[,opt]*` or `keyless[,opt]*`.
 pub fn parse_path(s: &str) -> Result<SpendPath, CliError> {
     let mut parts = s.split(',');
     let head = parts.next().unwrap_or("");
@@ -179,7 +179,7 @@ fn kind_for_option(name: &str) -> Option<HashKind> {
 
 /// `value` as `kind.digest_len()` lowercase-hex bytes, or a
 /// `{ctx}: <kind> needs N hex characters` refusal.
-/// Shared by `--path ...,<kind>=HEX` and `--scheme hashlock-gated,<kind>=HEX`.
+/// Shared by `--spend-path ...,<kind>=HEX` and `--scheme hashlock-gated,<kind>=HEX`.
 ///
 /// **THE WIDTH COMES FROM `digest_len()`, never from a literal** (spec §5:
 /// "the only place a length is written"). A 40-hex `sha256` and a 64-hex
@@ -313,7 +313,7 @@ fn parse_kofn(tok: &str, ctx: &str) -> Result<(u8, u8), CliError> {
 /// `sorted: true` by construction (`presets::ks`), so there is nothing for it
 /// to toggle. Every constructor call runs through `checked` (`validate`), so
 /// a legacy-wrapper shape or an out-of-band lock surfaces as the SAME
-/// `ComposeError` a hand-built `--path` list with the same shape would give.
+/// `ComposeError` a hand-built `--spend-path` list with the same shape would give.
 pub fn parse_preset(wrapper: Wrapper, s: &str) -> Result<(PresetParams, PathList), CliError> {
     let mut parts = s.split(',');
     let name = parts.next().unwrap_or("");
@@ -359,9 +359,9 @@ pub fn parse_preset(wrapper: Wrapper, s: &str) -> Result<(PresetParams, PathList
             .get(k)
             .map(|v| &**v)
             .ok_or_else(|| CliError::Compose(format!("{ctx} needs {k}=<n>")))?;
-        // `--path` spells a 512-second-unit relative lock `older=<n>u` and a
+        // `--spend-path` spells a 512-second-unit relative lock `older=<n>u` and a
         // Unix-time absolute lock `after=<t>t`; the preset grammar has neither
-        // kind, so an operator carrying either suffix over from `--path` is
+        // kind, so an operator carrying either suffix over from `--spend-path` is
         // told what it means and where it works, in the shape
         // `need_after_height` uses for the band, rather than a bare "is not a
         // number" (S0b whole-diff review M-3).
@@ -377,7 +377,7 @@ pub fn parse_preset(wrapper: Wrapper, s: &str) -> Result<(PresetParams, PathList
         if let Some((rest, meaning)) = suffixed {
             if rest.parse::<u32>().is_ok() {
                 return Err(CliError::Compose(format!(
-                    "{ctx} {k}: `{v}` is --path's {meaning} spelling, which schemes cannot express -- use --path with `{k}={v}` instead"
+                    "{ctx} {k}: `{v}` is --spend-path's {meaning} spelling, which schemes cannot express -- use --spend-path with `{k}={v}` instead"
                 )));
             }
         }
@@ -385,17 +385,17 @@ pub fn parse_preset(wrapper: Wrapper, s: &str) -> Result<(PresetParams, PathList
     };
     // `presets::decaying_multisig`'s `after_height` argument always builds
     // `Lock::AfterHeight` (never `AfterTime`), and the preset grammar has no
-    // `t`-suffix to ask for a time lock at all -- unlike `--path`'s
+    // `t`-suffix to ask for a time lock at all -- unlike `--spend-path`'s
     // `after=<H>|after=<T>t`. A value at or above the Unix-time band therefore
-    // cannot be satisfied by retyping it; the only remedy is `--path`, which
-    // this names, mirroring `--path`'s own "reads as a block height" wording
+    // cannot be satisfied by retyping it; the only remedy is `--spend-path`, which
+    // this names, mirroring `--spend-path`'s own "reads as a block height" wording
     // (`parse_path`'s `after` arm, above) rather than propagating the bare
     // `ComposeError::LockOutOfRange` text with no remedy.
     let need_after_height = |k: &str| -> Result<u32, CliError> {
         let v = need_u32(k)?;
         if v >= md_codec::compose::LOCKTIME_THRESHOLD {
             return Err(CliError::Compose(format!(
-                "{ctx}: {k}={v} reads as a block height and is above the height band (1..=499999999); schemes cannot express a Unix time -- use --path with `after={v}t` instead"
+                "{ctx}: {k}={v} reads as a block height and is above the height band (1..=499999999); schemes cannot express a Unix time -- use --spend-path with `after={v}t` instead"
             )));
         }
         Ok(v)
@@ -718,7 +718,7 @@ pub fn run(
     // (spec §5a: the §8b confirm fires only where sorted was legal); say so
     // rather than accept a typed request silently. No preset ever sets
     // `sorted: false` (`presets::ks` always sorts), so this loop is inert for
-    // every `--scheme` list and unchanged from `--path`'s behaviour.
+    // every `--scheme` list and unchanged from `--spend-path`'s behaviour.
     for (i, p) in list.paths.iter().enumerate() {
         if matches!(p.keys, Some(KeySet { n, sorted: false, .. }) if n >= 2)
             && !composed
@@ -739,7 +739,7 @@ pub fn run(
     // same card". It was emitting, at EXIT 0, templates `md encode` refuses:
     //
     //   md compose --wrapper wsh --experimental \
-    //     --path 2of3 --path keyless,sha256=<h> --path keyless,ripemd160=<h>
+    //     --spend-path 2of3 --spend-path keyless,sha256=<h> --spend-path keyless,ripemd160=<h>
     //   -> exit 0, prints wsh(or_d(multi(2,…),or_i(sha256(…),ripemd160(…))))
     //   md encode --in that --experimental
     //   -> "Miniscript is malleable"
