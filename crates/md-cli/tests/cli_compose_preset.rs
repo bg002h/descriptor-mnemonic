@@ -232,7 +232,7 @@ fn preset_names_the_path_remedy_for_u_and_t_suffixes() {
     .failure()
     .code(2)
     .stderr(predicate::str::contains(
-        "scheme simple-timelocked-inheritance older: `100u` is --path's `u` (older in 512-second units) spelling, which schemes cannot express -- use --path with `older=100u` instead",
+        "scheme simple-timelocked-inheritance older: `100u` is --spend-path's `u` (older in 512-second units) spelling, which schemes cannot express -- use --spend-path with `older=100u` instead",
     ));
     md().args([
         "compose",
@@ -245,7 +245,7 @@ fn preset_names_the_path_remedy_for_u_and_t_suffixes() {
     .failure()
     .code(2)
     .stderr(predicate::str::contains(
-        "scheme decaying-multisig after: `500000001t` is --path's `t` (after as a Unix time) spelling, which schemes cannot express -- use --path with `after=500000001t` instead",
+        "scheme decaying-multisig after: `500000001t` is --spend-path's `t` (after as a Unix time) spelling, which schemes cannot express -- use --spend-path with `after=500000001t` instead",
     ));
     // A suffix on a non-number stays the generic refusal.
     md().args([
@@ -554,7 +554,7 @@ fn preset_decaying_multisig_after_in_the_time_band_names_path_as_the_remedy() {
     .failure()
     .code(2)
     .stderr(predicate::str::contains(
-        "after=1893456000 reads as a block height and is above the height band (1..=499999999); schemes cannot express a Unix time -- use --path with `after=1893456000t` instead",
+        "after=1893456000 reads as a block height and is above the height band (1..=499999999); schemes cannot express a Unix time -- use --spend-path with `after=1893456000t` instead",
     ));
 }
 
