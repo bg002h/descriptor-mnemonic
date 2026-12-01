@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+## md-cli [0.23.0] — 2026-12-01
+
 ### Changed
 
 - **`md repair` is hidden and deprecated** in favour of `mnemonic repair`
@@ -31,6 +33,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   same refusal and exit 64 as before. Flag change: the toolkit manual and the mnemonic-gui md schema mirror follow.
 
 ## md-codec [Unreleased]
+
+## md-codec [0.49.1] — 2026-12-01
 
 ### Deprecated
 
