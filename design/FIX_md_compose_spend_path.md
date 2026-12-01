@@ -85,7 +85,7 @@ Exit codes are unchanged (64 for the clap refusals, 2 for D3/D4).
 
 **D6 `CHANGELOG.md`**, under `## md-cli [Unreleased]` / `### Changed` (`CHANGELOG.md:7-9`), a new first bullet:
 
-> - **`md compose --path` is now `--spend-path` (naming ruling md-8, 2026-11-29).** The flag takes one spend path,
+> - **`md compose --path` is now `--spend-path` (naming ruling md-8, 2026-12-01).** The flag takes one spend path,
 >   while `--path` on `encode`, `verify`, `descriptor` and `address` is an origin path. The grammar, values, order,
 >   output and exit codes are unchanged, and `--path` is still accepted as a hidden alias (absent from `--help`), so
 >   existing scripts keep working. Everything compose prints that names the flag now says `--spend-path` (the help,
@@ -138,16 +138,16 @@ At ad48009:
 so the new row carries the unreleased marker (`docs/manual/tests/lint.sh:109-120`), and the row still names `--path`
 so the forward check (`lint.sh:260`: every flag of the pinned `md compose --help`, here `--path`, must appear in the section) passes.
 
-- T1 `:519` old: `md compose --wrapper <tr|wsh|sh-wsh|sh> (--path <PATH>... | --scheme <SCHEME>) \`
-  new: `md compose --wrapper <tr|wsh|sh-wsh|sh> (--spend-path <SPEND_PATH>... | --scheme <SCHEME>) \`
+- T1 and T4 are NOT changed in this PR: the synopsis and the example keep `--path`, the hidden alias, which runs on md
+  0.22.1 and on every later md. Both move to `--spend-path` in the toolkit's md repin PR, together with dropping the T2
+  marker (the lint fails a stale marker):
+  T1 `:519` `(--path <PATH>... | --scheme <SCHEME>)` -> `(--spend-path <SPEND_PATH>... | --scheme <SCHEME>)`;
+  T4 `:560` `--path 2of2 --path keyless,...` -> `--spend-path 2of2 --spend-path keyless,...`.
 - T2 `:528` old first cell `` `--path <PATH>` `` -> `` `--spend-path <SPEND_PATH>` ``; the purpose cell keeps its text
   and ends, after ``Mutually exclusive with `--scheme` ``, with: ``. `--path`, the old spelling, is still accepted as a
   hidden alias; it is not the origin path `--path` of `md encode`, `verify`, `descriptor` and `address`
   (unreleased: md-cli after 0.22.1: --spend-path)``.
 - T3 `:529` ``Mutually exclusive with `--path`.`` -> ``Mutually exclusive with `--spend-path`.``
-- T4 `:560` `$ md compose --wrapper wsh --path 2of2 --path keyless,sha256=<64 hex>,older=144 --experimental`
-  -> `$ md compose --wrapper wsh --spend-path 2of2 --spend-path keyless,sha256=<64 hex>,older=144 --experimental`
-- At the toolkit's md repin: drop the marker from T2 (the lint fails a stale marker).
 
 ### 3.4 Toolkit GUI manual (mnemonic-toolkit PR that bumps the GUI pin to the release carrying 3.2)
 
@@ -174,6 +174,7 @@ At 6617d38c (`docs/manual-gui/`). It documents the pinned GUI form, so it moves 
 ### 3.5 Not changed (printed by other tools; the alias keeps them valid)
 
 - ms: `crates/ms-cli/src/cmd/hashlock.rs:585`@de97a03 prints `for md compose:  --wrapper wsh --path <your other paths> --path keyless,...`.
+- ms: `crates/ms-cli/src/cmd/hashlock.rs:273`@de97a03 prints `md compose --path '...,<kind>=<digest>'` (the digest-looking-phrase refusal, quoted in toolkit `43-ms.md:417`).
 - me: `crates/me-cli/src/main.rs:4330`@cb1b0fae prints `md compose --path '...,<kind>=<digest>'`; `demo/sh2/` uses it too.
 - The composer spec (`mnemonic-engrave/design/SPEC_wallet_policy_composer.md`@cb1b0fae) does not name `--path`.
 
@@ -232,7 +233,7 @@ after merge).
 ## 8. Proposed FOLLOWUPS lines (not appended in this PR; direct-push after merge)
 
 - `- [compose-spend-path-mirrors-owed] status=open grade=M kind=docs owner=none filed=2026-12-01 src=design/FIX_md_compose_spend_path.md#3 repo=md :: md compose --spend-path (md-8): the mnemonic-gui form still sends --path until its md repin (FIX section 3.2, with a persistence rename row), the toolkit CLI manual carries an unreleased marker to drop at its md repin (3.3), and the GUI manual moves with the GUI pin (3.4).`
-- `- [ms-hashlock-compose-line-spend-path] status=open grade=N kind=ux owner=none filed=2026-12-01 src=descriptor-mnemonic/design/FIX_md_compose_spend_path.md#3.5 refs=compose-spend-path-mirrors-owed repo=ms :: crates/ms-cli/src/cmd/hashlock.rs:585 prints "for md compose: ... --path ..." (md's hidden alias since md-8); switch to --spend-path once the md release carrying it is the installer floor.`
+- `- [ms-hashlock-compose-line-spend-path] status=open grade=N kind=ux owner=none filed=2026-12-01 src=descriptor-mnemonic/design/FIX_md_compose_spend_path.md#3.5 refs=compose-spend-path-mirrors-owed repo=ms :: crates/ms-cli/src/cmd/hashlock.rs:273 prints "md compose --path '...,<kind>=<digest>'" and crates/ms-cli/src/cmd/hashlock.rs:585 prints "for md compose: ... --path ..." (md's hidden alias since md-8); switch to --spend-path once the md release carrying it is the installer floor.`
 - `- [me-compose-remedy-spend-path] status=open grade=N kind=ux owner=none filed=2026-12-01 src=descriptor-mnemonic/design/FIX_md_compose_spend_path.md#3.5 refs=compose-spend-path-mirrors-owed repo=engrave :: crates/me-cli/src/main.rs:4330 and demo/sh2 print md compose --path (md's hidden alias since md-8); switch to --spend-path once the md release carrying it is the installer floor.`
 
 ## 9. Review class
