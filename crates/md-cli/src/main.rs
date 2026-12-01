@@ -312,11 +312,12 @@ enum Command {
         /// or `keyless,<hash>=HEX[,older=..|after=..]`, where `<hash>` is one of
         /// `sha256`/`hash256` (64 hex) or `ripemd160`/`hash160` (40 hex), at most
         /// one per path. Repeatable. Mutually exclusive with --scheme.
-        #[arg(long = "path", value_name = "PATH", action = clap::ArgAction::Append)]
+        // `--path` is the old spelling, kept as a hidden alias (the origin path is `--path` on every other md verb).
+        #[arg(long = "spend-path", alias = "path", value_name = "SPEND_PATH", action = clap::ArgAction::Append)]
         paths: Vec<String>,
         /// One of the six named wallet schemes (SPEC_wallet_policy_composer.md
         /// §4d): `<name>[,<k>of<n>]*[,<param>=<value>]*`, e.g.
-        /// `kofn-recovery,2of3,older=26280`. Mutually exclusive with --path.
+        /// `kofn-recovery,2of3,older=26280`. Mutually exclusive with --spend-path.
         /// For decaying-multisig, `older1` locks the FIRST (primary) tier and
         /// `older2` the second -- the primary tier does not spend immediately.
         // `--preset` is the old spelling, kept as a hidden alias.

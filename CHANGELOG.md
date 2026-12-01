@@ -18,6 +18,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   release; use \`mnemonic repair\`, which takes the same md1 strings and exits
   the same way.` A usage error prints clap's error alone. Do not merge before
   a toolkit release carries `mnemonic repair`'s T1 (§6.2).
+- **`md compose --path` is now `--spend-path` (naming ruling md-8, 2026-12-01).** The flag takes one spend path,
+  while `--path` on `encode`, `verify`, `descriptor` and `address` is an origin path. The grammar, values, order,
+  output and exit codes are unchanged, and `--path` is still accepted as a hidden alias (absent from `--help`), so
+  existing scripts keep working. Everything compose prints that names the flag now says `--spend-path` (the help,
+  the usage line, clap's `--spend-path`/`--scheme` conflict, and `... is --spend-path's `u` ... spelling ... -- use
+  --spend-path with ...`); `md gui-schema` names it `--spend-path`. Flag change: the toolkit manual and the
+  mnemonic-gui md schema mirror follow.
 - **`cargo install md-cli` installs only `md`.** The `gen_ap2_grind` maintainer tool was auto-discovered as a second installed binary; it is now an example (`cargo run -p md-cli --example gen_ap2_grind --release`). The unused `anyhow` dependency is removed. No flag, output or exit code changes.
 
 ## md-cli [0.22.1] — 2026-11-30
