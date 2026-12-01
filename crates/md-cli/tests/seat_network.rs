@@ -67,10 +67,14 @@ fn run(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str) -> Out {
     let mut a: Vec<String> = Vec::new();
     // A unique name per call: the tests of this file run in parallel in one
     // process, and several pass the same `tag`, so a shared name let one test
-    // delete or overwrite another's card file.
+    // delete or overwrite another's card file. The verb is in the name (md
+    // review r2 n-1) and a per-call sequence number makes it unique.
     static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let file = std::env::temp_dir().join(format!("c8b-{}-{tag}-{seq}.txt", std::process::id()));
+    let file = std::env::temp_dir().join(format!(
+        "c8b-{}-{tag}-{verb:?}-{seq}.txt",
+        std::process::id()
+    ));
     match verb {
         Verb::AddressCards => {
             a.extend(["address".into(), POLICY.into(), "--from-mk1".into()]);

@@ -17,11 +17,16 @@ from v0.x — see [`MIGRATION.md`](../../MIGRATION.md) and
 
 ## Install
 
-In-repo (recommended while md-cli is pre-1.0 and unpublished):
+In-repo, from a checkout of this repository:
 
 ```sh
 cargo install --path crates/md-cli
 ```
+
+**Do not `cargo install md-cli` from crates.io:** the newest release there
+is 0.13.0, many releases behind this crate, and cargo installs it without a
+warning. The [constellation installer](https://github.com/bg002h/mnemonic-toolkit)
+installs the current release binary instead.
 
 This produces an `md` binary in `~/.cargo/bin/`. To enable the policy
 compiler subcommand (`md compile`, `md encode --from-policy`):
@@ -48,7 +53,7 @@ cargo install --path crates/md-cli --no-default-features
 | `md address <STRING>...` (or `--template <T> --key @i=<XPUB>`, or keyless md1 phrases + `--from-mk1`/`--from-mk1-file`/`--seat`) | Derive bitcoin addresses from a wallet-policy-mode descriptor. `--key` also takes the origin-notated `@i=[fp/path]XPUB` form. `--chain N` / `--change`, `--index N`, `--count K`, `--network mainnet\|testnet\|signet\|regtest`, `--json`. |
 | `md descriptor <STRING>...` (same three input modes as `md address`) | Emit the CONCRETE output descriptor with its BIP-380 checksum — the string a coordinator asks for. Multipath `<0;1>` by default; `--chain N` / `--change` collapses it. `--json`. |
 | `md decompose <DESCRIPTOR>` | Read a concrete descriptor back into md's forms. `--emit template\|keys\|fingerprints\|descriptor\|commands\|all` (default `all`), `--in FILE`. |
-| `md compose --wrapper <W> (--path <SPEC>... \| --preset <NAME[,...]>)` | Lower an ordered list of spend paths, or one of six named presets, under `tr`/`wsh`/`sh-wsh`/`sh` into a keyed wallet-policy template with default origins. `--json` for the machine-readable form (with the preset's parameters). `--unspendable liana\|nums` (`tr` only; omitted = `nums`, byte-identical to earlier releases) picks the unspendable internal key when no path supplies a real one: `liana` is Liana's own derived key, which Liana needs to import the wallet. Prints a coordinator verdict on stderr (Liana, Nunchuk, Bitcoin Core, verified versions only); when every coordinator refuses, compose refuses and names `--md-only`. |
+| `md compose --wrapper <W> (--path <SPEC>... \| --scheme <NAME[,...]>)` | Lower an ordered list of spend paths, or one of six named wallet schemes, under `tr`/`wsh`/`sh-wsh`/`sh` into a keyed wallet-policy template with default origins (`--preset`, the old spelling of `--scheme`, is still accepted). `--json` for the machine-readable form (with the scheme's parameters, under the key `preset`). `--unspendable liana\|nums` (`tr` only; omitted = `nums`, byte-identical to earlier releases) picks the unspendable internal key when no path supplies a real one: `liana` is Liana's own derived key, which Liana needs to import the wallet. Prints a coordinator verdict on stderr (Liana, Nunchuk, Bitcoin Core, verified versions only); when every coordinator refuses, compose refuses and names `--md-only`. |
 | `md shape-key (<MD1>... \| --descriptor <MULTIPATH-DESCRIPTOR>)` | Print the policy's shape key, the coordinator-independent summary the verdict table is keyed by. |
 | `md vectors [--out DIR]` | Regenerate the project's deterministic test-vector corpus (maintainer tool). |
 | `md repair <STRING>...` | BCH error-correct one or more md1 strings (up to 4 substitution errors per chunk via `BCH(93,80,8)` `t=4` capacity). Atomic per-chunk semantics per plan §1 D28: ANY chunk failing capacity aborts the whole call. Exits 0 when nothing needed correcting, 16 for a correction verified by reassembly (or by it later, for an incomplete set), 20 for a single string's correction (no second check), 22 when a corrected single string still does not decode, and 2 on unrepairable input or a chunk set with a repeated, stray or extra chunk; see the exit table below. `--json` emits a `RepairJson` envelope byte-matching `mnemonic repair --json`. Takes chunked-form and single-string md1 alike (single strings since md-codec v0.35.0). |
@@ -56,20 +61,23 @@ cargo install --path crates/md-cli --no-default-features
 
 ### Compile examples
 
+A bare `@N` in the policy compiles to BIP 388's canonical `@N/<0;1>/*`, so the
+printed template mints as it stands; an `@N` that already has a tail keeps it.
+
 ```text
 # Single-key tap (key-path-only):
 md compile 'pk(@0)' --context tap
-# → tr(@0)
+# → tr(@0/<0;1>/*)
 
 # Inheritance / timelock pattern (extract wins; @0 is internal key,
 # the timelocked branch becomes the script-path leaf):
 md compile 'or(pk(@0),and(pk(@1),older(144)))' --context tap
-# → tr(@0,and_v(v:pk(@1),older(144)))
+# → tr(@0/<0;1>/*,and_v(v:pk(@1/<0;1>/*),older(144)))
 
 # 2-of-3 hardware-wallet multisig (auto-NUMS internal key —
 # script-path-only spending via multi_a):
 md compile 'thresh(2,pk(@0),pk(@1),pk(@2))' --context tap
-# → tr(50929b74...ce803ac0,multi_a(2,@0,@1,@2))
+# → tr(50929b74...ce803ac0,multi_a(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))
 
 # Force script-path-only with explicit NUMS (rare; for
 # extractable-key policies the auto-NUMS default already kicks in
@@ -77,15 +85,15 @@ md compile 'thresh(2,pk(@0),pk(@1),pk(@2))' --context tap
 # extractable policies):
 md compile 'and(pk(@0),pk(@1))' --context tap \
     --unspendable-key 50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0
-# → tr(50929b74...ce803ac0,and_v(v:pk(@0),pk(@1)))
+# → tr(50929b74...ce803ac0,and_v(v:pk(@0/<0;1>/*),pk(@1/<0;1>/*)))
 
 # Segwitv0 wsh (policy `thresh` compiles to miniscript `multi`):
 md compile 'thresh(2,pk(@0),pk(@1),pk(@2))' --context segwitv0
-# → wsh(multi(2,@0,@1,@2))
+# → wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))
 ```
 
-`encode`, `decode`, `inspect`, `bytecode`, `address`, and `compile` accept
-`--json` for structured output (schema versioned as `md-cli/2`). `verify`
+`encode`, `decode`, `inspect`, `bytecode`, `address`, `descriptor`, `compose`,
+`repair` and `compile` accept `--json` for structured output (schema versioned as `md-cli/2`). `verify`
 reports match/mismatch via exit code (0 = match, 1 = mismatch). Each
 subcommand's `--help` shows a worked example.
 
@@ -110,8 +118,8 @@ output is lost and the verb's own code is returned (0 for a clean run).
 
 ### Network selection
 
-`md encode`, `md verify`, and `md address` accept
-`--network mainnet|testnet|signet|regtest` (default `mainnet`). The wire
+`md encode`, `md verify`, `md address`, `md descriptor` and `md decompose`
+accept `--network mainnet|testnet|signet|regtest` (default `mainnet`). The wire
 format does not carry network — it's a CLI-side convenience for
 xpub/tpub validation and address rendering. `md decode`/`inspect`/`bytecode`
 are network-agnostic; pass `--network` to `md address` when rendering
@@ -201,4 +209,6 @@ check, so its correction exits 20 and should be verified before use.
 
 ## License
 
-MIT License — see [`../../LICENSE`](../../LICENSE).
+Dual-licensed, at your option, under the MIT License or the Unlicense
+(SPDX `MIT OR Unlicense`) — see [`../../LICENSE`](../../LICENSE) and
+[`../../UNLICENSE`](../../UNLICENSE).

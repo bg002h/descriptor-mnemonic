@@ -60,11 +60,7 @@ pub fn run(out: Option<String>) -> Result<u8, CliError> {
         let (bytes, _bits) = md_codec::encode::encode_payload(&descriptor)?;
 
         write_lf(&out_dir.join(format!("{}.template", v.name)), v.template)?;
-        let mut hex_str = String::with_capacity(bytes.len() * 2);
-        for b in &bytes {
-            use std::fmt::Write as _;
-            write!(hex_str, "{b:02x}").unwrap();
-        }
+        let hex_str = crate::format::text::hex(&bytes);
         write_lf(&out_dir.join(format!("{}.bytes.hex", v.name)), &hex_str)?;
 
         let phrase_text = if v.force_chunked {
@@ -123,14 +119,7 @@ fn conformance_json(v: &Vector, d: &md_codec::encode::Descriptor) -> Result<Stri
     };
     use serde_json::{Map, Value, json};
 
-    let hex16 = |b: &[u8; 16]| -> String {
-        let mut s = String::with_capacity(32);
-        for x in b {
-            use std::fmt::Write as _;
-            write!(s, "{x:02x}").unwrap();
-        }
-        s
-    };
+    let hex16 = |b: &[u8; 16]| -> String { crate::format::text::hex(b) };
     let err = |e: md_codec::Error| CliError::Internal(format!("{}: {e}", v.name));
 
     // Both ids, always, and NAMED. They differ for the same wallet -- the
@@ -155,11 +144,7 @@ fn conformance_json(v: &Vector, d: &md_codec::encode::Descriptor) -> Result<Stri
             v.fingerprints
                 .iter()
                 .map(|(i, fp)| {
-                    let mut h = String::new();
-                    for b in fp {
-                        use std::fmt::Write as _;
-                        write!(h, "{b:02x}").unwrap();
-                    }
+                    let h = crate::format::text::hex(fp);
                     json!({ "index": i, "fingerprint": h })
                 })
                 .collect(),

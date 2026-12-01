@@ -15,3 +15,5 @@
 # crates/md-codec/src/readme_doctests.rs reads crates/md-codec/README.md as "../README.md";
 # the code-docs check matches that tail to this file, so it counts as code.
 - ^README\.md$
+# read by scripts/fix-bh1119-md-out-names-input-gate.sh (run by hand and by the gate)
+- ^design/FIX_bh1119_md_out_names_input/(red\.sh|expected\.txt)$

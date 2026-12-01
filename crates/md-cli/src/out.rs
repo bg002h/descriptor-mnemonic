@@ -59,6 +59,7 @@ pub(crate) fn read_only() -> bool {
 }
 
 /// Set when fd 1 was closed at exec (`md … >&-`).
+#[cfg(unix)]
 static STDOUT_WAS_CLOSED: AtomicBool = AtomicBool::new(false);
 
 /// A closed fd 1 cannot be seen from `main`: std's runtime opens `/dev/null`

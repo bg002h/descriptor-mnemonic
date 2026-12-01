@@ -151,7 +151,7 @@ fn o4_read_only_dir_refuses_and_keeps_file() {
     std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o500)).unwrap();
     let o = run(md_cmd(&["encode", P, "--out", s(&f)]));
     std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o700)).unwrap();
-    assert_eq!(rc(&o), 1);
+    assert_eq!(rc(&o), 32);
     assert_eq!(
         se(&o),
         format!(

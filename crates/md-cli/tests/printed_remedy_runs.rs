@@ -164,7 +164,8 @@ fn c4_printed_flag_runs() {
     let k1 = B0.split(']').nth(1).unwrap();
     let (rc, _, e) = out_of(md().args([
         "encode",
-        "tr(@1/<0;1>/*,pk(@0/<0;1>/*))",
+        // Keyed cards carry each key's origin (bug hunt 2026-11-25 md#1).
+        "tr(@1/48'/1'/0'/3'/<0;1>/*,pk(@0/48'/1'/0'/3'/<0;1>/*))",
         "--key",
         &format!("@0={k0}"),
         &flag,
@@ -295,7 +296,7 @@ fn compile(argv: &[&str]) -> (i32, String) {
 fn c6_verdict(argv: &[&str]) {
     let (rc, se) = compile(argv);
     assert!(
-        rc == 0 || (rc == 1 && se.contains("thresh(1,...)")),
+        rc == 0 || (rc == 2 && se.contains("thresh(1,...)")),
         "no verdict within 30 s (rc {rc}): {se}"
     );
 }
@@ -330,13 +331,13 @@ fn c6_bound_nine_refused() {
         "--context",
         "segwitv0",
     ]);
-    assert_eq!(rc, 1, "{se}");
+    assert_eq!(rc, 2, "{se}");
     assert!(
         se.contains("nests 9 `or`s") && se.contains("thresh(1,...)"),
         "{se}"
     );
     let (rc, se) = compile(&["compile", &andor(9), "--context", "tap"]);
-    assert_eq!(rc, 1, "{se}");
+    assert_eq!(rc, 2, "{se}");
     assert!(
         se.contains("a taproot leaf of the policy nests 9 `or`s"),
         "{se}"
@@ -622,7 +623,7 @@ fn c6_tap_root_thresh_split_matches_compile_tr() {
         chain((0..10).map(pk).collect())
     );
     let (rc, se) = compile(&["compile", &two, "--context", "tap"]);
-    assert_eq!(rc, 1, "{se}");
+    assert_eq!(rc, 2, "{se}");
     assert!(
         se.contains("a taproot leaf of the policy nests 9 `or`s"),
         "{se}"

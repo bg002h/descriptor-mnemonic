@@ -47,6 +47,7 @@ name: release
 
 on:
   push:
+    branches: [main, 'ci/**']
     tags:
       - 'descriptor-mnemonic-md-cli-v*'
   workflow_dispatch:
@@ -237,7 +238,7 @@ jobs:
           # --from-policy needs the cli-compiler feature; the manual documents it,
           # so a release binary without it is a regression (F-676).
           POL="$("$BIN" encode --from-policy 'or(pk(@0),and(pk(@1),older(144)))' --context segwitv0 --group-size 0 | grep '^md1' | head -1)"
-          [ "$POL" = "md1ypqqnq5fnf2uqqqqpyq8y3frmejdncm8" ] || { echo "::error::--from-policy failed: $POL"; exit 1; }
+          [ "$POL" = "md1yppqqxpxpgnxj4cqqqqzgq2x0uunlr8zfkk" ] || { echo "::error::--from-policy failed: $POL"; exit 1; }
 
           # BCH repair: four damaged characters, named and corrected
           BADMD1=md1yqfdsqsjuqqpr5e55uzqqgqqqrqqvf4d7h59r2

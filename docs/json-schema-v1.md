@@ -27,10 +27,15 @@ not have to be reverse-engineered from git blame.
 |---|---|---|
 | `schema` | string | yes |
 | `network` | string — `"mainnet"`/`"testnet"`/`"signet"`/`"regtest"` | yes (always; defaults to `"mainnet"`) |
-| `phrase` | string | iff *not* `--force-chunked` |
-| `chunk_set_id` | string `0xXXXXX` | iff `--force-chunked` |
-| `chunks` | array of string | iff `--force-chunked` |
+| `phrase` | string | iff the card is a single string (not chunked) |
+| `chunk_set_id` | string `0xXXXXX` | iff the card is chunked |
+| `chunks` | array of string | iff the card is chunked |
 | `policy_id_fingerprint` | string `0xXXXXXXXX` | iff `--policy-id-fingerprint` |
+
+A card is chunked when `--force-chunked` is given **or** when the payload does
+not fit in one string (encode chunks it automatically). So exactly one of
+`phrase` and `chunks` is present; a consumer must handle both, whether or not
+it passed `--force-chunked`.
 
 ### `decode --json`
 | Field | Type |
@@ -74,7 +79,7 @@ not have to be reverse-engineered from git blame.
 | `unspendable_kind` | `"liana_unspendable"` or ABSENT (not `null`) — since md-cli 0.19.0 (F-449 stage 2) |
 | `experimental` | array of string — **PROSE for humans**, byte-identical to the `warning: EXPERIMENTAL:` lines on stderr. Its path numbers count from **1**. |
 | `experimental_paths` | array of `{ "kind": "keyless_path"\|"unsorted_keys", "path": usize }` — `path` is **0-based** and joins `slots[].path` |
-| `preset` | `{ "name": string, "params": object }` or `null` — present with `--preset` |
+| `preset` | `{ "name": string, "params": object }` or `null` — present with `--scheme` (spelled `--preset` before md-cli 0.22.0; the key keeps the old word) |
 
 **`unspendable_kind` is compose's half of SPEC §4a's third state**, with
 decode's vocabulary and presence rule (`JsonBody::Tr` below): ABSENT for a
@@ -120,6 +125,14 @@ Example:
   ]
 }
 ```
+
+### `descriptor --json`
+| Field | Type |
+|---|---|
+| `schema` | string |
+| `network` | string — `"mainnet"`/`"testnet"`/`"signet"`/`"regtest"` |
+| `chain` | u32, or `null` for the default multipath `<0;1>` form (`--chain N` / `--change` set it) |
+| `descriptor` | string — the concrete output descriptor with its BIP-380 `#checksum` |
 
 ## Shadow types
 

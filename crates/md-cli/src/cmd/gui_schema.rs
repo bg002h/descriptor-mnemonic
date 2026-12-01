@@ -223,7 +223,7 @@ mod tests {
     }
 
     #[test]
-    fn gui_schema_subcommand_is_hidden() {
+    fn schema_omits_gui_schema_and_help() {
         let v = schema();
         let arr = v["subcommands"].as_array().unwrap();
         for sub in arr {
