@@ -237,14 +237,7 @@ const KINDS: [HashKind; 4] = [
 /// A hashlock's digest as hex AT ITS KIND'S WIDTH -- 40 characters or 64,
 /// never the alloc-gate padding.
 fn hex_digest(h: &HashLock) -> String {
-    h.digest().iter().fold(
-        String::with_capacity(h.kind().digest_len() * 2),
-        |mut acc, b| {
-            use std::fmt::Write as _;
-            let _ = write!(acc, "{b:02x}");
-            acc
-        },
-    )
+    crate::format::text::hex(h.digest())
 }
 
 /// The resolved parameters of one `--scheme` invocation, named for `--json`'s

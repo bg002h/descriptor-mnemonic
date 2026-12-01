@@ -106,7 +106,7 @@ impl DecodedCard {
             .card
             .policy_id_stubs
             .iter()
-            .map(|s| format!("{:02x}{:02x}{:02x}{:02x}", s[0], s[1], s[2], s[3]))
+            .map(|s| crate::format::text::hex(s))
             .collect();
         match self.ordinal {
             Some(k) => format!("{}#{k} (stub {})", self.set_id, stubs.join(",")),
@@ -231,7 +231,7 @@ pub fn group_key_of(s: &str, position: usize) -> Result<(GroupId, Option<ChunkIn
 // Used by the vector rows that build a card subset by GROUP rather than by
 // guessing which lines belong to a card (V-UNFILLED, V-CE1). The pipeline
 // itself calls `group_key_of` with a real position.
-#[allow(dead_code)]
+#[cfg(test)]
 pub fn group_id_of(s: &str) -> Result<GroupId, CliError> {
     group_key_of(s, 0).map(|(g, _)| g)
 }
@@ -593,7 +593,7 @@ pub fn chunk_set_id_mismatch_warning(declared: u32, derived: u32) -> String {
 /// wrapper is exercised only by its own test module — kept as a real,
 /// independently-testable unit rather than folded away, mirroring how
 /// `canonical_piece_key` shipped one cycle ahead of its production caller.
-#[allow(dead_code)]
+#[cfg(test)]
 pub fn seat_chunk_set_id_warnings(cards: &[DecodedCard]) -> Vec<String> {
     seat_notes(cards, &[])
 }

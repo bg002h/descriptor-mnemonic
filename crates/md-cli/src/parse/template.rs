@@ -1221,12 +1221,7 @@ fn liana_synthetic_internal_key_hex() -> &'static str {
         let compressed = secret.public_key(&Secp256k1::new()).serialize(); // 33 bytes
         secret.non_secure_erase();
         seed_bytes.fill(0);
-        let mut hex = String::with_capacity(64);
-        for b in &compressed[1..] {
-            use std::fmt::Write as _;
-            write!(hex, "{b:02x}").unwrap();
-        }
-        hex
+        crate::format::text::hex(&compressed[1..])
     })
     .as_str()
 }

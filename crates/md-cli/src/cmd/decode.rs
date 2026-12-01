@@ -170,10 +170,7 @@ fn emit_origins_stderr(d: &md_codec::encode::Descriptor, w: &mut impl std::io::W
         if missing.contains(&e.idx) {
             match e.fingerprint {
                 Some(fp) => {
-                    let mut hex = String::with_capacity(8);
-                    for b in &fp {
-                        let _ = write!(hex, "{b:02x}");
-                    }
+                    let hex = crate::format::text::hex(&fp);
                     let _ = writeln!(out, "  @{}: [{hex}] (origin path not on the card)", e.idx);
                 }
                 None => {
@@ -188,10 +185,7 @@ fn emit_origins_stderr(d: &md_codec::encode::Descriptor, w: &mut impl std::io::W
         }
         match e.fingerprint {
             Some(fp) => {
-                let mut hex = String::with_capacity(8);
-                for b in &fp {
-                    let _ = write!(hex, "{b:02x}");
-                }
+                let hex = crate::format::text::hex(&fp);
                 let _ = writeln!(
                     out,
                     "  @{}: [{}/{}]",

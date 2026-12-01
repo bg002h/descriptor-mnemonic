@@ -54,11 +54,7 @@ pub fn run(
     #[cfg(feature = "json")]
     if json {
         use crate::format::json::SCHEMA;
-        let mut hex = String::with_capacity(bytes.len() * 2);
-        for b in &bytes {
-            use std::fmt::Write as _;
-            write!(hex, "{b:02x}").unwrap();
-        }
+        let hex = crate::format::text::hex(&bytes);
         let v = serde_json::json!({
             "schema": SCHEMA,
             "payload_bits": bit_len,

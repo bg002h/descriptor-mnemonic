@@ -61,7 +61,7 @@ fn top4(bytes: &[u8; 16]) -> [u8; 4] {
 }
 
 fn hex4(b: [u8; 4]) -> String {
-    format!("{:02x}{:02x}{:02x}{:02x}", b[0], b[1], b[2], b[3])
+    crate::format::text::hex(&b)
 }
 
 /// Per-card disposition, in card order.

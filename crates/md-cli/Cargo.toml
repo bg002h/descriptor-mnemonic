@@ -2,6 +2,7 @@
 name = "md-cli"
 version = "0.22.1"
 edition.workspace = true
+autobins = false
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -19,6 +20,12 @@ workspace = true
 name = "md"
 path = "src/main.rs"
 
+# A maintainer tool, not an installed binary: `cargo install md-cli` installs
+# only `md`. Run it with `cargo run -p md-cli --example gen_ap2_grind --release`.
+[[example]]
+name = "gen_ap2_grind"
+path = "src/bin/gen_ap2_grind.rs"
+
 [features]
 default = ["json"]
 json = ["dep:serde", "dep:serde_json"]
@@ -29,7 +36,6 @@ md-codec = { path = "../md-codec", version = "=0.49.0" }
 clap = { version = "4.5", features = ["derive"] }
 clap_mangen = "0.3"
 libc = "0.2"
-anyhow = "1.0"
 regex = "1.10"
 bitcoin = { workspace = true }
 bip39 = { workspace = true }
