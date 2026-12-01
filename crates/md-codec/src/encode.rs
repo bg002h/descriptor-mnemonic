@@ -344,9 +344,24 @@ pub fn strip_display_separators(s: &str) -> String {
 
 /// Render a codex32 string with optional N-char HYPHEN grouping for
 /// transcription aid (spec §10.2). `group_size = 0` returns the input unchanged.
-/// Back-compat wrapper over `render_grouped` (hyphen separator). Retained as
-/// public API (documented in the technical manual); new callers use
-/// `render_grouped` with an explicit separator.
+/// Back-compat wrapper over `render_grouped` (hyphen separator).
+///
+/// Deprecated: display grouping is whitespace-only across the constellation
+/// (every CLI's `--separator` refuses `hyphen`), so a hyphen-grouped card is
+/// one no tool prints. Use `render_grouped(s, group_size, ' ')`.
+///
+/// ```
+/// #[allow(deprecated)]
+/// let g = md_codec::encode::render_codex32_grouped("md1yqpqqxqq8xtwhw4xwn4qh", 4);
+/// assert_eq!(g, "md1y-qpqq-xqq8-xtwh-w4xw-n4qh");
+/// ```
+///
+/// Calling it is a `deprecated` warning:
+///
+/// ```compile_fail
+/// #![deny(deprecated)]
+/// let _ = md_codec::encode::render_codex32_grouped("md1yqpqqxqq8xtwhw4xwn4qh", 4);
+/// ```
 pub fn render_codex32_grouped(s: &str, group_size: usize) -> String {
     render_grouped(s, group_size, '-')
 }
