@@ -6,6 +6,8 @@
 fn manifest() -> String {
     std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml"))
         .unwrap()
+        // A Windows checkout is CRLF.
+        .replace("\r\n", "\n")
 }
 
 #[test]
