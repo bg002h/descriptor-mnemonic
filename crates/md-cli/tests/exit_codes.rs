@@ -150,7 +150,12 @@ fn empty_input_is_2_and_a_missing_file_is_32() {
 /// feature this build lacks.
 #[test]
 fn io_and_missing_features_are_32() {
-    assert_eq!(run(&["gen-man", "--out", "/proc/nonexistent/man"]).0, 32);
+    // A directory cannot be made under a regular file, on any OS.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("regular-file");
+    std::fs::write(&file, b"x").unwrap();
+    let blocked = file.join("man");
+    assert_eq!(run(&["gen-man", "--out", blocked.to_str().unwrap()]).0, 32);
     if !cfg!(feature = "cli-compiler") {
         assert_eq!(run(&["compile", "pk(A)", "--context", "tap"]).0, 32);
     }

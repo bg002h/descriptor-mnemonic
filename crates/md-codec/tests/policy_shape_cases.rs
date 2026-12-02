@@ -401,7 +401,10 @@ fn policy_shape_cases_json_is_fresh() {
     if std::env::var_os("MD_REGEN_POLICY_SHAPE_CASES").is_some() {
         std::fs::write(&path, &want).unwrap();
     }
-    let got = std::fs::read_to_string(&path).unwrap_or_default();
+    // A Windows checkout may be CRLF.
+    let got = std::fs::read_to_string(&path)
+        .unwrap_or_default()
+        .replace("\r\n", "\n");
     assert!(
         got == want,
         "{CASES} is stale: run MD_REGEN_POLICY_SHAPE_CASES=1 cargo test -p md-codec --test policy_shape_cases"

@@ -176,7 +176,8 @@ fn compose_help_shows_spend_path_and_not_path() {
     for flag in ["-h", "--help"] {
         let got = md(&["compose", flag]);
         assert_eq!(got.2, Some(0), "{flag}");
-        let out = text(&got.0);
+        // Windows prints the binary name as `md.exe`.
+        let out = text(&got.0).replace("Usage: md.exe ", "Usage: md ");
         assert!(out.contains("--spend-path <SPEND_PATH>"), "{flag}: {out}");
         assert!(
             out.contains("Mutually exclusive with --spend-path"),
