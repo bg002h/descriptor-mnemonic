@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+### Fixed
+
+- **A keyed card with a spend path that needs no key is no longer called watch-only.** `md descriptor` (text, `--json`, `--emit md1`), `md address` (text, `--json`), `md inspect` (text, `--json`) and `md repair` printed `note: stdout is watch-only — public keys only, cannot spend` for a card that anyone can spend; they now print `md decode`'s no-key warning instead, and `md encode --experimental` no longer prints the note after its own warning on such a card (cc1205 md#1).
+- **`md descriptor --template` and `md address --template` refuse a key whose own depth or child number contradicts its slot's origin** (exit 2, `md encode`'s message), instead of printing the xpub re-headered under that origin (cc1205 md#2).
+- **Seating fills the default keyless card.** A keyless canonical-wrapper card minted without `--path` (its origin elided) now seats its own mk1 cards: each slot declares the canonical origin (coin type from `--network`), and the composed descriptor and `--emit md1` card carry that origin explicitly (cc1205 md#3; closes bh1125-fable-m2).
+- **`md descriptor --emit md1 --out FILE --verify-against X` no longer writes FILE when the verdict is NOT spend-equal.** It prints `md: --out FILE was not written: the composition is NOT spend-equal to --verify-against.` and exits 1, so a mismatched run cannot overwrite a good backup. stdout is unchanged (cc1205 md#4).
+
+### Security
+
+- **`--key` and `--fingerprint` syntax errors no longer print the argument** (a mispasted xprv or seed reached stderr). Seven messages drop the value; each says `(argument not shown: it may be secret)` where the whole argument was printed (cc1205 md#5).
+
 ## md-cli [0.23.0] — 2026-12-01
 
 ### Changed
