@@ -75,6 +75,16 @@ spend path that needs no key, **instead of** the watch-only note; otherwise the 
   `:138-141`; `cmd/inspect.rs:83-88`, `:171-176`; `cmd/repair.rs:128-133`. Each calls
   `keyless_advisory::emit_card_advisories(&descriptor, &mut stderr)`. On a keyless card (inspect, repair) that
   function prints the template note exactly as today (`keyless_advisory.rs:190-196`), so keyless output is unchanged.
+
+  On `md descriptor --template` and `md address --template` (the input is a template plus `--key`, not a card) the
+  four sites use the same rule with `md encode`'s wording: `keyless_advisory` gains
+  `emit_card_advisories_as(descriptor, verb, w)` (the body of `emit_card_advisories`, with `verb` in place of
+  `Verb::Decode`), and `emit_card_advisories(d, w)` becomes `emit_card_advisories_as(d, Verb::Decode, w)`;
+  descriptor.rs:310-313, :321-324 and address.rs:120-123, :138-141 pass `if args.template.is_some() { Verb::Encode }
+  else { Verb::Decode }`. The printed line is then existing text: `warning: --experimental relaxed the signature rule.
+  This descriptor can be spent with NO key when: after(100). ... Malleability, resource limits, repeated keys and
+  timelock mixing were still checked.` `--emit md1` (descriptor.rs:517-520) is seating-only
+  (`check_emit_md1_input_mode`) and keeps Decode.
 - The encode half (`cmd/encode.rs:222-227`, `:309-314`): encode has already printed its own `--experimental` warning
   (`cmd/encode.rs:141-147`, `Verb::Encode` wording); the class note after a mint follows the same rule without
   printing a second warning: a keyed card whose policy needs no key gets **no** class note; a keyed card otherwise gets
@@ -87,7 +97,7 @@ spend path that needs no key, **instead of** the watch-only note; otherwise the 
 - Spec text. `design/SPEC_v0_15_1_address_and_network.md:76`, old: `stdout is the address list alone. An md1 card
   carries no network, so text mode first prints on` ... (paragraph unchanged), new paragraph appended after `:78`
   (`network` field names it.): `On a card whose policy has a spend path that needs no key, the last stderr line is
-  md decode's no-key warning instead of the watch-only note.`
+  md decode's no-key warning instead of the watch-only note (`md encode`'s wording on `--template` input).`
 - CHANGELOG (`## md-cli [Unreleased]`, `### Fixed`): `- **A keyed card with a spend path that needs no key is no
   longer called watch-only.** \`md descriptor\` (text, \`--json\`, \`--emit md1\`), \`md address\` (text, \`--json\`),
   \`md inspect\` (text, \`--json\`) and \`md repair\` printed \`note: stdout is watch-only — public keys only, cannot
@@ -209,7 +219,7 @@ file 1660416a). Line numbers there. The grading names :130, :232, :261, :381; :4
   bytecode\`, \`md inspect\`, \`md repair\`, \`md descriptor\` and \`md address\` print \`note: stdout is
   watch-only — public keys only, cannot spend\`, except on a card that has a no-key spend path, where each of them
   prints this warning instead of the note; the text form of \`md decode\`, which prints only the \`@N\` template,
-  prints \`note: stdout is a keyless descriptor template (no keys)\`.`
+  prints \`note: stdout is a keyless descriptor template (no keys)\`; `md descriptor --template` and `md address --template` print `md encode`'s wording of the warning.`
 - **T3 `:173`** (`md address` `--key` row), old end: `its fingerprint must AGREE with \`--fingerprint\` when both name
   the same slot |` new end: `its fingerprint must AGREE with \`--fingerprint\` when both name the same slot. A key
   whose own depth or child number contradicts its slot's origin is refused (exit 2) with \`md encode\`'s message |`
@@ -252,6 +262,7 @@ signet --path bip84 --key @0=KA --experimental`. `T3` = the three no-key templat
 | S1b | `cc1205_md1_encode_keyed_card_with_a_no_key_path_never_says_cannot_spend` | for t in T3, with and without `--json`: `md encode t --network signet --path bip84 --key @0=KA --experimental` | rc 0; stderr ends with `WATCH`; fails at `:162` | rc 0; stderr carries `warning: --experimental relaxed the signature rule. This descriptor can be spent with NO key`, no `cannot spend` |
 | S1c | `cc1205_md1_seated_card_with_a_no_key_path_never_says_cannot_spend` | `md V md1yqfdsssj5qqcyc9xcqqqqxgyhndtgjr7635d --from-mk1 <NOKEY_MK1 x2>` for V in `descriptor`, `descriptor --json`, `address`, `descriptor --emit md1` | rc 0; `WATCH` on stderr; fails at `:188` | rc 0; no `cannot spend`; stderr carries `warning: this card can be spent with NO key when: after(100).` |
 | S1d | `cc1205_md1_control_signature_required_card_still_says_watch_only` | `CARD(wsh(pk(@0/<0;1>/*)))` through `descriptor`, `descriptor --json`, `address --network signet`, `inspect`, `repair`; and the encode itself | PASS (guard) | PASS: a stderr line equals `WATCH`; no `can be spent with NO key` |
+| S1e | `cc1205_md1_template_render_with_a_no_key_path_says_experimental_not_minted` | for V in `descriptor`, `descriptor --json`, `address`, `address --json`: `md V --template 'wsh(or_d(pk(@0/<0;1>/*),after(100)))' --network signet --key "@0=[aabbccdd/84'/1'/0']KA" --experimental` | Run: on 14a8fa40 the row fails (stderr has `cannot spend`, no warning); under the author's scratch fix it still fails (stderr has `It was minted with --experimental`); run as printed in all four modes on both binaries (base: `cannot spend` x4; scratch fix: `It was minted` x4) | rc 0, stderr carries `warning: --experimental relaxed the signature rule. This descriptor can be spent with NO key when: after(100).`, no `cannot spend`, no `It was minted` |
 | S2a | `cc1205_md2_template_render_refuses_an_origin_the_xpub_header_contradicts` | for V in `descriptor`, `address`: `md V --template 'wpkh(@0/<0;1>/*)' --network signet --key "@0=[aabbccdd/84'/1'/5']KA"` and `md V --template "wpkh(@0/84'/1'/5'/<0;1>/*)" --network signet --key @0=KA` | rc 0, stdout `wpkh([aabbccdd/84'/1'/5']tpubDC2Q4xK4XH72VGttp6K9...)#aqxzcp6f`; fails at `:242` | rc 2, stdout empty, stderr exactly the section 2.2 line plus newline |
 | S2b | `cc1205_md2_control_consistent_origin_still_renders` | `--key "@0=[aabbccdd/84'/1'/0']KA"` through `descriptor` and `address` | PASS (guard) | PASS: stdout `wpkh([aabbccdd/84'/1'/0']tpubDC2Q4xK4XH72GXm29HWiRTpMjjpyjDXCHaCMPbJWDKBVTDfHEkbHNrLJYEZdmth48FDXeX3jwWQ5WTMh5sXUA8bWDn3xEj1GdqjLyBpXGSA/<0;1>/*)#cs0k7czd`; `tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl` |
 | S3a | `cc1205_md3_default_keyless_card_seats_its_mainnet_mk1_cards` | `md descriptor md1yppqqxppcg2zwgjsnaf20fmv --network mainnet --from-mk1 <the 4 mk1 of fixtures/seating/v-ap-row1-e2e.txt>`; then `--emit md1`; then `md descriptor --network mainnet <minted>` | rc 2, `2 slot(s) unfilled, 2 card(s) left over`, `@0 [] (no fingerprint declared)`; fails at `:277` | rc 0; stdout `wsh(sortedmulti(2,[73c5da0a/48'/0'/0'/2']xpub6DXuQW1Q2JpZxsEnFKrPvDuiRMmQgU4fzHU1wsvM5EqgGAWRJ3cmwbtS8u1HQjrEHg3YFb7XGnFovPydJ8qpaGNNd2hSEPoheWd27EABdGH/<0;1>/*,[b8688df1/48'/0'/0'/2']xpub6DXuQW1Q2JpZxfSWqC4Mt3brVA7zgxBsuuhnyTb5pQkAfr7DEMQLDryFy63hhhHCHT7CikTkHkphPTtav74CnBcqYNASXSj3Tbt4P5ect9r/<0;1>/*))#3e539h4h`; no `is NOT on this card`; `--emit md1` rc 0; the minted card re-renders byte-identical |
@@ -366,20 +377,16 @@ every cargo call through `build-at-const-path`.
 1. RED commit: the new test file. S1a-S1c, S2a, S3a-S3c, S4a, S4b, S5 fail as in section 4; S1d, S2b, S4c pass.
 2. GREEN commit: 2.1-2.5 production changes, the main.rs help sentence, the spec text (2.1, 2.3) and spec row c5
    (2.4), the CHANGELOG entries, and the section 5 test edits. Every row passes.
-3. FOLLOWUPS commit (same PR, after GREEN; D9): set `status=closed@<GREEN sha>` on
-   `md-encode-keyed-nokey-says-cannot-spend` (`design/FOLLOWUPS.md:3599`) and
-   `bh1125-fable-m2-seating-ignores-elided-keyless-origin` (`:3661`), each line's text gaining `(2026-12-NN: fixed by
-   FIX_cc1205_md_render_seat.)`. No line is added.
+3. No FOLLOWUPS edit in the PR. The builder's report lists these two
+   lines verbatim, with `<GREEN sha>` filled in; after the PR merges the coordinator appends them with `coordinator/scripts/direct-push.sh`
+   (the format is append-only: the open lines stay as history):
+   - [md-encode-keyed-nokey-says-cannot-spend] status=closed@<GREEN sha> grade=M kind=ux owner=none filed=2026-11-24 src=coordinator/agent-reports/whole-diff-md70.md#m-a repo=md :: <text of :3599, verbatim> (2026-12-NN: fixed by FIX_cc1205_md_render_seat.)
+   - [bh1125-fable-m2-seating-ignores-elided-keyless-origin] status=closed@<GREEN sha> grade=M kind=ux owner=none filed=2026-11-26 src=design/agent-reports/bughunt-2026-11-25-descriptor-mnemonic-review-fable.md#m-2 repo=descriptor-mnemonic :: <text of :3661, verbatim> (2026-12-NN: fixed by FIX_cc1205_md_render_seat.)
 4. Gate (section 7), then the toolkit PR (section 3) opened beside the md PR.
 
 ## 7. Gate
 
-Full md CI, every job of `.github/workflows/ci.yml`@14a8fa40: `cargo nextest run --workspace --all-targets
---all-features --no-fail-fast` (`:65`, `:106`), `cargo test --workspace --doc --all-features` (`:68`, `:109`), `cargo
-clippy --workspace --all-targets --all-features -- -D warnings` (`:143`), the `--no-default-features` builds and the
-derive test (`:146-152`), the display-grouping checksum (`:173`), `cargo fmt --all --check` (`:178`), `cargo doc
---workspace --no-deps --document-private-items --all-features` (`:203`), the freebsd check (`:248`), and the musl
-nextest jobs (`:334`; `:343` is CI's own `--release` arm64 run, left to CI). Run once to a file, grep it. Toolkit PR:
+Full md CI on the builder's head: `coordinator/scripts/build-gate.sh <worktree> origin/main` (its `[descriptor-mnemonic]` section runs every Linux job of ci.yml with CI's `RUSTFLAGS='-D warnings'`); it must exit 0. The scratch diff (4.4) fails `cargo clippy ... -D warnings` (needless_borrow, `emit_md1_card`) and `cargo fmt --all --check`; the GREEN commit is formatted with `cargo fmt --all` and passes both, and the gate's clippy and fmt lines are quoted in the GREEN commit message. Run once to a file, grep it. Toolkit PR:
 the manual job (`docs/manual/tests/lint.sh`).
 
 ## 8. Review class, release, FOLLOWUPS
@@ -392,7 +399,7 @@ the manual job (`docs/manual/tests/lint.sh`).
 - **Release.** The grading names no md release. This FIX publishes nothing; CHANGELOG entries go under
   `## md-cli [Unreleased]`, and the version is fixed at release time (Brian's alone). The toolkit manual PR (section 3)
   describes md behaviour and lands with the md PR.
-- **FOLLOWUPS.** No new line. The two KNOWN lines close (section 6 step 3). The grading's own lines are being
+- **FOLLOWUPS.** No new line. The two KNOWN lines close after merge (section 6 step 3). The grading's own lines are being
   direct-pushed by the coordinator and are not repeated; the triage's md lines are superseded by this FIX (grading
   line 121).
 
