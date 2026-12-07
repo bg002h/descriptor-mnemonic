@@ -80,12 +80,7 @@ pub fn run(
             );
         }
         println!("{}", serde_json::to_string_pretty(&obj).unwrap());
-        let class = if descriptor.is_wallet_policy() {
-            crate::output_advisory::OutputClass::WatchOnly
-        } else {
-            crate::output_advisory::OutputClass::Template
-        };
-        crate::output_advisory::emit_output_class_advisory(class, &mut std::io::stderr());
+        crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());
         crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
         crate::output_advisory::emit_fingerprint_privacy_note(
             &descriptor,
@@ -168,12 +163,7 @@ pub fn run(
             text::fmt_policy_id_fingerprint(pid)
         );
     }
-    let class = if descriptor.is_wallet_policy() {
-        crate::output_advisory::OutputClass::WatchOnly
-    } else {
-        crate::output_advisory::OutputClass::Template
-    };
-    crate::output_advisory::emit_output_class_advisory(class, &mut std::io::stderr());
+    crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_fingerprint_privacy_note(
         &descriptor,

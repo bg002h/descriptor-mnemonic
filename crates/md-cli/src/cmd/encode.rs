@@ -219,12 +219,7 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         );
         // L19 (cycle-9): a keyed (wallet-policy) md1 is watch-only, not a
         // keyless template — branch the advisory on the Pubkeys TLV.
-        let class = if descriptor.is_wallet_policy() {
-            crate::output_advisory::OutputClass::WatchOnly
-        } else {
-            crate::output_advisory::OutputClass::Template
-        };
-        crate::output_advisory::emit_output_class_advisory(class, &mut std::io::stderr());
+        crate::keyless_advisory::emit_mint_class_note(&descriptor, &mut std::io::stderr());
         crate::output_advisory::emit_fingerprint_privacy_note(
             &descriptor,
             true,
@@ -306,12 +301,7 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     );
     // L19 (cycle-9): a keyed (wallet-policy) md1 is watch-only, not a keyless
     // template — branch the advisory on the Pubkeys TLV.
-    let class = if descriptor.is_wallet_policy() {
-        crate::output_advisory::OutputClass::WatchOnly
-    } else {
-        crate::output_advisory::OutputClass::Template
-    };
-    crate::output_advisory::emit_output_class_advisory(class, &mut std::io::stderr());
+    crate::keyless_advisory::emit_mint_class_note(&descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_fingerprint_privacy_note(
         &descriptor,
         true,
@@ -447,6 +437,31 @@ pub(crate) fn refuse_key_origin_contradiction(
     Ok(())
 }
 
+/// cc1205 md#3: the canonical origin of the wrapper, coin `1'` off mainnet.
+pub(crate) fn canonical_origin_for_network(
+    descriptor: &Descriptor,
+    network: bitcoin::Network,
+) -> Option<md_codec::origin_path::OriginPath> {
+    let mut canonical = md_codec::canonical_origin::canonical_origin(&descriptor.tree)?;
+    if network != bitcoin::Network::Bitcoin {
+        if let Some(coin) = canonical.components.get_mut(1) {
+            coin.value = 1;
+        }
+    }
+    Some(canonical)
+}
+
+/// cc1205 md#3: slot `i` has an OriginPathOverrides entry.
+pub(crate) fn has_origin_override(descriptor: &Descriptor, i: u8) -> bool {
+    descriptor
+        .tlv
+        .origin_path_overrides
+        .as_deref()
+        .unwrap_or_default()
+        .iter()
+        .any(|(j, _)| *j == i)
+}
+
 /// Bug hunt 2026-11-25 md#1 (Brian's ruling of 2026-11-25): on a KEYED card,
 /// write the canonical origin of a canonical wrapper explicitly for every slot
 /// that declares none, instead of eliding it. Returns the slots filled.
@@ -464,23 +479,10 @@ pub(crate) fn fill_canonical_origins(
     if !descriptor.is_wallet_policy() {
         return Vec::new();
     }
-    let Some(mut canonical) = md_codec::canonical_origin::canonical_origin(&descriptor.tree) else {
+    let Some(canonical) = canonical_origin_for_network(descriptor, network) else {
         return Vec::new();
     };
-    if network != bitcoin::Network::Bitcoin {
-        if let Some(coin) = canonical.components.get_mut(1) {
-            coin.value = 1;
-        }
-    }
-    let overridden = |i: u8| {
-        descriptor
-            .tlv
-            .origin_path_overrides
-            .as_deref()
-            .unwrap_or_default()
-            .iter()
-            .any(|(j, _)| *j == i)
-    };
+    let overridden = |i: u8| has_origin_override(descriptor, i);
     let n = descriptor.path_decl.n;
     let current: Vec<OriginPath> = (0..n)
         .map(|i| match &descriptor.path_decl.paths {

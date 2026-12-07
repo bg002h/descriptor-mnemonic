@@ -131,7 +131,7 @@ mod tests {
     /// Run A3 then A4, the way the engine will.
     fn diagnose(policy_text: &str, mk1: &[String]) -> String {
         let policy = policy(policy_text);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let (cards, _) = decode_cards(mk1).unwrap();
         let per_slot = candidates(&decls, &cards);
         match decide(&policy, &decls, &cards, &per_slot).unwrap() {
@@ -149,7 +149,7 @@ mod tests {
         // not by slicing lines (generate.sh; chunk membership is a
         // property of the string-layer header).
         let policy = policy(V_UNFILLED);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let (cards, _) = decode_cards(&mk1_lines(V_UNFILLED)).unwrap();
         assert_eq!(cards.len(), 10, "ten of the eleven cards");
         let victim = decls

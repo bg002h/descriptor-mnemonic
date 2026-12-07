@@ -175,7 +175,7 @@ mod tests {
 
     fn seat_with(text: &str, mk1: &[String]) -> (Descriptor, Descriptor, Vec<DecodedCard>) {
         let policy = policy(text);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let (cards, _) = decode_cards(mk1).unwrap();
         let per_slot = candidates(&decls, &cards);
         let Outcome::Seated(a) = decide(&policy, &decls, &cards, &per_slot).unwrap() else {

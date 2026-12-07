@@ -91,6 +91,12 @@ pub struct DescriptorArgs<'a> {
 }
 
 pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
+    // cc1205 md#1: a template render uses md encode's wording of the no-key warning.
+    let card_verb = if args.template.is_some() {
+        crate::keyless_advisory::Verb::Encode
+    } else {
+        crate::keyless_advisory::Verb::Decode
+    };
     // R9 — checked before either branch below decides what to build; see
     // its own doc comment in cmd::build for why it must run first.
     crate::cmd::build::check_from_mk1_arity(
@@ -224,6 +230,15 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
     // A4 seating rule above ran exactly as it does without the flag, and a
     // refusal there never reaches this line.
     if args.emit == Some(Emit::Md1) {
+        if verify_exit == Some(crate::exit::NO) {
+            if let Some(p) = args.out_file {
+                eprintln!(
+                    "md: --out {} was not written: the composition is NOT spend-equal to --verify-against.",
+                    p.display()
+                );
+                return Ok(crate::exit::NO);
+            }
+        }
         let code = emit_md1_card(
             &descriptor,
             &seating_notes,
@@ -307,8 +322,9 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
         });
         println!("{}", serde_json::to_string_pretty(&v).unwrap());
         emit_seating_notes(&seating_notes);
-        crate::output_advisory::emit_output_class_advisory(
-            crate::output_advisory::OutputClass::WatchOnly,
+        crate::keyless_advisory::emit_card_advisories_as(
+            &descriptor,
+            card_verb,
             &mut std::io::stderr(),
         );
         return Ok(verify_exit.unwrap_or(0));
@@ -318,8 +334,9 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
 
     println!("{rendered}");
     emit_seating_notes(&seating_notes);
-    crate::output_advisory::emit_output_class_advisory(
-        crate::output_advisory::OutputClass::WatchOnly,
+    crate::keyless_advisory::emit_card_advisories_as(
+        &descriptor,
+        card_verb,
         &mut std::io::stderr(),
     );
     Ok(verify_exit.unwrap_or(0))
@@ -514,10 +531,7 @@ fn emit_md1_card(
     // has.
     crate::cmd::encode::emit_pathless_advisory(descriptor, &mut std::io::stderr());
     // A keyed card is watch-only material: public keys only, no spend.
-    crate::output_advisory::emit_output_class_advisory(
-        crate::output_advisory::OutputClass::WatchOnly,
-        &mut std::io::stderr(),
-    );
+    crate::keyless_advisory::emit_card_advisories(descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_fingerprint_privacy_note(descriptor, true, &mut std::io::stderr());
     Ok(0)
 }

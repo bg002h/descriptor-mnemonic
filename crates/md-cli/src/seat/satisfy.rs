@@ -95,14 +95,29 @@ fn origin_path_to_derivation(p: &OriginPath) -> DerivationPath {
 /// same function `compute_wallet_policy_id` uses — rather than re-deriving
 /// them here, so a slot's declaration cannot drift from the one the identity
 /// computation sees.
-pub fn slot_declarations(policy: &Descriptor) -> Result<Vec<SlotDecl>, CliError> {
+pub fn slot_declarations(
+    policy: &Descriptor,
+    network: bitcoin::Network,
+) -> Result<Vec<SlotDecl>, CliError> {
     let expanded = expand_per_at_n(policy)?;
+    let canonical = crate::cmd::encode::canonical_origin_for_network(policy, network);
     Ok(expanded
         .into_iter()
-        .map(|e| SlotDecl {
-            i: e.idx,
-            fingerprint: e.fingerprint,
-            path: origin_path_to_derivation(&e.origin_path),
+        .map(|e| {
+            let resolved = match &canonical {
+                Some(c)
+                    if e.origin_path.components.is_empty()
+                        && !crate::cmd::encode::has_origin_override(policy, e.idx) =>
+                {
+                    c
+                }
+                _ => &e.origin_path,
+            };
+            SlotDecl {
+                i: e.idx,
+                fingerprint: e.fingerprint,
+                path: origin_path_to_derivation(resolved),
+            }
         })
         .collect())
 }
@@ -348,7 +363,7 @@ mod tests {
     #[test]
     fn a2_declared_fingerprint_must_match() {
         let policy = policy(PATHOLOGICAL);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let cards = cards(PATHOLOGICAL);
         assert_eq!(decls.len(), 11);
         assert_eq!(cards.len(), 11);
@@ -374,7 +389,7 @@ mod tests {
         // showing the two RENDERINGS differ in the `m/` prefix while the
         // match still held.
         let policy = policy(PATHOLOGICAL);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let cards = cards(PATHOLOGICAL);
         let d = &decls[0];
         let matching = cards.iter().find(|c| satisfies(d, c)).unwrap();
@@ -400,7 +415,7 @@ mod tests {
     #[test]
     fn v_fpfree_card_cannot_satisfy_a_fingerprint_bearing_declaration() {
         let policy = policy(V_FPFREE_CARD);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let cards = cards(V_FPFREE_CARD);
         let fp_free: Vec<&DecodedCard> = cards
             .iter()
@@ -440,7 +455,7 @@ mod tests {
         // a future "tighten the rule" edit fails here rather than silently
         // making a legitimate set unrestorable (the r4 I1 regression).
         let policy = policy(V_BOUND_SEAT);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         assert!(decls.iter().all(|d| d.fingerprint.is_none()));
         let cards = cards(V_BOUND_SEAT);
         assert!(cards.iter().all(|c| c.card.origin_fingerprint.is_some()));
@@ -454,7 +469,7 @@ mod tests {
     #[test]
     fn v_door_two_identical_fp_bearing_declarations_refuse_at_the_door() {
         let policy = policy(V_DOOR);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let err = check_no_identical_fp_bearing_declarations(&decls).unwrap_err();
         let msg = err.to_string();
         assert!(msg.contains("@0 ["), "names the first slot: {msg}");
@@ -475,7 +490,7 @@ mod tests {
         // The SEAT side of the same boundary: identical PATHS, no
         // fingerprints declared -> not the door's case at all.
         let policy = policy(V_BOUND_SEAT);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         assert_eq!(decls[0].path, decls[1].path);
         assert!(check_no_identical_fp_bearing_declarations(&decls).is_ok());
     }
@@ -579,7 +594,7 @@ mod tests {
     #[test]
     fn v_bound_ref_paths_same_xpub_at_different_paths_still_refuses() {
         let policy = policy(V_BOUND_REF_PATHS);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         assert_eq!(decls.len(), 2, "fixture: a two-slot policy");
         assert_ne!(
             decls[0].path, decls[1].path,

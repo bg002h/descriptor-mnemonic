@@ -576,7 +576,8 @@ enum Command {
         /// Write the KEYED md1 artifact to FILE instead of stdout, CREATED
         /// 0600 -- mirrors `md encode --out` (F-244) byte for byte, which a
         /// shell redirect cannot do. OVERWRITES an existing file, and
-        /// tightens its mode. The file holds exactly what stdout would have
+        /// tightens its mode; with --verify-against, a NOT spend-equal verdict
+        /// writes nothing to FILE. The file holds exactly what stdout would have
         /// (grouped only under `--group-size`); the chunk-set-id and the
         /// advisories still go to stderr. Refused (exit 8) when FILE is the
         /// --from-mk1-file or --verify-against file. Only meaningful with `--emit

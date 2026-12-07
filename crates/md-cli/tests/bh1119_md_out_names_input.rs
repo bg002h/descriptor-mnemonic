@@ -772,7 +772,14 @@ fn c5_verify_against_md1_string_is_not_an_input() {
         None,
     );
     assert_eq!(r.rc, 1, "stderr: {}", r.stderr);
-    assert_eq!(w.get(&m), w.get("V.txt"));
+    assert!(
+        r.stderr.ends_with(&format!(
+            "md: --out {m} was not written: the composition is NOT spend-equal to --verify-against.\n"
+        )),
+        "stderr: {}",
+        r.stderr
+    );
+    assert!(!w.exists(&m), "a NOT spend-equal verdict wrote --out");
 }
 
 #[test]

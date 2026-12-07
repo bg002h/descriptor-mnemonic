@@ -271,9 +271,9 @@ fn a_keyless_card_is_refused_by_the_command_not_by_clap() {
 fn a_descriptor_without_key_origins_says_it_cannot_be_signed() {
     const TMPL: &str = "wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/2'/2'/<0;1>/*))";
     const K: [&str; 3] = [
-        "xpub6EddmgK6uMbst7251zES359MJzfz3o2wTJWeefTzSiPJf1FUg6easA2Uk3jUbztBffWS4Dg2oWjhomvU2jJKr4EZukDfxVxb4VJva3jXGAK",
-        "xpub6EPimu5ztRjy6dfECvb9AQNAadNHN8qumZYQhvdPWh9U9xJ9XMi328aXAFMGHwc11wZWrmdwsHUWJn5in6BHywGrbJx5ZLUWe8xhNPRf5kL",
-        "xpub6EVA2mZiCBtGYbGM5eEs42k8tso4QekUog2t8U14UDyjUYpKByLYcXB8t3yVAvapQymRSK2MDM84cspZa5udQEEUSVGo28RJJt47eeC846C",
+        "xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf",
+        "xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk",
+        "xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR",
     ];
 
     let bare = md()

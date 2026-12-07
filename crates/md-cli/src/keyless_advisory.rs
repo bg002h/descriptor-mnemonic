@@ -174,13 +174,24 @@ pub(crate) fn emit_card_advisories(
     descriptor: &md_codec::encode::Descriptor,
     w: &mut impl std::io::Write,
 ) {
+    emit_card_advisories_as(descriptor, Verb::Decode, w);
+}
+
+/// `emit_card_advisories` with the no-key warning in `verb`'s wording (cc1205 md#1): `md descriptor
+/// --template` and `md address --template` take a template plus `--key`, not a card, so they use
+/// `md encode`'s wording.
+pub(crate) fn emit_card_advisories_as(
+    descriptor: &md_codec::encode::Descriptor,
+    verb: Verb,
+    w: &mut impl std::io::Write,
+) {
     use crate::output_advisory::{OutputClass, emit_output_class_advisory};
     let wallet = descriptor.is_wallet_policy();
     let no_key = crate::format::text::descriptor_to_template(descriptor)
         .map(|t| {
             let hit = needs_no_key(&t);
             if hit {
-                let _ = writeln!(w, "{}", render_keyless_warning(&t, Verb::Decode));
+                let _ = writeln!(w, "{}", render_keyless_warning(&t, verb));
             }
             hit
         })
@@ -194,6 +205,30 @@ pub(crate) fn emit_card_advisories(
         OutputClass::Template
     };
     emit_output_class_advisory(class, w);
+}
+
+/// cc1205 md#1 encode half: the class note after a mint, without the warning
+/// (encode already printed its own): no watch-only note on a keyed card with a no-key path.
+pub(crate) fn emit_mint_class_note(
+    descriptor: &md_codec::encode::Descriptor,
+    w: &mut impl std::io::Write,
+) {
+    use crate::output_advisory::{OutputClass, emit_output_class_advisory};
+    let wallet = descriptor.is_wallet_policy();
+    let no_key = crate::format::text::descriptor_to_template(descriptor)
+        .map(|t| needs_no_key(&t))
+        .unwrap_or(false);
+    if no_key && wallet {
+        return;
+    }
+    emit_output_class_advisory(
+        if wallet {
+            OutputClass::WatchOnly
+        } else {
+            OutputClass::Template
+        },
+        w,
+    );
 }
 
 #[cfg(test)]
