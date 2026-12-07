@@ -70,9 +70,9 @@ pub fn parse_key(
     ctx: ScriptCtx,
     network: bitcoin::Network,
 ) -> Result<ParsedKey, CliError> {
-    let (i_str, xpub_str) = arg
-        .split_once('=')
-        .ok_or_else(|| CliError::Input(format!("--key expects @i=XPUB, got: {arg}")))?;
+    let (i_str, xpub_str) = arg.split_once('=').ok_or_else(|| {
+        CliError::Input("--key expects @i=XPUB (argument not shown: it may be secret)".to_string())
+    })?;
     let i = parse_index(i_str)?;
     let bytes = base58::decode_check(xpub_str).map_err(|e| CliError::BadXpub {
         i,
@@ -188,9 +188,11 @@ pub fn parse_key(
 
 fn parse_index(s: &str) -> Result<u8, CliError> {
     let stripped = s.strip_prefix('@').unwrap_or(s);
-    stripped
-        .parse::<u8>()
-        .map_err(|_| CliError::Input(format!("--key index must be 0..255, got: {s}")))
+    stripped.parse::<u8>().map_err(|_| {
+        CliError::Input(
+            "--key index must be 0..255 (argument not shown: it may be secret)".to_string(),
+        )
+    })
 }
 
 /// One `--key` value as the slot-binding check compares it (FIX bh1119 md-slot-bindings R2): the
@@ -613,9 +615,11 @@ pub struct ParsedFingerprint {
 }
 
 pub fn parse_fingerprint(arg: &str) -> Result<ParsedFingerprint, CliError> {
-    let (i_str, hex_str) = arg
-        .split_once('=')
-        .ok_or_else(|| CliError::Input(format!("--fingerprint expects @i=HEX, got: {arg}")))?;
+    let (i_str, hex_str) = arg.split_once('=').ok_or_else(|| {
+        CliError::Input(
+            "--fingerprint expects @i=HEX (argument not shown: it may be secret)".to_string(),
+        )
+    })?;
     let i = parse_index(i_str)?;
     let hex = hex_str.strip_prefix("0x").unwrap_or(hex_str);
     if hex.len() != 8 {
@@ -722,9 +726,10 @@ pub fn parse_key_with_origin(
     network: bitcoin::Network,
 ) -> Result<OriginNotatedKey, CliError> {
     let (i_str, value) = arg.split_once('=').ok_or_else(|| {
-        CliError::Input(format!(
-            "--key expects @i=XPUB or @i=[fp/path]XPUB, got: {arg}"
-        ))
+        CliError::Input(
+            "--key expects @i=XPUB or @i=[fp/path]XPUB (argument not shown: it may be secret)"
+                .to_string(),
+        )
     })?;
     let i = parse_index(i_str)?;
 
@@ -743,7 +748,7 @@ pub fn parse_key_with_origin(
     let Some(close) = rest.find(']') else {
         return Err(CliError::BadOrigin {
             i,
-            why: format!("`[{rest}` is missing its closing `]`"),
+            why: "the `[` origin is missing its closing `]`".to_string(),
         });
     };
     let origin = &rest[..close];
@@ -754,7 +759,7 @@ pub fn parse_key_with_origin(
     if fp_str.len() != 8 || !fp_str.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(CliError::BadOrigin {
             i,
-            why: format!("fingerprint must be 8 hex chars, got `{fp_str}`"),
+            why: "fingerprint must be 8 hex chars".to_string(),
         });
     }
     let mut fp = [0u8; 4];
@@ -780,7 +785,7 @@ pub fn parse_key_with_origin(
     } else {
         DerivationPath::from_str(path_str).map_err(|e| CliError::BadOrigin {
             i,
-            why: format!("path `{path_str}` could not be parsed: {e}"),
+            why: format!("path could not be parsed: {e}"),
         })?
     };
 

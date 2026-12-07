@@ -167,7 +167,7 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
 
     // Declaration-only door checks.
     satisfy::check_no_repeated_placeholder(&policy)?;
-    let decls = satisfy::slot_declarations(&policy)?;
+    let decls = satisfy::slot_declarations(&policy, req.network)?;
     satisfy::check_no_identical_fp_bearing_declarations(&decls)?;
 
     // Card-set checks.
@@ -190,7 +190,8 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
     };
 
     // PHASE B.
-    let descriptor = compose::compose(&policy, &cards, &assignment)?;
+    let mut descriptor = compose::compose(&policy, &cards, &assignment)?;
+    let _ = crate::cmd::encode::fill_canonical_origins(&mut descriptor, req.network);
     let mut notes = csid_warnings;
     notes.extend(disposition::notes(&policy, &descriptor, &cards)?);
     notes.push(disposition::address_zero_note(&descriptor, req.network)?);

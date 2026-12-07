@@ -167,7 +167,7 @@ fixed column stdout is empty and stderr is exactly the one line given.
 | c2 | `c2_decode_stdout_other_file_writes` | `md decode --in card.txt >out.txt` | rc 0, out.txt = TPL | same |
 | c3 | `c3_decode_stdout_pipe_never_matches` | `md decode --in card.txt \| cat` | rc 0 | same |
 | c4 | `c4_descriptor_out_set_stdout_not_checked` | `md descriptor M --from-mk1-file K.txt --emit md1 --out G >>K.txt` | rc 0, K.txt unchanged, G = the card | same |
-| c5 | `c5_verify_against_md1_string_is_not_an_input` | `md descriptor M --from-mk1-file K.txt --emit md1 --verify-against M --out M` (no file named M) | rc 5 (NOT spend-equal), a file named M = the keyed card | same |
+| c5 | `c5_verify_against_md1_string_is_not_an_input` | `md descriptor M --from-mk1-file K.txt --emit md1 --verify-against M --out M` (no file named M) | rc 1 (NOT spend-equal), a file named M = the keyed card | rc 1, stderr ends `md: --out M was not written: the composition is NOT spend-equal to --verify-against.`, no file named M (FIX_cc1205_md_render_seat R1) |
 | c6 | `c6_encode_out_set_stdout_not_checked` | `md encode TPL --out F >>tpl.txt` | rc 0, tpl.txt unchanged, F = the card | same |
 | c7 | `c7_encode_text_out_onto_stdout_not_checked` | `printf 'keep\n' >F`; `md encode TPL --out F >>F` | rc 0, F = the card | same |
 

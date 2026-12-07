@@ -281,7 +281,7 @@ mod tests {
 
     fn case(text: &str) -> Case {
         let policy = policy(text);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let cards = cards(text);
         let per_slot = candidates(&decls, &cards);
         Case {
@@ -559,7 +559,8 @@ mod tests {
         let (cards, notes) = crate::seat::input::decode_cards(&mk1).unwrap();
         assert_eq!(cards.len(), 2, "the pair auto-partitions to two cards");
         assert_eq!(notes.len(), 1);
-        let decls = crate::seat::satisfy::slot_declarations(&policy).unwrap();
+        let decls =
+            crate::seat::satisfy::slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let per_slot = crate::seat::matching::candidates(&decls, &cards);
         CollidedCase {
             decls,
@@ -605,7 +606,8 @@ mod tests {
         let text = crate::seat::satisfy::fixture::PATHOLOGICAL;
         let cards = crate::seat::satisfy::fixture::cards(text);
         let policy = crate::seat::satisfy::fixture::policy(text);
-        let decls = crate::seat::satisfy::slot_declarations(&policy).unwrap();
+        let decls =
+            crate::seat::satisfy::slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let per_slot = crate::seat::matching::candidates(&decls, &cards);
         let id = cards[0].set_id.to_string();
         let d = parse(&format!("@0={id}#1")).unwrap();

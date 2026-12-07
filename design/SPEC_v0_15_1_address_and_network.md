@@ -76,6 +76,9 @@ stdout is the address list alone. An md1 card carries no network, so text mode f
 stderr the network `--network` gave, or the default (owner ruling 2026-11-20); `--json` prints no such note, its
 `network` field names it.
 
+On a card whose policy has a spend path that needs no key, the last stderr line is
+md decode's no-key warning instead of the watch-only note (`md encode`'s wording on `--template` input).
+
 ### JSON output
 
 ```json

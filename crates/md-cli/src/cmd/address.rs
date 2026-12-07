@@ -26,6 +26,12 @@ pub struct AddressArgs<'a> {
 }
 
 pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
+    // cc1205 md#1: a template render uses md encode's wording of the no-key warning.
+    let card_verb = if args.template.is_some() {
+        crate::keyless_advisory::Verb::Encode
+    } else {
+        crate::keyless_advisory::Verb::Decode
+    };
     // R9 — checked before either branch below decides what to build; see
     // its own doc comment in cmd::build for why it must run first.
     crate::cmd::build::check_from_mk1_arity(
@@ -117,8 +123,9 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
         });
         println!("{}", serde_json::to_string_pretty(&v).unwrap());
         crate::cmd::descriptor::emit_seating_notes(&seating_notes);
-        crate::output_advisory::emit_output_class_advisory(
-            crate::output_advisory::OutputClass::WatchOnly,
+        crate::keyless_advisory::emit_card_advisories_as(
+            &descriptor,
+            card_verb,
             &mut std::io::stderr(),
         );
         return Ok(0);
@@ -135,8 +142,9 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
         println!("{addr}");
     }
     crate::cmd::descriptor::emit_seating_notes(&seating_notes);
-    crate::output_advisory::emit_output_class_advisory(
-        crate::output_advisory::OutputClass::WatchOnly,
+    crate::keyless_advisory::emit_card_advisories_as(
+        &descriptor,
+        card_verb,
         &mut std::io::stderr(),
     );
     Ok(0)

@@ -200,7 +200,7 @@ fn decodes_note_names_a_flag_that_actually_derives() {
     Command::cargo_bin("md")
         .unwrap()
         .args(["address", "--template", &tmpl])
-        .args(["--key", "@0=xpub6EddmgK6uMbst7251zES359MJzfz3o2wTJWeefTzSiPJf1FUg6easA2Uk3jUbztBffWS4Dg2oWjhomvU2jJKr4EZukDfxVxb4VJva3jXGAK"])
+        .args(["--key", "@0=xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V"])
         .args(["--path", &path, "--count", "1"])
         .assert()
         .success()

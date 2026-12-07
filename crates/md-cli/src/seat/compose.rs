@@ -331,7 +331,7 @@ mod tests {
     fn seat_unique(text: &str) -> Descriptor {
         let policy = policy(text);
         let cards = cards(text);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let assignment: Vec<usize> = decls
             .iter()
             .map(|d| {
@@ -591,7 +591,7 @@ mod tests {
         let seated = seat_unique(V_PARTIAL_C13);
         let cards = cards(V_PARTIAL_C13);
         // The card that seats @2 -- found the same way `seat_unique` finds it.
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let card = cards
             .iter()
             .find(|c| satisfies(&decls[2], c))
@@ -613,7 +613,7 @@ mod tests {
         // assignment `satisfies` would have rejected.
         let policy = policy(V_PARTIAL_C13);
         let cards = cards(V_PARTIAL_C13);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let wrong = cards
             .iter()
             .position(|c| c.card.origin_fingerprint.map(|f| f.to_bytes()) != decls[0].fingerprint)

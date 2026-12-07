@@ -116,6 +116,7 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
             &bracket_sourced,
         )?;
         refuse_key_reuse_across_slots(&descriptor, args.cmd)?;
+        crate::cmd::encode::refuse_key_origin_contradiction(&descriptor, &parsed_keys, &[])?;
         return Ok(descriptor);
     }
     // Phrase path. mstring display-grouping (SPEC §3.2): strip separators so a

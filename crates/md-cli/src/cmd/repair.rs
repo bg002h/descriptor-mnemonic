@@ -125,12 +125,7 @@ pub fn run(args: RepairArgs) -> Result<u8, CliError> {
             )?;
             // L4 (cycle-9): a wallet-policy md1 (non-empty Pubkeys TLV) is
             // WatchOnly; a keyless md1 is a Template.
-            let class = if descriptor.is_wallet_policy() {
-                crate::output_advisory::OutputClass::WatchOnly
-            } else {
-                crate::output_advisory::OutputClass::Template
-            };
-            crate::output_advisory::emit_output_class_advisory(class, &mut std::io::stderr());
+            crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());
             if !any_correction {
                 Ok(OK)
             } else if single_unchunked {

@@ -276,7 +276,7 @@ mod tests {
 
     fn case(text: &str) -> Case {
         let policy = policy(text);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let cards = cards(text);
         let per_slot = candidates(&decls, &cards);
         Case {
@@ -322,7 +322,7 @@ mod tests {
                 .collect()
         }];
         let policy = policy(text);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let mut renders = Vec::new();
         for order in &orders {
             let (cards, _) = crate::seat::input::decode_cards(order).unwrap();
@@ -351,7 +351,7 @@ mod tests {
         let text = V_R2_ORD;
         let mk1 = mk1_lines(text);
         let policy = policy(text);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let orders: Vec<Vec<String>> = vec![mk1.clone(), mk1.iter().rev().cloned().collect(), {
             let mut v = mk1.clone();
             v.rotate_left(3);
@@ -442,7 +442,7 @@ mod tests {
         let text = V_BOUND_SEAT;
         let mk1 = mk1_lines(text);
         let policy = policy(text);
-        let decls = slot_declarations(&policy).unwrap();
+        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
         let mut renders = Vec::new();
         for order in [mk1.clone(), mk1.iter().rev().cloned().collect::<Vec<_>>()] {
             let (cards, _) = crate::seat::input::decode_cards(&order).unwrap();

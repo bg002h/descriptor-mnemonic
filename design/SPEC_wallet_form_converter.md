@@ -202,6 +202,11 @@ AUTHOR's accepted risk, chosen at mint time where `md encode` already
 warns that fingerprint-free slots cannot be told apart; the converter
 inherits that choice rather than overriding it.**
 
+**A2 elided origin (cc1205 md#3, BIP lines 222-225).** A slot whose
+declaration has an empty origin path and no OriginPathOverrides entry, on a wrapper shape with a canonical origin,
+declares that canonical origin, with coin type 0' when --network is mainnet and 1' otherwise. The composed keyed
+descriptor writes that origin explicitly; it never keeps a depth-0 origin.
+
 **A3 — ambiguity: THE PRINCIPLE's decision procedure runs** (perfect
 matchings of A2's satisfaction graph; compose-canonicalise-compare;
 the cap; the refusal naming cards by full chunk-set id, slots, and
