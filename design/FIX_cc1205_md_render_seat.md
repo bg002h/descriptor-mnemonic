@@ -96,8 +96,8 @@ spend path that needs no key, **instead of** the watch-only note; otherwise the 
   - `sha256(H)`: `warning: this card can be spent with NO key when: sha256(6c60f404f8167a38fc70eaf8aa17ac351023bef86bcb9d1086a19afe95bd5333). Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.`
 - Spec text. `design/SPEC_v0_15_1_address_and_network.md:76`, old: `stdout is the address list alone. An md1 card
   carries no network, so text mode first prints on` ... (paragraph unchanged), new paragraph appended after `:78`
-  (`network` field names it.): `On a card whose policy has a spend path that needs no key, the last stderr line is
-  md decode's no-key warning instead of the watch-only note (`md encode`'s wording on `--template` input).`
+  (`network` field names it.): ``On a card whose policy has a spend path that needs no key, the last stderr line is
+  md decode's no-key warning instead of the watch-only note (`md encode`'s wording on `--template` input).``
 - CHANGELOG (`## md-cli [Unreleased]`, `### Fixed`): `- **A keyed card with a spend path that needs no key is no
   longer called watch-only.** \`md descriptor\` (text, \`--json\`, \`--emit md1\`), \`md address\` (text, \`--json\`),
   \`md inspect\` (text, \`--json\`) and \`md repair\` printed \`note: stdout is watch-only — public keys only, cannot
@@ -219,7 +219,7 @@ file 1660416a). Line numbers there. The grading names :130, :232, :261, :381; :4
   bytecode\`, \`md inspect\`, \`md repair\`, \`md descriptor\` and \`md address\` print \`note: stdout is
   watch-only — public keys only, cannot spend\`, except on a card that has a no-key spend path, where each of them
   prints this warning instead of the note; the text form of \`md decode\`, which prints only the \`@N\` template,
-  prints \`note: stdout is a keyless descriptor template (no keys)\`; `md descriptor --template` and `md address --template` print `md encode`'s wording of the warning.`
+  prints \`note: stdout is a keyless descriptor template (no keys)\`; \`md descriptor --template\` and \`md address --template\` print \`md encode\`'s wording of the warning.`
 - **T3 `:173`** (`md address` `--key` row), old end: `its fingerprint must AGREE with \`--fingerprint\` when both name
   the same slot |` new end: `its fingerprint must AGREE with \`--fingerprint\` when both name the same slot. A key
   whose own depth or child number contradicts its slot's origin is refused (exit 2) with \`md encode\`'s message |`
@@ -430,9 +430,9 @@ the manual job (`docs/manual/tests/lint.sh`).
   may be secret)` like the grading's; in-bracket messages follow the grading's bracket text, with no suffix.
 - D8: manual rows T1, T3, T4 beyond the grading's four lines. Reason: each states a behaviour this FIX changes in the
   section that documents it (encode's note, the `--key` refusal, seating).
-- D9: the two KNOWN lines close in a commit after GREEN, citing the GREEN sha. Reason: `closed@<sha>`
-  (`coordinator/docs/followups-format.md:14`) needs the fixing commit's sha, which the GREEN commit cannot contain;
-  the brief's rule that "GREEN commits close" them is met inside the same PR, with no line added.
+- D9 (REPLACED by review r1 I-3): no FOLLOWUPS edit in the PR. The two KNOWN lines are closed by appended
+  `closed@<GREEN sha>` lines that the builder lists in its report and the coordinator direct-pushes after the PR merges
+  (section 6 step 3). Reason: `design/FOLLOWUPS.md` is append-only and a PR adds no FOLLOWUPS lines (RULES.md).
 - D10: S3b's testnet cards are minted from public BIP-39 test phrases, embedded as constants, generation commands in
   the file. Reason: no testnet mk1 fixture existed at the right path (the `seat_network.rs` cards are at
   `48'/1'/0'/3'`); constants keep the test hermetic.
