@@ -283,3 +283,49 @@ fn every_file_and_stdin_read_goes_through_no_echo() {
         "file or stdin read outside no_echo.rs: {bad:?}"
     );
 }
+
+/// md-file-content-echo (review I-1): the text of a file or of standard input
+/// is never printed back. Each read must reach the scrub (`no_echo.rs`
+/// `remember`); a read that skips it prints the phrase as an unrecognized name.
+/// `descriptor <card> --from-mk1-file` is not covered: this file holds no card
+/// fixture, so that read is not reached here.
+#[test]
+fn file_and_stdin_text_is_never_printed_back() {
+    const T: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("f.txt"), format!("{T}\n")).unwrap();
+
+    let file = run_in(dir.path(), &args(&["decompose", "--in", "f.txt"]));
+    assert!(
+        file.rc.is_some_and(|c| c != 0),
+        "file case must refuse: {:?}",
+        file.rc
+    );
+    assert!(
+        !echoes(&file.stderr, T) && !echoes(&file.text, T),
+        "file text echoed: {}",
+        file.text
+    );
+
+    let mut child = Command::new(md())
+        .args(["decompose", "-"])
+        .current_dir(dir.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("md should run");
+    {
+        use std::io::Write;
+        let mut si = child.stdin.take().unwrap();
+        si.write_all(format!("{T}\n").as_bytes()).unwrap();
+    }
+    let o = child.wait_with_output().unwrap();
+    let all = format!(
+        "{}{}",
+        String::from_utf8_lossy(&o.stdout),
+        String::from_utf8_lossy(&o.stderr)
+    );
+    assert!(!o.status.success(), "stdin case must refuse");
+    assert!(!echoes(&all, T), "stdin text echoed: {all}");
+}
