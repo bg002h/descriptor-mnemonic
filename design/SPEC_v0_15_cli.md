@@ -300,31 +300,48 @@ drops whitespace, `-` and `,`. `scrub(msg, sources)`:
      derivation steps end a list: the run of digits, `/`, `<`, `;`, `>`, `*`, `'`, `h` and `H` right
      after a message word that is P and not a number word (`/<0;1>/*`, `/0/*`) is the end of the
      list it is in, and the next list starts after it. A number word's WEIGHT is the larger of 11
-     and 4 times its character count, except for three kinds that weigh 0, as they carry nothing a
-     holder chose: a number right after `@` that equals the count of different numbers after `@`
-     before it in its list (the next new placeholder: `@0`, then `@1`; a repeated `@0` weighs as
-     usual); the `0` and the `1` of `<0;1>`; and one ASCII letter right before `:` (a miniscript
-     wrapper such as `v:`). No number word of a list whose weights add up to more than 80
-     (MAX_LIST_WEIGHT) is plain, even when it is also P.
+     and 4 times its character count, with three exceptions. Two kinds weigh 0, as they carry
+     nothing a holder chose: a number right after `@` that equals the count of different numbers
+     after `@` before it in its list (the next new placeholder: `@0`, then `@1`; a repeated `@0`
+     weighs as usual), and the `0` and the `1` of `<0;1>`. A letter of miniscript's wrappers (`a`,
+     `s`, `c`, `t`, `d`, `v`, `j`, `n`, `l` or `u`, in lower case) right before `:` (`v:`, `s:`)
+     weighs 4; any other letter before `:` weighs 11. No number word of a list whose weights add
+     up to more than 80 (MAX_LIST_WEIGHT) is plain, even when it is also P.
    - **Slices.** A word of 4 or more ASCII hex digits is not plain when it lies inside a longer word
      of 11 or more ASCII hex digits of a source (as given or joined) and is not itself a word of a
      source as given.
 
    Why this hides every numeric form of a secret: a weight is at least the bits the word can carry
    in any encoding (a BIP-39 index, 0-2047 or 1-2048, carries 11; a hex digit 4; a decimal digit or a
-   die roll less than 4). A whole secret of 128 bits written as number words therefore weighs at
-   least 128: 12 indices weigh 132 or more, 32 hex digits 128 in any grouping, 39 decimal digits at
-   least 156, 50 dice rolls 550, 128 binary digits 512 in groups of 8. Nothing a holder writes
-   between the numbers (a word, a bullet, a quote mark, `<`, `>`, `*`, `@`) splits the list. The
-   weightless words are md's grammar: `<0;1>` is the same pair every time, a wrapper letter is one
-   character, and a number after `@` weighs 0 only as the next new one, so numbers written after `@`
-   weigh 11 or more for each repeat. Only a public key splits a secret's numbers: a key is masked in
-   every source, so it ends the span, and each side is judged alone (false keep (f) in R6). A number
-   of 11 or more digits, or hex digits in any other count than 5 or 8, is not a number word at all;
-   the slice rule covers a number word cut out of one (a parser that quotes 10 of a joined phrase's
-   12 indices). md's own longest public lists stay: `m/48h/0h/0h/2h/0/5x` weighs 78 and a
-   fingerprint with a 4-step path (`[73c5da0a/48h/0h/0h/2h]`) 77; in a descriptor, each key's origin
-   starts a new list after the previous key's derivation steps.
+   die roll less than 4; a wrapper letter, one of 10, less than 4; any other letter less than 6). A
+   whole secret of 128 bits written as number words therefore weighs at least 128: 12 indices weigh
+   132 or more, 32 hex digits 128 in any grouping, 39 decimal digits at least 156, 50 dice rolls 550,
+   128 binary digits 512 in groups of 8, 27 letters joined by `:` at least 108. Nothing a holder
+   writes between the numbers (a word, a bullet, a quote mark, `<`, `>`, `*`, `@`, `:`) splits the
+   list. The words that weigh 0 are md's grammar and fixed by their place, so any number of them
+   carries nothing: `<0;1>` is the same pair every time, and a number after `@` weighs 0 only as the
+   next new one, so numbers written after `@` weigh 11 or more for each repeat. A wrapper letter is
+   weighed, so letters joined by `:` (`q:w:e:…`, or wrapper letters only) are a list like any other:
+   a run of them that can carry 80 bits weighs more than 80. Only a public key splits a secret's
+   numbers: a key is masked in every source, so it ends the span, and each side is judged alone
+   (false keep (f) in R6). A number of 11 or more digits, or hex digits in any other count than 5 or
+   8, is not a number word at all; the slice rule covers a number word cut out of one (a parser that
+   quotes 10 of a joined phrase's 12 indices). md's own longest public lists stay:
+   `m/48h/0h/0h/2h/0/5x` weighs 78, a fingerprint with a 4-step path (`[73c5da0a/48h/0h/0h/2h]`) 77,
+   and a wrapper with the next key's origin (`and_v(v:pkh([3f635a63/48'/0'/0'/2']`) 80; in a
+   descriptor, each key's origin starts a new list after the previous key's derivation steps. A
+   longer public list is hidden (fails closed): an error quoting `m` and 7 steps
+   (`m/48h/0h/0h/2h/0/0/1x`, 89) or a BIP-85 path (`m/83696968'/39'/0'/12'/0'/x`, 98) prints
+   `(not echoed)` in its place, and so would one quoting a wrapper before an origin written with `h`
+   (`v:pkh([3f635a63/48h/0h/0h/2h]`, 81; no message of the R6 probe does).
+   What step 6 guarantees: for any input, no list that weighs more than 80 prints in one piece
+   (about 80 bits; a `99z` word weighs 12 for its 12.3), and no form of the R6 probe prints 8
+   characters in a row of a secret (0 of 4810). Part of a secret prints only where the holder's own
+   text splits it: a real public key typed between its numbers (false keep (f)), or a separator at
+   which a parser quotes one part (false keep (e)). Up to 80 bits of a 12-word phrase can then print,
+   which leaves 2^48 or more candidates, so each such case stays on the secret-findings list. A new
+   case of this kind is fixed where md builds the message (quote the whole argument, or name it
+   instead of quoting it) or added to R6; it never changes a weight or adds a word that weighs 0.
 
    MD_WORDS is the sorted list of every ASCII word that occurs in a string literal of md-cli's or
    md-codec's sources. `build.rs` generates it at build time. One word md prints itself is not an
@@ -363,8 +380,9 @@ an error that shares one with an argument hides it.
 **Fails closed.** Every word that is not PLAIN and not the one allowed MD_WORDS word is hidden. A
 word missing from V or MD_WORDS (an md-codec source absent from a packaged build, a new word in an
 upstream parser) makes md hide more of its own text, never less. So does a list of md's own numbers
-that weighs more than 80 (step 6). One md error does today: compose's `after=` refusal quotes the
-value twice (`` path `1of1,after=1893456000`: after=1893456000 `` weighs 96), so it prints
+that weighs more than 80 (step 6). An error quoting a longer public path does (step 6, after its
+"Why"), and so does compose's `after=` refusal, which quotes the value twice
+(`` path `1of1,after=1893456000`: after=1893456000 `` weighs 96), so it prints
 `` md: path `(not echoed) reads as a block height and is above the height band (1..=499999999); for a
 Unix time write after=1893456000t `` and still names the fix.
 
@@ -468,14 +486,20 @@ In every probe row of this spec's build, rc and stdout equal those of the no-scr
   argument quotes it as its own span, so its numbers are a list of their own; of weight 80 or less,
   it stays. compose does this today: `--spend-path '0c1e24e5 917779d2 of 97e14d45 f14e1a1a'` prints
   `` md: path `(not echoed)`: k `0c1e24e5 917779d2 ` is not a small number `` (64 bits), and an
-  `older=` value or an option between commas is quoted the same way. 80 bits is the price of
-  keeping a fingerprint with its path (77).
-- (f) A secret's numbers split by a real public key (an xpub, or an md1 or mk1 string whose checksum
-  verifies): the key is masked in every source, so it ends the span, and each side is judged alone.
+  `older=` value or an option between commas is quoted the same way. So does decompose: miniscript
+  quotes the part of a fragment name after its `:`, so `decompose '0c1e24e5 917779d2:97e14d45
+  f14e1a1a'` prints `` unrecognized name '97e14d45 f14e1a1a' `` (64 bits). 80 bits is the price of
+  keeping a fingerprint with its path (77) and a wrapper with the next key's origin (80).
+- (f) A secret's numbers split by a real public key (an xpub, an md1 or mk1 string whose checksum
+  verifies, or any 66 hex digits from `02` or `03`, which need no checksum): the key is masked in
+  every source, so it ends the span, and each side is judged alone.
   `0c1e24e5 917779d2 <xpub> 97e14d45 f14e1a1a` prints all 128 bits as 64 + 64. A splitter sweep of
-  61640 runs (every V and MD_WORDS word, `<`, `>`, `*`, `@`, bullets, quote lines, `/<0;1>/*` and
-  three keys between the groups of a hex and an index secret, at `compose --spend-path` and
-  `decompose`) printed more than 80 bits only in this case.
+  61840 runs (every V and MD_WORDS word, `<`, `>`, `*`, `@`, `:`, ` v: `, ` q:`, bullets, quote
+  lines, `/<0;1>/*` and four keys (an xpub, an md1 and an mk1 card, 66 hex digits) between the groups
+  of a hex and an index secret, at `compose --spend-path` and `decompose`) printed more than 80 bits
+  only in this case. Random 128-bit secrets (hex in groups of 1 to 32, word indices, decimal digits,
+  letters) with 20 separators (`:` and ` v: ` included), at the same two sites (12000 runs): none
+  printed 21 hex digits or 22 letters of its secret in a row.
 
 #### R7. Rows (`design/SPEC_md_echo/red.sh`, fixed column `expected.txt`)
 
@@ -513,6 +537,8 @@ the rc and the stdout size. Mutant = the plausible wrong implementation that the
 | d5 | `md compose --wrapper wsh --spend-path '0c1e24e5 917779d2 about 97e14d45 f14e1a1a'` | prints it | as d4 | an MD_WORDS word ends a list (the r1 prototype, and its fix that steps over V words only) |
 | d6 | `md compose --wrapper wsh --spend-path '1840 0456*1203<0017>1999 0024*0012<0321>1450 0099*1777 0033'` | prints it | as d4 | `<`, `>` or `*` ends a list (the r1 prototype) |
 | d7 | `md compose --wrapper wsh --spend-path '@0c1e24e5 @917779d2 @97e14d45 @f14e1a1a'` | prints it | as d4 | a number after `@` in no list (the r1 prototype) |
+| d8 | `md compose --wrapper wsh --spend-path 'q:w:e:r:t:y:u:i:o:p:a:s:d:f:g:h:j:k:l:z:x:c:v:b:n:m'` | prints it | as d4 | every letter before `:` weightless (the r2 prototype) |
+| d9 | `md compose --wrapper wsh --spend-path 'v:s:a:d:c:t:j:n:l:u:v:s:a:d:c:t:j:n:l:u:v:s:a:d:c:t:'` | prints it | as d4 | a wrapper letter before `:` weightless (the r2 prototype, and its fix that weighs only other letters) |
 | f1 | `md encode --in t.txt`, t.txt `wsh(pk(@0/<0;1>/*),<English phrase>)` | quotes the phrase | `unrecognized name '(not echoed)'` | file text not registered (the architect patch) |
 | f2 | `md decompose --in t.txt`, t.txt = the phrase | quotes it | `(not echoed)` | decompose reader bypasses `read_path` |
 | f3 | `md decompose -`, stdin = the phrase | quotes it | `(not echoed)` | stdin not registered |
@@ -543,17 +569,19 @@ Unit rows in `no_echo.rs` (`#[cfg(test)]`):
   `0c1e24e5917779d297e14d45f14e1a1a` as hex in groups of 8 (space, dash), 4, 1 and 8-8-16, and as
   binary in groups of 8; hex digits one by one with `:` between; hex in groups of 8 split by a V
   word (`older`), an MD_WORDS word (`about`) or `@`; indices split by `<`, `>`, `*`, `/<0;1>/*`, `* `
-  bullets and `> ` quote lines; binary digits each after `@`; hex 8-8-16 as three arguments.
-  Mutants: no list weight, a bound of 128 or more, a number word kept at a trimmed edge, a list that
-  ends at a non-number word or at `<`, `>` or `*`, every `@` number weightless, a repeated `@` number
-  weightless, any character before `:` weightless.
+  bullets and `> ` quote lines; binary digits each after `@`; hex 8-8-16 as three arguments; 26
+  letters joined by `:` (`q:w:e:…:m`); 20 letters that are not wrappers, and 26 wrapper letters,
+  each followed by `:`. Mutants: no list weight, a bound of 128 or more, a number word kept at a
+  trimmed edge, a list that ends at a non-number word or at `<`, `>` or `*`, every `@` number
+  weightless, a repeated `@` number weightless, any character before `:` weightless, every letter
+  before `:` weighed as a wrapper letter, a wrapper letter weighing 3 or less.
 - `public_numbers_are_kept`: a path, a fingerprint with a 4-step path, two origins on two lines
   around `<0;1>/*`, `@0`…`@7` in one template, and each with `/<0;1>/*` in another, an origin next to
   an xpub, `2of3`, `older=52560`, `after=1893456000t`, a chunk-set id, and a shape-key round-trip
-  message with two keys, their origins, `/0/*` and `v:`. Mutants: a bound under 77, every `@N`
-  weighed, the `0` or the `1` of `<0;1>` weighed, a wrapper letter weighed, no list end after a
-  key's derivation steps or one right after the key, the slice rule without its as-given exception,
-  5 hex digits not a number word.
+  message with two keys, their origins, `/0/*` and `v:` (the wrapper and the second origin weigh
+  80). Mutants: a bound under 80, every `@N` weighed, the `0` or the `1` of `<0;1>` weighed, a
+  wrapper letter weighing 5 or more, no list end after a key's derivation steps or one right after
+  the key, the slice rule without its as-given exception, 5 hex digits not a number word.
 - `a_joined_quote_is_not_echoed`: Chinese (space and U+3000), 3-letter English, dice and 1-based
   indices given to `--from-mk1`, quoted joined, and Chinese and 1-based indices joined by `_`.
   Mutants: no joined form, no slice rule, a joined form that keeps `_`.
@@ -587,8 +615,8 @@ Each change is the R2 or R4 text in place of the old one:
 New: `tests/no_argv_echo.rs` and the `no_echo.rs` unit tests. `ci/docs-only-paths.txt` gains the
 rule `- ^design/SPEC_md_echo/(red\.sh|expected\.txt)$` (the gate reads them; `ci/code-docs-check.sh`
 refuses the tree without it). Builder input: the scratch patch
-`/scratch/cache/arch-md-echo-r2/md-echo-proto-r2.patch`
-(crates/ only, 20 files, +1628/-130, sha256 37ddd2f38771e3719931db4ae97227f8ee82f8e2b7c724457a99989a14091251),
+`/scratch/cache/arch-md-echo-r3/md-echo-proto-r3.patch`
+(crates/ only, 20 files, +1646/-130, sha256 4ff74eb41cda5783a6ba0338df1b4b7ef995e771d603743596abfd5dc98ad009),
 applied on this spec's commit. It passes every gate stage (`all`, `ci` included). It differs from
 the architect patch in R4 steps 2-4 and 6-8, P, R5 and the mk1-file text.
 
@@ -639,7 +667,7 @@ build, then `analyze2.py <noscrub.jsonl> <build.jsonl> <rows.tsv>`, and runs
 named `md` and the two compared builds have the same features.
 
 **Gate.** `scripts/spec-md-echo-gate.sh rows|scan|ci|all`. It covers rows a1-g1 (a9b, a18, c1, c2
-and d1-d7 included), the source scan
+and d1-d9 included), the source scan
 and the repo CI set. It does NOT cover the toolkit manual, the WORDING rows, the R6 probe counts,
 non-Linux legs or vendor freshness.
 

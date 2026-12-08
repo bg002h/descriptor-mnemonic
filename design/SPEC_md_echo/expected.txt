@@ -72,6 +72,10 @@ md: path `(not echoed)`: expected <k>of<n> or keyless
 md: path `(not echoed)`: expected <k>of<n> or keyless
 ## d7 rc=2 stdout=0
 md: path `(not echoed)`: expected <k>of<n> or keyless
+## d8 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## d9 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
 ## f1 rc=2 stdout=0
 md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
 ## f2 rc=2 stdout=0
