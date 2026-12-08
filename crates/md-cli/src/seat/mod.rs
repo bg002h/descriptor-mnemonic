@@ -249,8 +249,20 @@ fn check_card_network_kinds(
 /// a typo'd or truncated line is exactly the input a restore must not
 /// quietly ignore.
 pub fn read_mk1_file(path: &std::path::Path) -> Result<Vec<String>, CliError> {
-    let text = crate::no_echo::read_path(path)
-        .map_err(|e| CliError::read_failure(format_args!("the --from-mk1-file file"), &e))?;
+    // `-` is stdin (§6j J1); its texts name `--from-mk1-file -`, not a file.
+    let dash = path == std::path::Path::new("-");
+    let text = if dash {
+        crate::no_echo::read_stdin()
+            .map_err(|e| CliError::read_failure(format_args!("--from-mk1-file -"), &e))?
+    } else {
+        crate::no_echo::read_path(path)
+            .map_err(|e| CliError::read_failure(format_args!("the --from-mk1-file file"), &e))?
+    };
+    let what = if dash {
+        "--from-mk1-file -"
+    } else {
+        "the --from-mk1-file file"
+    };
     let mut out = Vec::new();
     for (n, line) in text.lines().enumerate() {
         let trimmed = line.trim();
@@ -260,7 +272,7 @@ pub fn read_mk1_file(path: &std::path::Path) -> Result<Vec<String>, CliError> {
         let stripped: String = trimmed.chars().filter(|c| !c.is_whitespace()).collect();
         if !stripped.starts_with("mk1") {
             return Err(CliError::Seat(format!(
-                "the --from-mk1-file file: line {} is not an mk1 string (it does not start \
+                "{what}: line {} is not an mk1 string (it does not start \
                  with mk1). Blank lines and `#` comments are skipped; anything else is \
                  refused rather than ignored.",
                 n + 1
@@ -269,9 +281,11 @@ pub fn read_mk1_file(path: &std::path::Path) -> Result<Vec<String>, CliError> {
         out.push(stripped);
     }
     if out.is_empty() {
-        return Err(CliError::Seat(
-            "the --from-mk1-file file holds no mk1 strings.".to_string(),
-        ));
+        return Err(CliError::Seat(if dash {
+            "--from-mk1-file -: no mk1 strings on stdin.".to_string()
+        } else {
+            "the --from-mk1-file file holds no mk1 strings.".to_string()
+        }));
     }
     Ok(out)
 }

@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **`-` reads stdin on every input-file flag** (§6j J1): `--in -` on decode, verify, inspect, bytecode, repair, encode and decompose, `--from-mk1-file -` on descriptor and address, and `md descriptor --verify-against -`. They used to open a file named `-` (exit 32), or read `-` as a literal md1 string. A file named `-` is `./-`.
 - **A keyed card with a spend path that needs no key is no longer called watch-only.** `md descriptor` (text, `--json`, `--emit md1`), `md address` (text, `--json`), `md inspect` (text, `--json`) and `md repair` printed `note: stdout is watch-only — public keys only, cannot spend` for a card that anyone can spend; they now print `md decode`'s no-key warning instead, and `md encode --experimental` no longer prints the note after its own warning on such a card (cc1205 md#1).
 - **`md descriptor --template` and `md address --template` refuse a key whose own depth or child number contradicts its slot's origin** (exit 2, `md encode`'s message), instead of printing the xpub re-headered under that origin (cc1205 md#2).
 - **Seating fills the default keyless card.** A keyless canonical-wrapper card minted without `--path` (its origin elided) now seats its own mk1 cards: each slot declares the canonical origin (coin type from `--network`), and the composed descriptor and `--emit md1` card carry that origin explicitly (cc1205 md#3; closes bh1125-fable-m2).

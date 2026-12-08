@@ -145,6 +145,9 @@ fn parse_descriptor_lines(buf: &str) -> Vec<String> {
 /// descriptor, so a file holding a receive/change PAIR reaches `resolve_input`
 /// as two entries and draws the pair guidance.
 pub fn read_descriptor_file(path: &std::path::Path) -> Result<Vec<String>, CliError> {
+    if path == std::path::Path::new("-") {
+        return read_descriptor_stdin();
+    }
     let buf = crate::no_echo::read_path(path)
         .map_err(|e| CliError::read_failure(format_args!("the --in file"), &e))?;
     if looks_like_json(&buf) {
@@ -162,7 +165,7 @@ pub fn read_descriptor_file(path: &std::path::Path) -> Result<Vec<String>, CliEr
     Ok(out)
 }
 
-/// **R7 — `-` on the positional, `≡ --in /dev/stdin`.** Same per-line
+/// **R7 — `-` on the positional or `--in -`, `≡ --in /dev/stdin`.** Same per-line
 /// convention as `--in FILE` (blank/`#` skipped, receive/change PAIR draws
 /// the same guidance) — sourced from stdin DIRECTLY rather than by opening a
 /// literal `/dev/stdin` path, which the windows-latest CI leg (`ci.yml`'s

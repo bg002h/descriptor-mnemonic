@@ -55,6 +55,10 @@ pub fn read_md1_inputs(
     let Some(path) = in_file else {
         return read_md1_strings(args);
     };
+    // `-` is stdin (§6j J1), tested before anything else; a file named `-` is `./-`.
+    if path == std::path::Path::new("-") {
+        return read_md1_strings(&["-".to_string()]);
+    }
     // The FLAG is named in the refusal, never the path as typed (MDE-W2): a
     // bare "No such file or directory" is the one message an operator cannot
     // act on, and a path is argv, which md does not print back.
@@ -83,6 +87,19 @@ pub fn read_md1_inputs(
 /// meant both would be a filename implying a different artifact, which is what
 /// made an earlier acceptance criterion unsatisfiable.
 pub fn read_template_file(path: &std::path::Path) -> Result<String, CliError> {
+    if path == std::path::Path::new("-") {
+        // `-` is stdin (§6j J1); through `no_echo` so a parse error that quotes
+        // the template is scrubbed.
+        let buf = crate::no_echo::read_stdin()
+            .map_err(|e| CliError::read_failure(format_args!("stdin read"), &e))?;
+        let t = buf.trim();
+        if t.is_empty() {
+            return Err(CliError::Input(
+                "--in -: no BIP-388 template on stdin (it is empty or blank)".to_string(),
+            ));
+        }
+        return Ok(t.to_string());
+    }
     let buf = crate::no_echo::read_path(path)
         .map_err(|e| CliError::read_failure(format_args!("the --in file"), &e))?;
     let t = buf.trim();
@@ -139,6 +156,10 @@ impl<'a> InputName<'a> {
     /// An input named by a flag and a path (`--in`, `--from-mk1-file`,
     /// `--verify-against`), the path named by its flag.
     pub fn path(flag: &str, p: &'a std::path::Path) -> Self {
+        // `-` is stdin, never "the same file" as an output (§6j J1/J8).
+        if p == std::path::Path::new("-") {
+            return InputName::stdin();
+        }
         InputName {
             endpoint: mnemonic_io_lib::write::Endpoint::Path(p),
             label: format!("the {flag} file"),
@@ -576,5 +597,25 @@ mod state_tail_tests {
             std::fs::rename(&b, &a).unwrap();
             assert_eq!(tail(&snap, &a), "", "ino");
         }
+    }
+}
+
+#[cfg(test)]
+mod in_dash_tests {
+    use super::InputName;
+
+    #[test]
+    fn in_dash_d6_dash_input_is_stdin_endpoint() {
+        let i = InputName::path("--in", std::path::Path::new("-"));
+        assert!(matches!(
+            i.endpoint,
+            mnemonic_io_lib::write::Endpoint::Stdin
+        ));
+        assert_eq!(i.label, "standard input");
+        let f = InputName::path("--in", std::path::Path::new("./-"));
+        assert!(matches!(
+            f.endpoint,
+            mnemonic_io_lib::write::Endpoint::Path(_)
+        ));
     }
 }
