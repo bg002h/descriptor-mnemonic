@@ -1,6 +1,7 @@
 # FIX_in_dash_stdin: `md` reads stdin on `--in -`, `--from-mk1-file -` and `--verify-against -` (§6j J1)
 
-Small-fix track. Repo descriptor-mnemonic, branch `fix/in-dash-stdin-1208` from main `f3d27df4`. Crate `md-cli`
+Small-fix track. Repo descriptor-mnemonic, branch `fix/in-dash-stdin-1208` from main `8e172e21`
+(after md#97, the echo scrub; texts below are measured there). Crate `md-cli`
 only. No new flag, verb or exit code; no wire change.
 Author: Claude Opus 5.5 (claude-opus-5-5), 2026-12-08.
 
@@ -23,15 +24,15 @@ never `--release`.
 
 **No STOP is open.**
 
-## 1. The defect (measured at f3d27df4)
+## 1. The defect (measured at 8e172e21)
 
 `--in` is read by `std::fs::read_to_string` in `cmd/mod.rs:61` `read_md1_inputs` (decode, verify, inspect,
 bytecode, repair), `cmd/mod.rs:87` `read_template_file` (encode) and `decompose/mod.rs:148` `read_descriptor_file`
 (decompose); `--from-mk1-file` in `seat/mod.rs:252` `read_mk1_file` (descriptor, address). Each `-` exits 32 with
-`md: --in -: No such file or directory (os error 2)` / `md: --from-mk1-file -: …` (R1-R9, R11, R13, R14).
+`md: the --in file: No such file or directory (os error 2)` / `md: the --from-mk1-file file: …` (R1-R9, R11, R13, R14).
 `md descriptor --verify-against -` (`cmd/descriptor.rs:359` `resolve_verify_against`): `Path::new("-").is_file()`
-is false, so `-` is decoded as a literal md1 string: exit 2, `md: --verify-against -: no file exists at this path,
-so it was read as a literal md1 string, which did not decode: …` (R10, R15). The positional `-` already reads
+is false, so `-` is decoded as a literal md1 string: exit 2, `md: --verify-against: no file exists at the path
+given, so the value was read as a literal md1 string, which did not decode: …` (R10, R15). The positional `-` already reads
 stdin on decode, verify, inspect, bytecode, repair and decompose.
 
 ## 2. The rule (decided here; every point is in a RED row)
@@ -42,13 +43,18 @@ D1. `--in -` (exactly `-`) on decode, verify, inspect, bytecode and repair reads
     clap-exclusive, so `--in - -` is refused by clap as today. Any other value, `./-` included, is a path (R12).
 D2. `md decompose --in -` is `read_descriptor_stdin` (the positional `-`'s reader, `decompose/mod.rs:171`); same
     texts (R7, R13).
-D3. `md encode --in -` reads the template from stdin with the file rules (trimmed; one template). Empty or blank:
+D3. `md encode --in -` reads the template from stdin with the file rules (trimmed; one template). It reads through
+    `crate::no_echo::read_stdin()`, never `std::io::stdin()` directly, so a parse error that quotes the template is scrubbed (S-1). Empty or blank:
     `md: --in -: no BIP-388 template on stdin (it is empty or blank)`, exit 2 (R14; new text). A read failure is
     named `stdin read` as `read_md1_strings` names it.
 D4. `--from-mk1-file -` (descriptor, address) reads stdin with the file's line rules (blank and `#` lines
-    skipped, any other non-mk1 line refused) (R8, R9). Its texts keep `--from-mk1-file -` as the subject; the one
-    text that says "file" becomes, for `-` only, `md: --from-mk1-file -: no mk1 strings on stdin.` (exit as today's
-    file case).
+    skipped, any other non-mk1 line refused) (R8, R9, R17), through `crate::no_echo::read_stdin()`.
+    For `-`, every `read_mk1_file` text names `--from-mk1-file -` where a file names `the --from-mk1-file file`: a read failure
+    `md: --from-mk1-file -: <error>` (exit 32), a bad line `md: seating refused: --from-mk1-file -: line <n> is not an mk1 string (it
+    does not start with mk1). Blank lines and `#` comments are skipped; anything else is refused rather than ignored.` (exit 2);
+    the empty-input
+    text becomes, for `-` only, `md: seating refused: --from-mk1-file -: no mk1 strings on stdin.`
+    (still `CliError::Seat`, exit 2) (R16).
 D5. `--verify-against -` tests `-` before `is_file` and reads stdin through D1's reader (R10). A decode failure
     says `md: --verify-against -: read from stdin (`-` is stdin), but its content did not decode: <e>`, exit 2
     (R15; new text; the two existing branch texts are unchanged for every other value). Empty stdin: D1's empty
@@ -112,15 +118,15 @@ used to open a file named `-` (exit 32), or read `-` as a literal md1 string. A 
 
 | command | today | after |
 |---|---|---|
-| `md {decode,verify,inspect,bytecode,repair,decompose} --in -` | exit 32, `md: --in -: No such file or directory (os error 2)` | as the positional `-` |
+| `md {decode,verify,inspect,bytecode,repair,decompose} --in -` | exit 32, `md: the --in file: No such file or directory (os error 2)` | as the positional `-` |
 | `md encode --in -` | exit 32 | reads the template from stdin; empty: new D3 text, exit 2 |
-| `md {descriptor,address} --from-mk1-file -` | exit 32 | reads the cards from stdin; empty: `md: --from-mk1-file -: no mk1 strings on stdin.` |
+| `md {descriptor,address} --from-mk1-file -` | exit 32 | reads the cards from stdin; empty: `md: seating refused: --from-mk1-file -: no mk1 strings on stdin.`, exit 2 |
 | `md descriptor --verify-against -` | exit 2, "read as a literal md1 string" | reads stdin; decode failure: new D5 text, exit 2 |
 | `--help` (nine flags) | §3.2 old | §3.2 new |
 
 ## 5. RED rows
 
-Run under `bash -c` in a fresh empty directory with the base binaries (`cargo build --locked --bins` at f3d27df4)
+Run under `bash -c` in a fresh empty directory with the base binaries (`cargo build --locked --bins` at 8e172e21)
 first on PATH (runner: coordinator-side `/scratch/cache/fix-in-dash-1208/run-rows.sh`; rows: the committed
 `design/FIX_in_dash_stdin.rows.tsv`, exact bytes). Fixtures, all public: md1 `md1yqpqqxqq8xtwhw4xwn4qh`
 (`md encode 'wpkh(@0/<0;1>/*)' --group-size 0`); template `wpkh(@0/<0;1>/*)`; a descriptor over the BIP-32 test
@@ -145,9 +151,12 @@ form; its R row equals it after the fix (stdout, stderr, exit).
 | R12 | `… > ./-; md decode --in ./-` | exit 0 (pin) | unchanged |
 | R13 | `md decompose --in - < /dev/null` | exit 32 | = O13 (exit 2, `md: -: no descriptor on stdin …`) |
 | R14 | `md encode --in - < /dev/null` | exit 32 | exit 2, `md: --in -: no BIP-388 template on stdin (it is empty or blank)` |
-| R15 | `printf 'zz\n' \| md descriptor <md1> --from-mk1-file c.txt --verify-against -` | exit 2, literal-md1 text naming `-` | exit 2, `md: --verify-against -: read from stdin (`-` is stdin), but its content did not decode: codex32 decode error: string does not start with HRP md1` |
+| R15 | `printf 'zz\n' \| md descriptor <md1> --from-mk1-file c.txt --verify-against -` | exit 2, literal-md1 text | exit 2, `md: --verify-against -: read from stdin (`-` is stdin), but its content did not decode: codex32 decode error: string does not start with HRP md1` |
+| R16 | `md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - < /dev/null` | exit 32, `md: the --from-mk1-file file: No such file or directory (os error 2)` | exit 2, `md: seating refused: --from-mk1-file -: no mk1 strings on stdin.` |
+| R17 | `printf 'zz\n' \| md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file -` | exit 32 | exit 2, `md: seating refused: --from-mk1-file -: line 1 is not an mk1 string (it does not start with mk1). Blank lines and `#` comments are skipped; anything else is refused rather than ignored.` |
+| R18 | `printf '%s\n' 'wsh(and_v(v:pk(@0/<0;1>/*),abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about(@1/<0;1>/*)))' \| md encode --in - 2>&1 \| grep -c 'abandon about'` | prints 0 (exit 32 path) | prints 0 (scrubbed: `unrecognized name '(not echoed)'`) |
 
-RED rows run: 15 R rows plus 13 O rows (28), as printed, on f3d27df4. Output in the appendix (the four
+RED rows run: 18 R rows plus 13 O rows (31), as printed, on 8e172e21. Output in the appendix (the four
 `coordinators for this descriptor` advisory lines of O8/O10 are in it).
 
 ## 6. Tests
@@ -158,8 +167,12 @@ New file `crates/md-cli/tests/in_dash_stdin.rs`, one test per row, named exactly
 `in_dash_r7_decompose_reads_stdin`, `in_dash_r8_descriptor_from_mk1_file_reads_stdin`,
 `in_dash_r9_address_from_mk1_file_reads_stdin`, `in_dash_r10_verify_against_reads_stdin`,
 `in_dash_r11_empty_stdin_text`, `in_dash_r12_dot_slash_dash_is_a_file`, `in_dash_r13_decompose_empty_stdin_text`,
-`in_dash_r14_encode_empty_stdin_text`, `in_dash_r15_verify_against_stdin_decode_failure_text`. Plus
-`in_dash_d6_dash_input_is_stdin_endpoint` (unit: `InputName::path("--in", Path::new("-"))` has `Endpoint::Stdin`).
+`in_dash_r14_encode_empty_stdin_text`, `in_dash_r15_verify_against_stdin_decode_failure_text`, `in_dash_r16_from_mk1_file_empty_stdin_text`, `in_dash_r17_from_mk1_file_stdin_bad_line_text`, `in_dash_r18_encode_stdin_parse_error_is_scrubbed`. Plus
+a unit test in a new module at the end of `crates/md-cli/src/cmd/mod.rs` (md-cli has no lib target, so `tests/` cannot reach it):
+`#[cfg(test)] mod in_dash_tests { use super::InputName; #[test] fn in_dash_d6_dash_input_is_stdin_endpoint() { let i =
+InputName::path("--in", std::path::Path::new("-")); assert!(matches!(i.endpoint, mnemonic_io_lib::write::Endpoint::Stdin));
+assert_eq!(i.label, "standard input"); let f = InputName::path("--in", std::path::Path::new("./-")); assert!(matches!(f.endpoint,
+mnemonic_io_lib::write::Endpoint::Path(_))); } }`.
 Tests that change: none found pinning `-` as a path or as a literal (`grep -rn '"--verify-against", "-"\|"--in",
 "-"\|"--from-mk1-file", "-"' crates/md-cli/tests`: 0 lines).
 
@@ -171,7 +184,7 @@ Tests that change: none found pinning `-` as a path or as a literal (`grep -rn '
 ## 8. Records
 
 WORDING_REVIEW (to log): W1 the shared help sentence; W3 `--in -: no BIP-388 template on stdin (it is empty or
-blank)`; W4 `--from-mk1-file -: no mk1 strings on stdin.`; W5 `--verify-against -: read from stdin (`-` is stdin),
+blank)`; W4 `seating refused: --from-mk1-file -: no mk1 strings on stdin.`; W5 `--verify-against -: read from stdin (`-` is stdin),
 but its content did not decode: <e>`.
 
 FOLLOWUPS: none new.
@@ -181,9 +194,9 @@ SECRET none (md1, mk1 and descriptors here are public; every `-` failed closed).
 ## 9. Gate
 
 The repo's full CI on the GREEN head (fmt, clippy, nextest `--locked`, the three-OS matrix, docs and mutation
-jobs), plus the 15 rows re-run on the GREEN binary.
+jobs), plus the 18 rows re-run on the GREEN binary.
 
-## Appendix: RED run at f3d27df4 (verbatim runner output; each stream capped at 12 lines)
+## Appendix: RED run at 8e172e21 (verbatim runner output; each stream capped at 12 lines)
 
 ```
 ### R1
@@ -191,7 +204,7 @@ $ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md decode --in -
 exit=32
 --- stdout
 --- stderr
-md: --in -: No such file or directory (os error 2)
+md: the --in file: No such file or directory (os error 2)
 ### O1
 $ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md decode -
 exit=0
@@ -206,7 +219,7 @@ $ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md inspect --in -
 exit=32
 --- stdout
 --- stderr
-md: --in -: No such file or directory (os error 2)
+md: the --in file: No such file or directory (os error 2)
 ### O2
 $ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md inspect -
 exit=0
@@ -227,7 +240,7 @@ $ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md bytecode --in -
 exit=32
 --- stdout
 --- stderr
-md: --in -: No such file or directory (os error 2)
+md: the --in file: No such file or directory (os error 2)
 ### O3
 $ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md bytecode -
 exit=0
@@ -242,7 +255,7 @@ $ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md repair --in -
 exit=32
 --- stdout
 --- stderr
-md: --in -: No such file or directory (os error 2)
+md: the --in file: No such file or directory (os error 2)
 note: `md repair` is deprecated and will be removed in a later release; use `mnemonic repair`, which takes the same md1 strings and exits the same way.
 ### O4
 $ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md repair -
@@ -257,7 +270,7 @@ $ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md verify --template 'wpkh(@0/<0;1>/*
 exit=32
 --- stdout
 --- stderr
-md: --in -: No such file or directory (os error 2)
+md: the --in file: No such file or directory (os error 2)
 ### O5
 $ printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md verify --template 'wpkh(@0/<0;1>/*)' -
 exit=0
@@ -269,7 +282,7 @@ $ printf '%s\n' 'wpkh(@0/<0;1>/*)' | md encode --in - --group-size 0
 exit=32
 --- stdout
 --- stderr
-md: --in -: No such file or directory (os error 2)
+md: the --in file: No such file or directory (os error 2)
 ### O6
 $ printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in t.txt --group-size 0
 exit=0
@@ -282,7 +295,7 @@ $ printf '%s\n' 'wpkh(xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY
 exit=32
 --- stdout
 --- stderr
-md: --in -: No such file or directory (os error 2)
+md: the --in file: No such file or directory (os error 2)
 ### O7
 $ printf '%s\n' 'wpkh(xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8/<0;1>/*)' | md decompose -
 exit=0
@@ -300,7 +313,7 @@ $ printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skz
 exit=32
 --- stdout
 --- stderr
-md: --from-mk1-file -: No such file or directory (os error 2)
+md: the --from-mk1-file file: No such file or directory (os error 2)
 ### O8
 $ printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt
 exit=0
@@ -321,7 +334,7 @@ $ printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skz
 exit=32
 --- stdout
 --- stderr
-md: --from-mk1-file -: No such file or directory (os error 2)
+md: the --from-mk1-file file: No such file or directory (os error 2)
 ### O9
 $ printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; md address md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt
 exit=0
@@ -338,7 +351,7 @@ $ printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skz
 exit=2
 --- stdout
 --- stderr
-md: --verify-against -: no file exists at this path, so it was read as a literal md1 string, which did not decode: codex32 decode error: string does not start with HRP md1
+md: --verify-against: no file exists at the path given, so the value was read as a literal md1 string, which did not decode: codex32 decode error: string does not start with HRP md1
 ### O10
 $ printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against md1yqpqqxqq8xtwhw4xwn4qh
 exit=1
@@ -360,7 +373,7 @@ $ md decode --in - < /dev/null
 exit=32
 --- stdout
 --- stderr
-md: --in -: No such file or directory (os error 2)
+md: the --in file: No such file or directory (os error 2)
 ### O11
 $ md decode - < /dev/null
 exit=2
@@ -381,7 +394,7 @@ $ md decompose --in - < /dev/null
 exit=32
 --- stdout
 --- stderr
-md: --in -: No such file or directory (os error 2)
+md: the --in file: No such file or directory (os error 2)
 ### O13
 $ md decompose - < /dev/null
 exit=2
@@ -393,17 +406,35 @@ $ md encode --in - < /dev/null
 exit=32
 --- stdout
 --- stderr
-md: --in -: No such file or directory (os error 2)
+md: the --in file: No such file or directory (os error 2)
 ### R15
 $ printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; printf 'zz\n' | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against -
 exit=2
 --- stdout
 --- stderr
-md: --verify-against -: no file exists at this path, so it was read as a literal md1 string, which did not decode: codex32 decode error: string does not start with HRP md1
+md: --verify-against: no file exists at the path given, so the value was read as a literal md1 string, which did not decode: codex32 decode error: string does not start with HRP md1
 ### O15
 $ printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against zz
 exit=2
 --- stdout
 --- stderr
-md: --verify-against zz: no file exists at this path, so it was read as a literal md1 string, which did not decode: codex32 decode error: string does not start with HRP md1
+md: --verify-against: no file exists at the path given, so the value was read as a literal md1 string, which did not decode: codex32 decode error: string does not start with HRP md1
+### R16
+$ md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - < /dev/null
+exit=32
+--- stdout
+--- stderr
+md: the --from-mk1-file file: No such file or directory (os error 2)
+### R17
+$ printf 'zz\n' | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file -
+exit=32
+--- stdout
+--- stderr
+md: the --from-mk1-file file: No such file or directory (os error 2)
+### R18
+$ printf '%s\n' 'wsh(and_v(v:pk(@0/<0;1>/*),abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about(@1/<0;1>/*)))' | md encode --in - 2>&1 | grep -c 'abandon about'
+exit=1
+--- stdout
+0
+--- stderr
 ```

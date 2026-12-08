@@ -26,3 +26,6 @@ O13	md decompose - < /dev/null
 R14	md encode --in - < /dev/null
 R15	printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; printf 'zz\n' | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against -
 O15	printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against zz
+R16	md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - < /dev/null
+R17	printf 'zz\n' | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file -
+R18	printf '%s\n' 'wsh(and_v(v:pk(@0/<0;1>/*),abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about(@1/<0;1>/*)))' | md encode --in - 2>&1 | grep -c 'abandon about'
