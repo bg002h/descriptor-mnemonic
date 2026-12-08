@@ -5,7 +5,7 @@
 #   PATH; --locked everywhere; CARGO_BUILD_JOBS=6). Stages:
 #     rows   build md (or use MD=<path to a binary named md>: clap's Usage line prints the binary's
 #            name) and diff design/SPEC_md_echo/red.sh's output with design/SPEC_md_echo/expected.txt
-#            (rows a1-a18, a9b, c1, c2, d1-d3, f1-f10, g1; each row's rc, stdout size and whole stderr),
+#            (rows a1-a18, a9b, c1, c2, d1-d7, f1-f10, g1; each row's rc, stdout size and whole stderr),
 #            the spec's fixed column.
 #     scan   source rules: no MD_SCRUB_TRACE, `argv_len_mark` or env read in crates/md-cli/src/no_echo.rs
 #            before its #[cfg(test)]; no file or stdin read (`read_to_string(`, `io::stdin`, `fs::read(`,
