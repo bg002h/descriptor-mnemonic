@@ -62,6 +62,10 @@ row c2 - descriptor "$C" --from-mk1 '1 1 1 1 1 1 1 1 1 1 1 4'
 row d1 - decompose '0 0 0 0 0 0 0 0 0 0 0 3'
 row d2 - compose --wrapper wsh --spend-path '0c1e24e5 917779d2 97e14d45 f14e1a1a'
 row d3 - encode "$T" --path m/48h/0h/0h/2h/0/5x
+row d4 - compose --wrapper wsh --spend-path '0c1e24e5 917779d2 older 97e14d45 f14e1a1a'
+row d5 - compose --wrapper wsh --spend-path '0c1e24e5 917779d2 about 97e14d45 f14e1a1a'
+row d6 - compose --wrapper wsh --spend-path '1840 0456*1203<0017>1999 0024*0012<0321>1450 0099*1777 0033'
+row d7 - compose --wrapper wsh --spend-path '@0c1e24e5 @917779d2 @97e14d45 @f14e1a1a'
 # md-file-content-echo: text read from a file or stdin.
 file f1 "wsh(pk(@0/<0;1>/*),$P)"; row f1 - encode --in t.txt
 file f2 "$P"; row f2 - decompose --in t.txt
