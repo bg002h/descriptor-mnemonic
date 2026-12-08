@@ -20,11 +20,15 @@ use std::path::PathBuf;
 use crate::Cli;
 
 pub fn run(out: PathBuf) -> Result<u8, CliError> {
-    fs::create_dir_all(&out).map_err(|e| CliError::Io(format!("mkdir {out:?}: {e}")))?;
+    fs::create_dir_all(&out)
+        .map_err(|e| CliError::Io(format!("cannot create the --out directory: {e}")))?;
     // Naive call: Cli::command() is UNBUILT; generate_to builds internally and
     // suppresses the auto `help` subcommand (C-1). Do NOT pre-`.build()`.
-    clap_mangen::generate_to(Cli::command(), &out)
-        .map_err(|e| CliError::Io(format!("gen-man write to {out:?}: {e}")))?;
+    clap_mangen::generate_to(Cli::command(), &out).map_err(|e| {
+        CliError::Io(format!(
+            "cannot write the man pages into the --out directory: {e}"
+        ))
+    })?;
     Ok(0)
 }
 
