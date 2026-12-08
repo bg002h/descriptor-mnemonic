@@ -189,6 +189,338 @@ pub enum CliError {
 `From<md_codec::Error> for CliError` for transparent `?` flow. Library
 exports remain identical — no new variants, no `#[non_exhaustive]` change.
 
+### No argument or file text in an error (MDE-W1..W5, md-file-content-echo)
+
+Author: Claude Opus 5.5 (claude-opus-5-5), 2026-12-08, from the architect's ruling
+(coordinator `agent-reports/architect-tools-clap-echo-1208.md`, patch sha256 3c6fc5cd…0a06) and the
+coordinator's rulings of 2026-12-08 (joined spans; no trace; any-script words and run widening).
+Brian's grant of 2026-12-08 ("take the architect's recommendation") decides the wording. Track: full.
+
+**Rule.** md never prints back the text of an argument or of a file or standard input it read, in any
+error line, usage error or refusal. A typed recovery phrase, a passphrase or a seed fragment that a
+holder put in the wrong place must not reach a terminal, a log or a screenshot through md. md names
+an argument by its position or its declared name, and a file by its flag. Text md shares with an
+input becomes `(not echoed)`. Exit codes do not change: 64 usage, 32 IO, 2 invalid, 8 refused, 1 NO.
+Standard output and a written `--out` file do not change: the rule covers error text only, and public
+keys (xpub, tpub, md1, mk1, fingerprints, compressed keys) stay visible.
+
+#### R1. clap errors (MDE-W1)
+
+A clap parse error prints through `clap_text::clap_error_text`. It shows the error kind, `at position
+<i> (not echoed)`, and only declared names: the subcommand, flag and value names and the possible
+values. Position <i> is counted on argv as typed, with `md` as 0. The position is omitted when it
+cannot be found. clap's tip is kept only when every name it suggests is a declared name. clap's
+`Usage:` line and `For more information, try '--help'.` are kept. A missing-argument error keeps
+clap's text, because that text names only the grammar. `--help` and `--version` output does not
+change. Exact texts (rows a1, a2, a5, a8):
+
+- `error: unrecognized subcommand at position 1 (not echoed)` + blank + `Usage: md <COMMAND>` + blank
+  + `For more information, try '--help'.` (rc 64)
+- `error: unrecognized subcommand at position 1 (not echoed)` + blank + `  tip: some similar
+  subcommands exist: 'decompose', 'bytecode', 'encode', 'decode'` + blank + usage + footer (rc 64)
+- `error: invalid value for '--network <NETWORK>' at position 4 (not echoed)` + `  [possible values:
+  mainnet, testnet, signet, regtest]` + blank + footer (rc 64)
+- `error: unexpected argument at position <i> (not echoed)` (rc 64)
+
+#### R2. Files named by their flag (MDE-W2)
+
+A file is named by its flag, never by the path as typed. A file's state is "It", never "<FILE>".
+These are the old and new texts:
+
+| site | old | new |
+|---|---|---|
+| read error, `--in` (`encode`, `decompose`, md1 readers) | `md: --in <path>: <io error>` | `md: the --in file: <io error>` (rc 32) |
+| read error, `--verify-against`, `--from-mk1-file` | `md: <flag> <path>: <io error>` | `md: the <flag> file: <io error>` (rc 32) |
+| md1 file empty | `<flag> <path>: no md1 strings in this file. An EMPTY file …` | `the <flag> file holds no md1 strings. An EMPTY file is what a FAILED upstream command leaves behind -- check the command that wrote it.` |
+| template file empty | `--in <path>: no BIP-388 template in this file (it is empty or blank)` | `the --in file holds no BIP-388 template (it is empty or blank)` |
+| descriptor file empty | `--in <path>: no descriptor in this file (it is empty, blank, or all comments). …` | `the --in file holds no descriptor (it is empty, blank, or all comments). …` (rest unchanged) |
+| mk1 file empty | `--from-mk1-file <path>: no mk1 strings in this file.` | `the --from-mk1-file file holds no mk1 strings.` |
+| mk1 file bad line | `--from-mk1-file <path>: line <n> is not an mk1 string (it starts `<first 12 chars>`). …` | `the --from-mk1-file file: line <n> is not an mk1 string (it does not start with mk1). Blank lines and `#` comments are skipped; anything else is refused rather than ignored.` |
+| `--out` write error | `md: cannot write the output: <FILE>: <error>. <FILE> is unchanged.` | `md: cannot write the output: the --out file: <error>. It is unchanged.` (or `. Nothing was written.`; rc 32) |
+| `--out` is an input | `md: --out <OUT> is the same file as <INPUT> (…)` | `md: the --out file is the same file as <INPUT> (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.` (rc 8), <INPUT> = `the --in file`, `the --verify-against file`, `the --from-mk1-file file` or `standard input` |
+| `--out` is stdout | `--out <OUT> and standard output are the same file (…)` | `the --out file and standard output are the same file (…)` (rest unchanged; rc 8) |
+| `--verify-against` file did not decode | `--verify-against <arg>: a file exists at this path and was read as one (…)` | `--verify-against: a file exists at the path given and was read as one (same convention as --in/--from-mk1-file), but its content did not decode: <e>` |
+| `--verify-against` literal did not decode | `--verify-against <arg>: no file exists at this path, so it was read as a literal md1 string, …` | `--verify-against: no file exists at the path given, so the value was read as a literal md1 string, which did not decode: <e>` |
+| `--verify-against` NO with `--out` | `md: --out <path> was not written: …` | `md: the --out file was not written: the composition is NOT spend-equal to --verify-against.` (rc 1) |
+| `vectors` | `mkdir "<dir>": <e>` / `write "<path>": <e>` | `cannot create the output directory: <e>` / `cannot write <name> in the output directory: <e>` (<name> is md's own file name) |
+| `gen-man` | `mkdir "<dir>": <e>` / `gen-man write to "<dir>": <e>` | `cannot create the --out directory: <e>` / `cannot write the man pages into the --out directory: <e>` |
+
+A printed command that a holder is told to run keeps its path, so that it runs as printed.
+
+#### R3. The separator reason (MDE-W3)
+
+`--separator <value>` with an unknown value prints `error: invalid value for '--separator <SEPARATOR>'
+at position <i> (not echoed): invalid separator; --separator is whitespace-only: expected `space` (or
+the literal " "). Drop `--separator` for an unbroken card (the default), or use `--group-size 5 --separator space` for a grouped one.`. The
+retired names (`hyphen`, `-`, `comma`, `,`) give `… (not echoed): hyphen and comma separators are no longer accepted: --separator is
+whitespace-only …`, with the rest unchanged; both exit 64. Neither reason quotes the value.
+
+#### R4. The scrub (MDE-W5)
+
+Every `md: …` error line in `main` and both `md: repair: …` lines in `cmd/repair.rs` print
+`no_echo::shown(text)`. `shown` scrubs the text against the SOURCES. The sources are every argument
+after `md` plus every line md read from a file or standard input (R5). `scrub(msg, sources)`:
+
+1. **Fold and mask.** Matching ignores case. A character is folded with `char::to_lowercase` when that
+   gives exactly one character; otherwise it is left as it is, so lengths never change. In each
+   source, every word that is a public key (P below) and longer than 8 characters is masked, so it
+   matches nothing.
+2. **Words.** A word character is `char::is_alphanumeric()` or `_`, in any script. A word is a
+   maximal run of word characters. One consequence: a Japanese, Spanish, Chinese or any other BIP-39
+   word is a word, and a single CJK character is a whole word.
+3. **Cover.** A message character is covered when it lies inside a maximal common run of 4 or more
+   characters (MIN_RUN = 4) between the folded message and any folded source, and at least 4 of the
+   run's characters are word characters. The cover is then widened to the whole words the run
+   touches. A run of 4 characters with only 3 word characters (`on a`, shared by `convention as` and
+   `abandon abandon`) does not count.
+4. **Sourced words.** A message word is sourced when any of its characters is covered, or when it
+   equals (folded) a word of any source, whatever its length. Sources are judged together, not one
+   at a time: a phrase given as 12 separate arguments is 12 sourced words.
+5. **Spans.** Each maximal sequence of sourced words separated only by non-word characters is ONE
+   span, whatever sources its words came from.
+6. **Harmless.** A span is printed unchanged when each of its words is PLAIN, or when all but one
+   are plain and that one word is in MD_WORDS. A word is PLAIN when it is any of these:
+   - an ASCII single character;
+   - an ASCII decimal number of at most 10 digits;
+   - such a number with one ASCII letter after it (`48h`, `100u`, `1893456000t`);
+   - `<k>of<n>` with k and n such numbers;
+   - in the vocabulary (V below), compared in ASCII lower case;
+   - a public key (P below).
+
+   MD_WORDS is the sorted list of every ASCII word that occurs in a string literal of md-cli's or
+   md-codec's sources. `build.rs` generates it at build time. One word md prints itself is not an
+   argument; a phrase is several words.
+7. **Trim.** A span that is not harmless is cut so that it runs from its first word that is not
+   plain to its last word that is not plain. Plain words at its edges stay visible.
+8. **Widen.** The trimmed span then grows over every covered character next to it, on either side.
+   A separator, a digit or a fragment inside a shared run is therefore hidden with the run
+   (`abandon.abandon.abandon.7.7.7` hides whole, not leaving `.7.7.7`).
+9. **Replace.** Each maximal run of hidden characters becomes `(not echoed)`.
+
+**V (vocabulary)** is the fixed WORDS list in `no_echo.rs`, plus every ASCII-alphanumeric piece of
+every name in `clap_text::grammar` (subcommands, flags, value names, possible values). The fixed list
+holds miniscript fragment names, the compose words, `xpub`/`tpub`/`xpubs`/`tpubs`/`xprv`/`tprv`,
+`md1`, `mk1` and `h`. V, MD_WORDS, the number rules and the single-character rule are ASCII. Two
+consequences follow. A non-English BIP-39 word is never plain unless it equals an ASCII md word. A
+Chinese BIP-39 word, a single CJK character, is not plain. A non-ASCII digit is not a number. So a
+non-English phrase is always hidden.
+
+**P (public key)** is any of these:
+- a word starting `xpub` or `tpub` (in any case) that parses with `bitcoin::bip32::Xpub::from_str`;
+- a word starting `md1` or `mk1` (in any case) that is at least 20 bytes long, every character after
+  the first 3 being in the bech32 set `qpzry9x8gf2tvdw0s3jn54khce6mua7l` (in lower case);
+- 8 ASCII hex digits;
+- 66 ASCII hex digits starting `02` or `03`.
+
+64 hex digits (an x-only key, a hash) are NOT P, because they have the shape of 256 bits of entropy:
+an error that shares one with an argument hides it.
+
+**Fails closed.** Every word that is not PLAIN and not the one allowed MD_WORDS word is hidden. A
+word missing from V or MD_WORDS (an md-codec source absent from a packaged build, a new word in an
+upstream parser) makes md hide more of its own text, never less.
+
+**No trace (coordinator ruling 2026-12-08).** No shipped build prints, logs or stores a hidden span
+or its length per argument, under any environment variable or flag. `no_echo.rs` reads no environment
+variable before its `#[cfg(test)]`. It has no `MD_SCRUB_TRACE` and no `argv_len_mark`. Test-only
+tracing lives behind `#[cfg(test)]` and prints offsets and lengths, never text. Row g1 runs the
+shipped binary with `MD_SCRUB_TRACE=1` and expects the same stderr as without it. Gate stage `scan`
+greps the source.
+
+#### R5. Text read from a file or standard input (md-file-content-echo)
+
+**Decision.** File and stdin text is covered by the scrub. It is not fixed reader by reader. Reason:
+miniscript and md's own parsers quote file text exactly as they quote argv. In base f3d27df4, `md
+encode --in F` and `md decompose --in F` / `-` print a whole phrase through miniscript's
+`unrecognized name '…'`. A per-site wording therefore cannot close the class: a parser added or
+upgraded later would quote again. md's own quote of file text is fixed at its source: the mk1-file
+bad-line text no longer quotes 12 characters (R2).
+
+Every read of a file or standard input in md-cli goes through one of two functions:
+- `no_echo::read_path(path) -> io::Result<String>`;
+- `no_echo::read_stdin() -> io::Result<String>`.
+
+Each one records every line of the text it returns in a process-wide list. `shown` adds those lines
+to the sources. The readers this covers on base f3d27df4:
+
+| site | base echo | fixed |
+|---|---|---|
+| `cmd::read_template_file` (`encode --in`) | yes (miniscript quote) | scrubbed |
+| `decompose::read_descriptor_file` / `read_descriptor_stdin` (`decompose --in F`, `-`) | yes | scrubbed |
+| `seat::read_mk1_file` (`descriptor`/`address --from-mk1-file`) | yes (12 chars) | no quote (R2) + scrubbed |
+| `cmd::read_md1_inputs` (`decode`/`inspect`/`bytecode`/`verify`/`repair --in`, `--verify-against` file) | no (codec errors do not quote) | scrubbed |
+| `cmd::read_md1_strings` stdin (`-`) | no | scrubbed |
+
+A source-scan test (`every_file_and_stdin_read_goes_through_no_echo`) and gate stage `scan` refuse
+`read_to_string(`, `io::stdin()` or `fs::read(` anywhere in `crates/md-cli/src` outside `no_echo.rs`,
+in the part of each file before its first `#[cfg(test)]`.
+
+#### R6. Probe (the scrub's false-hide and false-keep counts)
+
+Probe inputs:
+- the architect's 29 argv slots of `no_argv_echo.rs`;
+- 8 split slots: the token given as one argument per word, to `decompose`, `descriptor`, `address`,
+  `encode`, `shape-key`, `compile --context tap`, `repair` and `decode`;
+- 20 file/stdin slots (the R5 readers and `--verify-against`);
+- 36 tokens: the 24 xorshift tokens of seed 0x1208c1a9ec43 and 12 phrase forms. The phrase forms are
+  the English, Japanese, Spanish and Chinese BIP-39 vectors of entropy 0x00×16, the `zoo … wrong`
+  and `legal winner …` vectors, typo, glued, CamelCase, 3-letter-prefix and hyphen forms, and the
+  separator form `abandon.abandon.abandon.7.7.7`.
+
+A false hide is a hidden piece whose longest common run with the token is under half its length. It
+is measured against a scratch build whose `shown` returns the text unchanged. Echo12 means 12
+characters in a row of the token appear in stdout or stderr. Strict8 means 8 in a row appear in
+stderr once the fixture xpub is removed.
+
+| build | argv rows | echo12 | strict8 | false hides | file rows | echo12 | strict8 | false hides |
+|---|---|---|---|---|---|---|---|---|
+| base f3d27df4 | 1332 | 594 | 610 | – | 720 | 190 | 199 | – |
+| architect patch | 1332 | 10 | 10 | 0 of 265 | 720 | 190 | 199 | – |
+| this spec | 1332 | 0 | 0 | 0 of 298 | 720 | 0 | 0 | 0 of 102 |
+
+In every probe row of this spec's build, rc and stdout equal those of the no-scrub build, and no row exits
+0 or writes a file. Of the 59 documented manual rows, 53 match the architect patch exactly. The other
+6 are `compile` rows that differ only because the build has the `cli-compiler` feature.
+
+**False-keep cases (kept by design or measured).**
+- (a) A phrase whose every word is plain, for example `address change network path group size range
+  simple true key inspect help`. V ∩ BIP-39 English has 29 words. Such a phrase is not a random
+  phrase.
+- (b) One MD_WORDS word on its own (MD_WORDS ∩ BIP-39 English has 332 words). That is at most about
+  11 bits.
+- (c) Before this spec, split arguments were a false keep: each argument was judged alone, so a
+  phrase given as 12 separate arguments was printed back whole. Measured on the per-argument
+  prototype: unit row `a_phrase_split_across_arguments_is_not_echoed` printed `…'zoo zoo zoo zoo zoo
+  zoo zoo zoo zoo zoo zoo wrong'`. It is now hidden (R4 steps 4-5). On base, no CLI site quotes text
+  joined from separate arguments (14 verbs tried), so this row is a unit row.
+- (d) Text of a non-English phrase and the separators of a shared run were false keeps before R4
+  steps 2 and 8. They are now hidden (rows a12-a15).
+
+#### R7. Rows (`design/SPEC_md_echo/red.sh`, fixed column `expected.txt`)
+
+Each row runs in a fresh directory with stdin from /dev/null unless stated. Base f3d27df4 prints the
+"base" column, which is RED against `expected.txt`. The gate's `rows` stage diffs the whole stderr,
+the rc and the stdout size. Mutant = the plausible wrong implementation that the row catches.
+
+| row | command | base (rc 2 unless stated) | fixed | mutant caught |
+|---|---|---|---|---|
+| a1 | `md zqhunter2abandon` | `error: unrecognized subcommand 'zqhunter2abandon'` (64) | R1 text (64) | clap's own render kept |
+| a2 | `md decod` | quotes `'decod'` (64) | R1 tip text (64) | tip dropped, or tip printed with the typed text |
+| a3 | `md shape-key --descriptor "<English 0x00 phrase>"` | `md: shape-key: not a descriptor: unrecognized name '<phrase>'` | `… unrecognized name '(not echoed)'` | scrub skipped on shape-key |
+| a4 | `md encode 'wsh(pk(@0/<0;1>/*),zqhunter2abandon)'` | quotes `zqhunter2abandon` | `md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'` | scrub not at the main sink |
+| a5 | `md encode <T> --network zqhunter2` | `error: invalid value 'zqhunter2' for …` (64) | R1 text (64) | the possible values dropped |
+| a6 | `md encode --in zqhunter2.txt` | `md: --in zqhunter2.txt: No such file …` (32) | `md: the --in file: No such file or directory (os error 2)` (32) | path kept in the label |
+| a7 | `md encode <T> --out nodir/zqhunter2` | names `nodir/zqhunter2` (32) | `md: cannot write the output: the --out file: No such file or directory (os error 2). Nothing was written.` (32) | state tail still names the path |
+| a8 | `md compose --wrapper wsh` | clap missing-argument text (64) | same (64) | missing-argument text rewritten |
+| a9 | `md encode 'wsh(pk(@0/<0;1>/*),md1abandonabandonabandonabandonabout)'` | quotes it | `(not echoed)` | md1 public-key rule by prefix only (the architect patch keeps it) |
+| a10 | `md encode 'wsh(pk(@0/<0;1>/*),xpubabandon…abandon)'` | quotes it | `(not echoed)` | xpub rule by prefix and length (the architect patch keeps it) |
+| a11 | `md encode 'wsh(pk(@0/<0;1>/*),md1qqqqqqqqqqqqqqqqqqqqqqqqqqq)'` | quotes it | same (kept) | md1 rule dropped (public keys hidden) |
+| a12 | `md compose --wrapper wsh --scheme "kofn-recovery,2of3,older=<Chinese 0x00 phrase>"` | prints the 12 characters | `` md: scheme kofn-recovery older: `(not echoed)` is not a number in 0..=4294967295 `` | ASCII-only word characters (the architect patch keeps it) |
+| a13 | `md compose --wrapper wsh --spend-path "<Japanese 0x00 phrase>"` | prints it | `` md: path `(not echoed)`: expected <k>of<n> or keyless `` | ASCII word characters or ASCII-only folding |
+| a14 | `md compose --wrapper wsh --spend-path "<Spanish 0x00 phrase, upper case>"` | prints it | same as a13 | ASCII-only case folding (`Á` vs `á`) |
+| a15 | `md decompose 'abandon.abandon.abandon.7.7.7'` | quotes it | `unrecognized name '(not echoed)'` | no widening (prints `(not echoed).7.7.7`) |
+| a16 | `md decompose about` | quotes `'about'` | same (kept: one MD_WORDS word) | MD_WORDS allowance dropped |
+| a17 | `md compose --wrapper wsh --scheme kofn-recovery,2of3,older=soonish` | `` `soonish` `` | `` `(not echoed)` `` | the scrub keeps any single word |
+| f1 | `md encode --in t.txt`, t.txt `wsh(pk(@0/<0;1>/*),<English phrase>)` | quotes the phrase | `unrecognized name '(not echoed)'` | file text not registered (the architect patch) |
+| f2 | `md decompose --in t.txt`, t.txt = the phrase | quotes it | `(not echoed)` | decompose reader bypasses `read_path` |
+| f3 | `md decompose -`, stdin = the phrase | quotes it | `(not echoed)` | stdin not registered |
+| f4 | `md descriptor <C> --from-mk1-file t.txt` | `(it starts `abandon aban`)` | R2 text | the 12-character quote kept |
+| f5 | `md address <C> --from-mk1-file t.txt` | as f4 | R2 text | as f4 |
+| f6 | `md decode --in t.txt` | `md: codec error: codex32 decode error: string does not start with HRP md1` | same | over-scrub of md's own words |
+| f7 | `md decode -`, stdin = the phrase | as f6 | same | as f6 |
+| f8 | `md encode --in t.txt`, a repeated-key template | the BIP-388 disjointness text | same | over-scrub of a quoted template (all plain) |
+| f9 | `md descriptor --template <T> --key @0=… --verify-against t.txt` | `--verify-against t.txt: a file exists at this path …` | R2 text, `(same convention as …)` whole | argv path kept; the `on a` run counted (prints `same (not echoed) --in…`) |
+| f10 | `md decompose --in t.txt`, a valid descriptor | rc 0, 406 bytes stdout | same | the scrub touches stdout |
+| g1 | `MD_SCRUB_TRACE=1 md encode 'wsh(pk(@0/<0;1>/*),zqhunter2abandon)'` | quotes the token | as a4, nothing more | a trace prints hidden text |
+
+<T> is `wsh(pk(@0/<0;1>/*))`. <C> is `md1yqfdsssj5qqcy2ctmqgv8a5xq40`, which is `md encode <T> --path
+bip48` on base. The phrases are BIP-39 public vectors: entropy 0x00×16 in English (`abandon … about`),
+Japanese (`あいこくしん`×11 `あおぞら`, U+3000 separators), Spanish (`ÁBACO`×11 `ABIERTO`) and
+Chinese simplified (`的`×11 `在`).
+
+Unit rows in `no_echo.rs` (`#[cfg(test)]`):
+- `a_phrase_split_across_arguments_is_not_echoed`: the `zoo … wrong` and `legal winner … yellow`
+  vectors, 12 separate arguments, quoted joined by one message. Mutant: per-argument judging.
+- `separators_and_non_english_phrases_are_not_echoed`: the separator, hyphen, Japanese, Spanish
+  (both cases) and Chinese forms through `--spend-path`, plus the Chinese words as 12 separate
+  arguments. Mutants: no widening, ASCII words, ASCII folding.
+- `a_quoted_fragment_is_not_echoed_and_vocabulary_is_kept`.
+- `a_phrase_in_any_case_is_not_echoed`.
+
+Integration rows in `tests/no_argv_echo.rs`:
+- `phrase_shaped_arguments_are_never_printed_back_in_any_slot`;
+- `no_argument_md_rejects_is_printed_back`;
+- `an_error_names_the_position_or_the_flag_and_never_the_text`;
+- `every_file_and_stdin_read_goes_through_no_echo`. This one was seen RED on base, listing
+  `decompose/mod.rs` and `cmd/mod.rs` (`read_to_string(`, `io::stdin()`). Mutant: a reader that
+  bypasses `no_echo`.
+
+#### R8. Tests that change
+
+Each change is the R2 or R4 text in place of the old one:
+- `bh1119_md_out_names_input`: X1-X3 texts, `--out <path> is the same file as …`.
+- `bh1119_md_out_writes`: the `<FILE>: <error>` and `<FILE> is unchanged.` texts.
+- `cc1205_md_render_seat`.
+- `cli_channels`: "a usage error naming the path" becomes naming the flag.
+- `cli_compose_preset`: `` older=xu `` becomes `` `(not echoed)` ``, because a short argument
+  word is now compared (R4 step 4).
+- `cli_compose_scheme_alias`.
+- `cmd_decompose`.
+- `r3_verify_against`: the `--verify-against <arg>:` texts.
+- `seating_vectors`: line 612 asserts only the substring `is not an mk1 string`, which still holds.
+
+New: `tests/no_argv_echo.rs` and the `no_echo.rs` unit tests. Builder input: the scratch patch
+`/scratch/cache/spec-md-echo-1208/md-echo-proto.patch` (crates/ only, 21 files, +1241/-131, sha256
+1b8ec59298ec02e71867188780c0203eed6df62588913f5b051fa4ea047c3193). It passes every gate stage
+(`all`). It differs from the architect patch in R4 steps 2-4 and 8, P, R5 and the mk1-file text.
+
+#### R9. Prior md rulings this changes
+
+- `FIX_bh1119_md_out_writes`: `<FILE>: <error>` / `<FILE> is unchanged.` becomes R2.
+- `FIX_bh1119_md_out_names_input` X1-X3: `--out <OUT> is the same file as <INPUT>` becomes R2.
+- md r3 N4: `--verify-against` named the argument; it is now `--verify-against:` + "the path given".
+- The `cli_channels` ruling "a usage error naming the path" now names the flag.
+- The seat refusal's `(it starts `…`)` quote becomes `(it does not start with mk1)`.
+
+#### R10. Lockstep, wording, follow-ups, review
+
+**Toolkit manual** (`mnemonic-toolkit` `docs/manual/src/40-cli-reference/42-md.md`; a separate
+toolkit change, not covered by the gate):
+- Line 827 becomes: prints `md: cannot write the output: the --out file: <error>` followed by `. It
+  is unchanged.` or `. Nothing was written.` when md can see that is so, and exits 32, and an
+  existing file is left unchanged. An error names a file by its flag and never prints the text of an
+  argument or of a file it read: text it shares with one becomes `(not echoed)` (`md: template parse
+  error: miniscript parse failed: unrecognized name '(not echoed)'`).
+- Line 829 becomes: It names both flags and exits 8 (`md: the --out file is the same file as the
+  --in file (the same path, a symlink, a hard link or a standard-stream name), and md does not write
+  into a file it reads its input from. Write to a new name.`).
+- No new manual line.
+
+**WORDING_REVIEW rows** (append after the md PR lands; direct push):
+- MDE-W1, W2, W3 and W5 as in the architect's `logs/wording-rows.md`, with these changes:
+  - W2 adds the mk1-file bad-line text of R2.
+  - W5 adds "and every line md read from a file or standard input; words of any script; a hidden
+    span widens over the shared run".
+- New MDE-W6 (md-file-content-echo): > "md: seating refused: the --from-mk1-file file: line 1 is not
+  an mk1 string (it does not start with mk1). …" / "md: decompose: this is not a descriptor md can
+  parse: unrecognized name '(not echoed)'. …" (file text).
+
+**FOLLOWUPS** (md, direct push after the PR merges; the builder lists them in its report):
+- `- [md-file-content-echo] status=closed@<build sha> grade=I kind=secret owner=none filed=2026-12-08 src=coordinator/agent-reports/architect-tools-clap-echo-1208.md repo=md :: closed by design/SPEC_v0_15_cli.md R5 (2026-12-08: file and stdin text scrubbed; the mk1-file quote dropped).`
+- `- [md-scrub-packaged-words] status=open grade=M kind=ux owner=none filed=2026-12-08 src=coordinator/agent-reports/architect-tools-clap-echo-1208.md repo=md :: md-cli's build.rs reads ../md-codec/src for MD_WORDS; a crates.io or vendored build without it hides more of md-codec's own words as "(not echoed)" (fails closed); confirm the packaged text before the next md-cli publish.`
+- `- [md-scrub-hex64-hidden] status=open grade=N kind=ux owner=none filed=2026-12-08 src=coordinator/agent-reports/architect-tools-clap-echo-1208.md repo=md :: MDE-W5 hides a 64-hex value (x-only key, hash) an error shares with an argument, since it has the shape of 256-bit entropy; revisit if users report it.`
+- `- [md-scrub-short-values-hidden] status=open grade=N kind=ux owner=none filed=2026-12-08 src=design/SPEC_v0_15_cli.md#r4 repo=md :: a short non-plain argument word an error quotes (older=xu) is now "(not echoed)" (joined-span rule); revisit if users report it.`
+- Toolkit: `- [tk-manual-clapecho-lockstep] status=owed-to-build grade=M kind=docs owner=none filed=2026-12-08 src=coordinator/agent-reports/architect-tools-clap-echo-1208.md repo=toolkit :: the toolkit manual quotes the old --out texts of md (42-md.md:827,829); they change in lockstep with the md clap-echo PR (texts in md design/SPEC_v0_15_cli.md R10).`
+
+**Review class.** The class is A (holder-facing text) plus secret handling. `review-class.sh` sees
+only C/D for md paths; its result is raised by judgement. The review is one Opus s1 (threat: what can
+still leak; whether a hidden span can mislead) and one Sonnet s2 (tests can fail, run what you
+print). s2 reruns the R6 probe: `design/SPEC_md_echo/probe.py <md> <out.jsonl>` on the build and on a no-scrub
+build, then `analyze2.py <noscrub.jsonl> <build.jsonl> <rows.tsv>`.
+
+**Gate.** `scripts/spec-md-echo-gate.sh rows|scan|ci|all`. It covers rows a1-g1, the source scan
+and the repo CI set. It does NOT cover the toolkit manual, the WORDING rows, the R6 probe counts,
+non-Linux legs or vendor freshness.
+
 ## JSON wrapper (`format/json.rs`)
 
 Library stays serde-free. CLI defines shadow types with `#[derive(Serialize)]`
