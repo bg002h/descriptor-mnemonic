@@ -66,6 +66,9 @@ row d4 - compose --wrapper wsh --spend-path '0c1e24e5 917779d2 older 97e14d45 f1
 row d5 - compose --wrapper wsh --spend-path '0c1e24e5 917779d2 about 97e14d45 f14e1a1a'
 row d6 - compose --wrapper wsh --spend-path '1840 0456*1203<0017>1999 0024*0012<0321>1450 0099*1777 0033'
 row d7 - compose --wrapper wsh --spend-path '@0c1e24e5 @917779d2 @97e14d45 @f14e1a1a'
+# MDE-W5: letters joined by `:` weigh as a list (a wrapper letter 4, any other letter 11).
+row d8 - compose --wrapper wsh --spend-path 'q:w:e:r:t:y:u:i:o:p:a:s:d:f:g:h:j:k:l:z:x:c:v:b:n:m'
+row d9 - compose --wrapper wsh --spend-path 'v:s:a:d:c:t:j:n:l:u:v:s:a:d:c:t:j:n:l:u:v:s:a:d:c:t:'
 # md-file-content-echo: text read from a file or stdin.
 file f1 "wsh(pk(@0/<0;1>/*),$P)"; row f1 - encode --in t.txt
 file f2 "$P"; row f2 - decompose --in t.txt
