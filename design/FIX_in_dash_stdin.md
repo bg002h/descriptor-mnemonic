@@ -26,11 +26,11 @@ never `--release`.
 
 ## 1. The defect (measured at 8e172e21)
 
-`--in` is read by `std::fs::read_to_string` in `cmd/mod.rs:61` `read_md1_inputs` (decode, verify, inspect,
-bytecode, repair), `cmd/mod.rs:87` `read_template_file` (encode) and `decompose/mod.rs:148` `read_descriptor_file`
+`--in` is read by `crate::no_echo::read_path` in `cmd/mod.rs:61` `read_md1_inputs` (decode, verify, inspect,
+bytecode, repair), `cmd/mod.rs:86` `read_template_file` (encode) and `decompose/mod.rs:148` `read_descriptor_file`
 (decompose); `--from-mk1-file` in `seat/mod.rs:252` `read_mk1_file` (descriptor, address). Each `-` exits 32 with
 `md: the --in file: No such file or directory (os error 2)` / `md: the --from-mk1-file file: …` (R1-R9, R11, R13, R14).
-`md descriptor --verify-against -` (`cmd/descriptor.rs:359` `resolve_verify_against`): `Path::new("-").is_file()`
+`md descriptor --verify-against -` (`cmd/descriptor.rs:356` `resolve_verify_against`): `Path::new("-").is_file()`
 is false, so `-` is decoded as a literal md1 string: exit 2, `md: --verify-against: no file exists at the path
 given, so the value was read as a literal md1 string, which did not decode: …` (R10, R15). The positional `-` already reads
 stdin on decode, verify, inspect, bytecode, repair and decompose.
@@ -189,7 +189,9 @@ but its content did not decode: <e>`.
 
 FOLLOWUPS: none new.
 
-SECRET none (md1, mk1 and descriptors here are public; every `-` failed closed).
+SECRET: one, md-in-dash-d3-stdin-no-echo (graded I, S-1): D3 and D4 read stdin through `crate::no_echo::read_stdin()`; a raw
+stdin read would echo a 12-word phrase pasted into a template, which md#97 scrubs on the file path. Closed by D3, D4 and R18.
+Otherwise none (md1, mk1 and descriptors here are public; every `-` failed closed).
 
 ## 9. Gate
 
