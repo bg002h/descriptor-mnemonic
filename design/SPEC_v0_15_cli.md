@@ -259,7 +259,11 @@ whitespace-only …`, with the rest unchanged; both exit 64. Neither reason quot
 
 Every `md: …` error line in `main` and both `md: repair: …` lines in `cmd/repair.rs` print
 `no_echo::shown(text)`. `shown` scrubs the text against the SOURCES. The sources are every argument
-after `md` plus every line md read from a file or standard input (R5). `scrub(msg, sources)`:
+after `md` plus every line md read from a file or standard input (R5). Each source is matched in two
+forms, by steps 3 and 4 alike: as given, and JOINED, that is with every non-word character (step 2)
+removed after step 1's masking. A parser that drops separators quotes the joined text: mk-codec's
+HRP check prints `的的的的的的的的的的的在` for the Chinese phrase given to `--from-mk1`, and md-codec
+drops whitespace, `-` and `,`. `scrub(msg, sources)`:
 
 1. **Fold and mask.** Matching ignores case. A character is folded with `char::to_lowercase` when that
    gives exactly one character; otherwise it is left as it is, so lengths never change. In each
@@ -279,19 +283,43 @@ after `md` plus every line md read from a file or standard input (R5). `scrub(ms
 5. **Spans.** Each maximal sequence of sourced words separated only by non-word characters is ONE
    span, whatever sources its words came from.
 6. **Harmless.** A span is printed unchanged when each of its words is PLAIN, or when all but one
-   are plain and that one word is in MD_WORDS. A word is PLAIN when it is any of these:
+   are plain and that one word is in MD_WORDS. A NUMBER WORD is any of these:
    - an ASCII single character;
    - an ASCII decimal number of at most 10 digits;
    - such a number with one ASCII letter after it (`48h`, `100u`, `1893456000t`);
    - `<k>of<n>` with k and n such numbers;
-   - in the vocabulary (V below), compared in ASCII lower case;
-   - a public key (P below).
+   - 8 or 5 ASCII hex digits (a fingerprint; a chunk-set id, which md's seat errors and their
+     remedies quote: 5 hex digits carry at most 20 bits, and Italian `beffa` is the only BIP-39
+     word of that shape).
+
+   A word is PLAIN when it is a number word, is in the vocabulary (V below, compared in ASCII lower
+   case) or is a public key (P below), except in two cases:
+   - **Lists.** A LIST is a maximal sequence of number words in the span with only non-word
+     characters between each two, none of them `<`, `>` or `*`. A number word right after `@` (a
+     placeholder `@N`) is in no list and ends the list before it. A number word's WEIGHT is the
+     larger of 11 and 4 times its character count. No word of a list whose weights add up to more
+     than 80 (MAX_LIST_WEIGHT) is plain, even when it is also P.
+   - **Slices.** A word of 4 or more ASCII hex digits is not plain when it lies inside a longer word
+     of 11 or more ASCII hex digits of a source (as given or joined) and is not itself a word of a
+     source as given.
+
+   Why this hides every numeric form of a secret: a weight is at least the bits the word can carry
+   in any encoding (a BIP-39 index, 0-2047 or 1-2048, carries 11; a hex digit 4; a decimal digit or a
+   die roll less than 4). A whole secret of 128 bits written as number words therefore weighs at
+   least 128: 12 indices weigh 132 or more, 32 hex digits 128 in any grouping, 39 decimal digits at
+   least 156, 50 dice rolls 550, 128 binary digits 512 in groups of 8. A number of 11 or more digits,
+   or hex digits in any other count than 5 or 8, is not a number word at all; the slice rule covers a
+   number word cut out of one (a parser that quotes 10 of a joined phrase's 12 indices). md's own
+   longest public lists stay: `m/48h/0h/0h/2h/0/5x` weighs 78 and a fingerprint with a 4-step path
+   (`[73c5da0a/48h/0h/0h/2h]`) 77.
 
    MD_WORDS is the sorted list of every ASCII word that occurs in a string literal of md-cli's or
    md-codec's sources. `build.rs` generates it at build time. One word md prints itself is not an
    argument; a phrase is several words.
 7. **Trim.** A span that is not harmless is cut so that it runs from its first word that is not
-   plain to its last word that is not plain. Plain words at its edges stay visible.
+   plain or is a number word to its last such word. Other plain words at its edges stay visible. A
+   number word never stays next to the hidden part, so a list cut short there cannot show the rest
+   of a grouped secret (hex in groups of 8, 8 and 16 given as three arguments hides whole).
 8. **Widen.** The trimmed span then grows over every covered character next to it, on either side.
    A separator, a digit or a fragment inside a shared run is therefore hidden with the run
    (`abandon.abandon.abandon.7.7.7` hides whole, not leaving `.7.7.7`).
@@ -303,12 +331,16 @@ holds miniscript fragment names, the compose words, `xpub`/`tpub`/`xpubs`/`tpubs
 `md1`, `mk1` and `h`. V, MD_WORDS, the number rules and the single-character rule are ASCII. Two
 consequences follow. A non-English BIP-39 word is never plain unless it equals an ASCII md word. A
 Chinese BIP-39 word, a single CJK character, is not plain. A non-ASCII digit is not a number. So a
-non-English phrase is always hidden.
+non-English phrase is always hidden, whether an error quotes it as given or joined.
 
 **P (public key)** is any of these:
 - a word starting `xpub` or `tpub` (in any case) that parses with `bitcoin::bip32::Xpub::from_str`;
-- a word starting `md1` or `mk1` (in any case) that is at least 20 bytes long, every character after
-  the first 3 being in the bech32 set `qpzry9x8gf2tvdw0s3jn54khce6mua7l` (in lower case);
+- a word starting `md1` (in any case) that `md_codec::codex32::unwrap_string` accepts, so its BCH
+  checksum verifies;
+- a word starting `mk1` (in any case) whose characters after the first 3, in lower case, are all in
+  the bech32 set `qpzry9x8gf2tvdw0s3jn54khce6mua7l` and whose values (each character's index in
+  that set) pass `mk_codec::string_layer::bch::bch_verify_regular("mk", …)` or
+  `bch_verify_long("mk", …)`. A phrase glued to `md1` or `mk1` has no valid checksum, so it is not P;
 - 8 ASCII hex digits;
 - 66 ASCII hex digits starting `02` or `03`.
 
@@ -317,7 +349,8 @@ an error that shares one with an argument hides it.
 
 **Fails closed.** Every word that is not PLAIN and not the one allowed MD_WORDS word is hidden. A
 word missing from V or MD_WORDS (an md-codec source absent from a packaged build, a new word in an
-upstream parser) makes md hide more of its own text, never less.
+upstream parser) makes md hide more of its own text, never less. So does a list of md's own numbers
+that weighs more than 80 (step 6); none does today.
 
 **No trace (coordinator ruling 2026-12-08).** No shipped build prints, logs or stores a hidden span
 or its length per argument, under any environment variable or flag. `no_echo.rs` reads no environment
@@ -351,8 +384,12 @@ to the sources. The readers this covers on base f3d27df4:
 | `cmd::read_md1_strings` stdin (`-`) | no | scrubbed |
 
 A source-scan test (`every_file_and_stdin_read_goes_through_no_echo`) and gate stage `scan` refuse
-`read_to_string(`, `io::stdin()` or `fs::read(` anywhere in `crates/md-cli/src` outside `no_echo.rs`,
-in the part of each file before its first `#[cfg(test)]`.
+every match of the extended regular expression
+`read_to_string\(|io::stdin\(\)|fs::read\(|File::open\(|read_to_end\(|read_line\(|\.read\(true\)|io::\{[^}]*\bstdin\b|io::stdin\b`
+anywhere in `crates/md-cli/src` outside `no_echo.rs`, in the part of each file before its first
+`#[cfg(test)]`. `File::open`, `read_to_end`, `read_line`, `OpenOptions::read(true)` and an imported
+`stdin` are the other ways to read. A bare `stdin()` is not refused: md-cli has a shipped function
+of that name.
 
 #### R6. Probe (the scrub's false-hide and false-keep counts)
 
@@ -364,18 +401,35 @@ Probe inputs:
 - 36 tokens: the 24 xorshift tokens of seed 0x1208c1a9ec43 and 12 phrase forms. The phrase forms are
   the English, Japanese, Spanish and Chinese BIP-39 vectors of entropy 0x00×16, the `zoo … wrong`
   and `legal winner …` vectors, typo, glued, CamelCase, 3-letter-prefix and hyphen forms, and the
-  separator form `abandon.abandon.abandon.7.7.7`.
+  separator form `abandon.abandon.abandon.7.7.7`;
+- the leak probe `design/SPEC_md_echo/leakprobe.py <md> <out.txt>`: 4810 runs at 13 sites (argv,
+  `--from-mk1`, `--from-mk1-file`, stdin, `--in`). Its phrases are every BIP-39 list's 0x00×16 vector
+  (word 0 ×11 + word 3), in NFC and NFKD, with 8 separator forms (space, U+3000, `,`, `-`, `.`,
+  `/`, `;`, mixed) and both cases, plus 25 numeric forms of public test data in both cases: word
+  indices 0- and 1-based (plain, padded, numbered, bracketed, JSON, SeedQR digits), dice rolls in
+  groups of 1, 5, 10 and glued, the vector entropy `0c1e24e5917779d297e14d45f14e1a1a` as hex in
+  groups of 1, 4, 5, 8 (spaces and dashes), 8-8-16 and 3×8, as binary in groups of 4 and 8, and as
+  decimal. A LEAK is 8 characters in a row of the phrase, as given or joined, in stdout or stderr
+  (case-folded), or the phrase's first word printed twice.
 
 A false hide is a hidden piece whose longest common run with the token is under half its length. It
 is measured against a scratch build whose `shown` returns the text unchanged. Echo12 means 12
 characters in a row of the token appear in stdout or stderr. Strict8 means 8 in a row appear in
 stderr once the fixture xpub is removed.
 
-| build | argv rows | echo12 | strict8 | false hides | file rows | echo12 | strict8 | false hides |
-|---|---|---|---|---|---|---|---|---|
-| base f3d27df4 | 1332 | 594 | 610 | – | 720 | 190 | 199 | – |
-| architect patch | 1332 | 10 | 10 | 0 of 265 | 720 | 190 | 199 | – |
-| this spec | 1332 | 0 | 0 | 0 of 298 | 720 | 0 | 0 | 0 of 102 |
+| build | features | argv rows | echo12 | strict8 | false hides | file rows | echo12 | strict8 | false hides | leak probe |
+|---|---|---|---|---|---|---|---|---|---|---|
+| base f3d27df4 | default | 1332 | 594 | 610 | – | 720 | 190 | 199 | – | 3076 of 4810 |
+| architect patch | default | 1332 | 10 | 10 | 0 of 265 | 720 | 190 | 199 | – | – |
+| r0 prototype (spec a6d7a33e) | all | 1332 | 0 | 0 | 0 of 298 | 720 | 0 | 0 | 0 of 102 | 358 of 4810 |
+| this spec | all | 1332 | 0 | 0 | 0 of 298 | 720 | 0 | 0 | 0 of 102 | 0 of 4810 |
+| this spec | default | 1332 | 0 | 0 | 0 of 279 | 720 | 0 | 0 | 0 of 102 | 0 of 4810 |
+
+The hide count depends on the features: with `cli-compiler` (`--all-features`), 47 argv rows of
+`compile`/`--from-policy` reach miniscript's compiler and add 19 hides. Every build compared with the
+no-scrub build has the same features, and all binaries are named `md` (analyze2 counts a row whose
+clap `Usage:` line differs as unaligned). The r0 prototype's 358 leaks are the joined Chinese
+phrase at `--from-mk1` (40) and numeric forms (318).
 
 In every probe row of this spec's build, rc and stdout equal those of the no-scrub build, and no row exits
 0 or writes a file. Of the 59 documented manual rows, 53 match the architect patch exactly. The other
@@ -394,6 +448,10 @@ In every probe row of this spec's build, rc and stdout equal those of the no-scr
   joined from separate arguments (14 verbs tried), so this row is a unit row.
 - (d) Text of a non-English phrase and the separators of a shared run were false keeps before R4
   steps 2 and 8. They are now hidden (rows a12-a15).
+- (e) Part of a secret written as numbers, up to 80 bits: an error that quoted only some of a
+  phrase's numbers (7 of 12 word indices, or two 8-digit hex groups) would be a list of weight 80 or
+  less, and it stays. No md site quotes part of a number list today (leak probe: 0 of 4810); 80 bits
+  is the price of keeping a fingerprint with its path (77).
 
 #### R7. Rows (`design/SPEC_md_echo/red.sh`, fixed column `expected.txt`)
 
@@ -413,13 +471,20 @@ the rc and the stdout size. Mutant = the plausible wrong implementation that the
 | a8 | `md compose --wrapper wsh` | clap missing-argument text (64) | same (64) | missing-argument text rewritten |
 | a9 | `md encode 'wsh(pk(@0/<0;1>/*),md1abandonabandonabandonabandonabout)'` | quotes it | `(not echoed)` | md1 public-key rule by prefix only (the architect patch keeps it) |
 | a10 | `md encode 'wsh(pk(@0/<0;1>/*),xpubabandon…abandon)'` | quotes it | `(not echoed)` | xpub rule by prefix and length (the architect patch keeps it) |
-| a11 | `md encode 'wsh(pk(@0/<0;1>/*),md1qqqqqqqqqqqqqqqqqqqqqqqqqqq)'` | quotes it | same (kept) | md1 rule dropped (public keys hidden) |
+| a9b | `md encode 'wsh(pk(@0/<0;1>/*),md1actaddadultageagentallalleyanklealtercactusexactguardsalt)'` | quotes it | `unrecognized name '(not echoed)'` | md1 rule by characters only (the r0 prototype keeps it: every character after `md1` is bech32) |
+| a11 | `md encode 'wsh(pk(@0/<0;1>/*),md1yqfdsssj5qqcy2ctmqgv8a5xq40)'` (<C>) | quotes it | same (kept) | md1 rule dropped (public keys hidden) |
 | a12 | `md compose --wrapper wsh --scheme "kofn-recovery,2of3,older=<Chinese 0x00 phrase>"` | prints the 12 characters | `` md: scheme kofn-recovery older: `(not echoed)` is not a number in 0..=4294967295 `` | ASCII-only word characters (the architect patch keeps it) |
 | a13 | `md compose --wrapper wsh --spend-path "<Japanese 0x00 phrase>"` | prints it | `` md: path `(not echoed)`: expected <k>of<n> or keyless `` | ASCII word characters or ASCII-only folding |
 | a14 | `md compose --wrapper wsh --spend-path "<Spanish 0x00 phrase, upper case>"` | prints it | same as a13 | ASCII-only case folding (`Á` vs `á`) |
 | a15 | `md decompose 'abandon.abandon.abandon.7.7.7'` | quotes it | `unrecognized name '(not echoed)'` | no widening (prints `(not echoed).7.7.7`) |
 | a16 | `md decompose about` | quotes `'about'` | same (kept: one MD_WORDS word) | MD_WORDS allowance dropped |
 | a17 | `md compose --wrapper wsh --scheme kofn-recovery,2of3,older=soonish` | `` `soonish` `` | `` `(not echoed)` `` | the scrub keeps any single word |
+| a18 | `md descriptor <V-USP md1> --from-mk1 <its 4 mk1 cards> --seat '@0=69f0e#1'` (the strings of `crates/md-cli/tests/fixtures/seating/v-usp.txt`, written out in red.sh) | same as fixed | `` md: seating refused: --seat @0: chunk-set 69f0e#1 — this id is not part of a collision (only one card supplied it). Use `69f0e` alone. `` | 5 hex digits not a number word (the r0 prototype prints `chunk-set (not echoed)` and ``Use `(not echoed)` alone.``) |
+| c1 | `md descriptor <C> --from-mk1 "<Chinese 0x00 phrase>"` | `… invalid HRP: 的的的的的的的的的的的在` | `md: seating refused: --from-mk1 string 1 is not a decodable mk1 string: invalid HRP: (not echoed)` | sources matched as given only (the r0 prototype) |
+| c2 | `md descriptor <C> --from-mk1 '1 1 1 1 1 1 1 1 1 1 1 4'` | `… invalid HRP: 1111111111` | as c1 | no slice rule (10 digits are a number word) |
+| d1 | `md decompose '0 0 0 0 0 0 0 0 0 0 0 3'` | quotes it | `unrecognized name '(not echoed)'` | number words always plain (the r0 prototype) |
+| d2 | `md compose --wrapper wsh --spend-path '0c1e24e5 917779d2 97e14d45 f14e1a1a'` | prints it | `` md: path `(not echoed)`: expected <k>of<n> or keyless `` | 8 hex digits plain in any list (the r0 prototype) |
+| d3 | `md encode <T> --path m/48h/0h/0h/2h/0/5x` | `` md: --path could not parse `m/48h/0h/0h/2h/0/5x` as name, hex, or literal path: invalid child number format `` | same (kept: weight 78) | a list bound under 78 |
 | f1 | `md encode --in t.txt`, t.txt `wsh(pk(@0/<0;1>/*),<English phrase>)` | quotes the phrase | `unrecognized name '(not echoed)'` | file text not registered (the architect patch) |
 | f2 | `md decompose --in t.txt`, t.txt = the phrase | quotes it | `(not echoed)` | decompose reader bypasses `read_path` |
 | f3 | `md decompose -`, stdin = the phrase | quotes it | `(not echoed)` | stdin not registered |
@@ -445,6 +510,19 @@ Unit rows in `no_echo.rs` (`#[cfg(test)]`):
   arguments. Mutants: no widening, ASCII words, ASCII folding.
 - `a_quoted_fragment_is_not_echoed_and_vocabulary_is_kept`.
 - `a_phrase_in_any_case_is_not_echoed`.
+- `numeric_phrases_are_not_echoed`: the 0x00×16 vector as indices 0- and 1-based, comma-, dash-
+  and slash-separated, numbered and bracketed; dice rolls in groups of 1, 5 and 10; the entropy
+  `0c1e24e5917779d297e14d45f14e1a1a` as hex in groups of 8 (space, dash), 4, 1 and 8-8-16, and as
+  binary in groups of 8; hex 8-8-16 as three arguments. Mutants: no list weight, a bound of 128 or
+  more, a number word kept at a trimmed edge.
+- `public_numbers_are_kept`: a path, a fingerprint with a 4-step path, two origins on two lines
+  around `<0;1>/*`, `@0`…`@7` in one template, an origin next to an xpub, `2of3`, `older=52560`,
+  `after=1893456000t`, a chunk-set id. Mutants: a bound under 77, lists across `<`, `>` or `*`, `@N`
+  in a list, the slice rule without its as-given exception, 5 hex digits not a number word.
+- `a_joined_quote_is_not_echoed`: Chinese (space and U+3000), 3-letter English, dice and 1-based
+  indices given to `--from-mk1`, quoted joined. Mutants: no joined form, no slice rule.
+- `a_glued_key_prefix_is_not_a_key`: `md1`/`mk1` glued to a phrase and `md1qqq…` hidden; <C> in
+  both cases and a real mk1 card kept. Mutants: the md1 or mk1 rule by characters only, mk1 never P.
 
 Integration rows in `tests/no_argv_echo.rs`:
 - `phrase_shaped_arguments_are_never_printed_back_in_any_slot`;
@@ -466,12 +544,16 @@ Each change is the R2 or R4 text in place of the old one:
 - `cli_compose_scheme_alias`.
 - `cmd_decompose`.
 - `r3_verify_against`: the `--verify-against <arg>:` texts.
-- `seating_vectors`: line 612 asserts only the substring `is not an mk1 string`, which still holds.
+- `seating_vectors`: unchanged (line 488's `chunk-set id abcde` stays visible: P holds 5 hex digits;
+  line 612 asserts only `is not an mk1 string`).
 
-New: `tests/no_argv_echo.rs` and the `no_echo.rs` unit tests. Builder input: the scratch patch
-`/scratch/cache/spec-md-echo-1208/md-echo-proto.patch` (crates/ only, 21 files, +1241/-131, sha256
-1b8ec59298ec02e71867188780c0203eed6df62588913f5b051fa4ea047c3193). It passes every gate stage
-(`all`). It differs from the architect patch in R4 steps 2-4 and 8, P, R5 and the mk1-file text.
+New: `tests/no_argv_echo.rs` and the `no_echo.rs` unit tests. `ci/docs-only-paths.txt` gains the
+rule `- ^design/SPEC_md_echo/(red\.sh|expected\.txt)$` (the gate reads them; `ci/code-docs-check.sh`
+refuses the tree without it). Builder input: the scratch patch
+`/scratch/cache/arch-md-echo-r1/md-echo-proto-r1.patch`
+(crates/ only, 20 files, +1552/-130, sha256 cb94a3cdaf6f44e0d615b5b75275861bd1e33674d84adb5477030d42303d3f24),
+applied on this spec's commit. It passes every gate stage (`all`, `ci` included). It differs from
+the architect patch in R4 steps 2-4 and 6-8, P, R5 and the mk1-file text.
 
 #### R9. Prior md rulings this changes
 
@@ -515,9 +597,12 @@ toolkit change, not covered by the gate):
 only C/D for md paths; its result is raised by judgement. The review is one Opus s1 (threat: what can
 still leak; whether a hidden span can mislead) and one Sonnet s2 (tests can fail, run what you
 print). s2 reruns the R6 probe: `design/SPEC_md_echo/probe.py <md> <out.jsonl>` on the build and on a no-scrub
-build, then `analyze2.py <noscrub.jsonl> <build.jsonl> <rows.tsv>`.
+build, then `analyze2.py <noscrub.jsonl> <build.jsonl> <rows.tsv>`, and runs
+`design/SPEC_md_echo/leakprobe.py <md> <out.txt>` on the build (expects `leaks=0`). Every binary is
+named `md` and the two compared builds have the same features.
 
-**Gate.** `scripts/spec-md-echo-gate.sh rows|scan|ci|all`. It covers rows a1-g1, the source scan
+**Gate.** `scripts/spec-md-echo-gate.sh rows|scan|ci|all`. It covers rows a1-g1 (a9b, a18, c1, c2
+and d1-d3 included), the source scan
 and the repo CI set. It does NOT cover the toolkit manual, the WORDING rows, the R6 probe counts,
 non-Linux legs or vendor freshness.
 

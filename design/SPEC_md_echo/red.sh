@@ -45,7 +45,8 @@ row a8 - compose --wrapper wsh
 # MDE-W5 public-key rule: a glued phrase with a key's prefix is not a key; a real-shaped md1 stays.
 row a9 - encode 'wsh(pk(@0/<0;1>/*),md1abandonabandonabandonabandonabout)'
 row a10 - encode 'wsh(pk(@0/<0;1>/*),xpubabandonabandonabandonabandonaboutabandonabandonabandonabandonaboutabandonabandonabandonabandonaboutabandonabandonabandon)'
-row a11 - encode 'wsh(pk(@0/<0;1>/*),md1qqqqqqqqqqqqqqqqqqqqqqqqqqq)'
+row a9b - encode 'wsh(pk(@0/<0;1>/*),md1actaddadultageagentallalleyanklealtercactusexactguardsalt)'
+row a11 - encode "wsh(pk(@0/<0;1>/*),$C)"
 # MDE-W5 any-script words and run widening.
 row a12 - compose --wrapper wsh --scheme "kofn-recovery,2of3,older=$ZH"
 row a13 - compose --wrapper wsh --spend-path "$JA"
@@ -54,6 +55,13 @@ row a15 - decompose 'abandon.abandon.abandon.7.7.7'
 # MDE-W5: one word of md's own prose is kept (a16); a word md never prints is hidden (a17).
 row a16 - decompose about
 row a17 - compose --wrapper wsh --scheme kofn-recovery,2of3,older=soonish
+# MDE-W5 chunk-set ids are public (I4); joined quotes (C1); numbers (I3).
+row a18 - descriptor md1ypfdsssj5qqcy8ppgz6vpgtqalk0p3c4wjw32 --from-mk1 mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2 --from-mk1 mk1qpd8cwpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlrp6yv6kc36tw --from-mk1 mk1qpmm93pqqsq4kj90xkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5stuxqtzdn4uxkd --from-mk1 mk1qpmm93ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl0vk8mlv7lzva7w6nage --seat '@0=69f0e#1'
+row c1 - descriptor "$C" --from-mk1 "$ZH"
+row c2 - descriptor "$C" --from-mk1 '1 1 1 1 1 1 1 1 1 1 1 4'
+row d1 - decompose '0 0 0 0 0 0 0 0 0 0 0 3'
+row d2 - compose --wrapper wsh --spend-path '0c1e24e5 917779d2 97e14d45 f14e1a1a'
+row d3 - encode "$T" --path m/48h/0h/0h/2h/0/5x
 # md-file-content-echo: text read from a file or stdin.
 file f1 "wsh(pk(@0/<0;1>/*),$P)"; row f1 - encode --in t.txt
 file f2 "$P"; row f2 - decompose --in t.txt
