@@ -1,0 +1,59 @@
+md never prints back the text of an argument or of a file or standard input it read	Rule	phrase_shaped_arguments_are_never_printed_back_in_any_slot,no_argument_md_rejects_is_printed_back,a3,a4
+Exit codes do not change: 64 usage, 32 IO, 2 invalid, 8 refused, 1 NO.	Rule	a1,a5,a6,a7,p1,p3,p8
+Standard output and a written `--out` file do not change	Rule	f10
+A clap parse error prints through `clap_text::clap_error_text`.	R1	a1,an_error_names_the_position_or_the_flag_and_never_the_text
+Position <i> is counted on argv as typed, with `md` as 0.	R1	a5,an_error_names_the_position_or_the_flag_and_never_the_text
+clap's tip is kept only when every name it suggests is a declared name.	R1	a2
+A missing-argument error keeps	R1	a8
+`--help` and `--version` output does not	R1	owner:not this plan's: the clap_text.rs unit tests in the builder input pin it; the gate's `tests` stage runs cli_channels
+A file is named by its flag, never by the path as typed.	R2	a6,p7,cli_channels
+`md: the --in file: <io error>`	R2	a6
+`the --from-mk1-file file holds no mk1 strings.`	R2	p6
+`--verify-against` file did not decode	R2	r3_verify_against
+`the --in file holds no BIP-388 template (it is empty or blank)`	R2	p3,p10
+`the --in file holds no descriptor (it is empty, blank, or all comments). …`	R2	p4
+`the <flag> file holds no md1 strings. An EMPTY file is what a FAILED upstream command leaves behind -- check the command that wrote it.`	R2	p5,r3_verify_against
+(it does not start with mk1)	R2	f4,f5
+`md: cannot write the output: the --out file: <error>. It is unchanged.` (or `. Nothing was written.`; rc 32)	R2	a7,bh1119_md_out_writes
+the --out file is the same file as <INPUT>	R2	bh1119_md_out_names_input
+the --out file and standard output are the same file (…)`	R2	bh1119_md_out_names_input
+`md: the --out file was not written: the composition is NOT spend-equal to --verify-against.` (rc 1)	R2	cc1205_md_render_seat
+`cannot create the output directory: <e>`	R2	p1
+`cannot create the --out directory: <e>`	R2	p2
+A printed command that a holder is told to run keeps its path, so that it runs as printed.	R2	owner:not this plan's: no site changes; cmd_decompose and cli_channels (run by the gate) keep their printed commands
+`--separator <value>` with an unknown value prints	R3	p9
+retired names (`hyphen`, `-`, `comma`, `,`) give	R3	p8
+Neither reason quotes the value.	R3	p8,p9
+Every `md: …` error line in `main` and both `md: repair: …` lines in `cmd/repair.rs` print	R4	a3,a4,every_file_and_stdin_read_goes_through_no_echo
+**Fold and mask.** Matching ignores case.	R4 step 1	a_phrase_in_any_case_is_not_echoed,a14
+maximal run of word characters.	R4 step 2	separators_and_non_english_phrases_are_not_echoed,a12,a13
+at least 4 of the	R4 step 3	a_quoted_fragment_is_not_echoed_and_vocabulary_is_kept,f9
+A parser that drops separators quotes the joined text	R4	c1,a_joined_quote_is_not_echoed
+**Sourced words.**	R4 step 4	a_phrase_split_across_arguments_is_not_echoed,a17
+Each maximal sequence of sourced words separated only by non-word characters is ONE	R4 step 5	a15,a_phrase_split_across_arguments_is_not_echoed
+Spans with only key words and non-word characters between them are ONE GROUP	R4 step 5	k1,k2,k3,a_key_among_a_secrets_numbers_does_not_split_them
+A span is printed unchanged when each of its words is PLAIN	R4 step 6	a11,a16,d3,public_numbers_are_kept
+Lists.** The number words of a GROUP (step 5) are ONE LIST	R4 step 6	d2,d4,d5,d6,d7,d8,d9,numeric_phrases_are_not_echoed
+the number words of a key's ORIGIN stay out of it	R4 step 6	k4,k6,public_numbers_are_kept
+**Slices.** A word of 4 or more ASCII hex digits is not plain	R4 step 6	c2,a_joined_quote_is_not_echoed
+**Trim.** A span that is not harmless is cut	R4 step 7	d1,numeric_phrases_are_not_echoed
+**Widen.** The trimmed span then grows over every covered character next to it	R4 step 8	a15
+**Replace.** Each maximal run of hidden characters becomes `(not echoed)`.	R4 step 9	a3,a4
+a word starting `md1` (in any case) that `md_codec::codex32::unwrap_string` accepts	R4 P	a9,a9b,a11,a_glued_key_prefix_is_not_a_key
+a word starting `xpub` or `tpub` (in any case) that parses with `bitcoin::bip32::Xpub::from_str`	R4 P	a10
+`md1`, `mk1` and `h`	R4 V	a_quoted_fragment_is_not_echoed_and_vocabulary_is_kept
+a word starting `mk1` (in any case) whose characters after the first 3	R4 P	a_glued_key_prefix_is_not_a_key,a18
+64 hex digits (an x-only key, a hash) are NOT P	R4 P	owner:not this plan's: FOLLOWUPS md-scrub-hex64-hidden (R10)
+MD_WORDS is the sorted list of every ASCII word that occurs in a string literal	R4	a16,scan
+**Fails closed.** Every word that is not PLAIN and not the one allowed MD_WORDS word is hidden.	R4	a16,a17
+No shipped build prints, logs or stores a hidden span	R4 no trace	g1,scan
+Every read of a file or standard input in md-cli goes through one of two functions:	R5	f1,f2,f3,every_file_and_stdin_read_goes_through_no_echo,scan
+Each one records every line of the text it returns in a process-wide list.	R5	f1,f2,f3,f5,k5
+Probe inputs:	R6	owner:not this plan's: the review reruns probe.py, analyze2.py and leakprobe.py (R10 Review class)
+Each row runs in a fresh directory with stdin from /dev/null unless stated.	R7	f6,f7,f8
+`seating_vectors`: unchanged	R8	a18
+`ci/docs-only-paths.txt` gains the	R8	docs
+Builder input: the scratch patch	R8	patch
+**Toolkit manual**	R10	owner:companion toolkit PR, steps T1-T3 of the plan
+**FOLLOWUPS** (md, direct push after the PR merges; the builder lists them in its report)	R10	owner:the builder's report lists the lines; direct-pushed after the PR merges
+**Gate.** `scripts/spec-md-echo-gate.sh rows|scan|ci|all`.	R10	spec

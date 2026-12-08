@@ -55,11 +55,11 @@ pub fn read_md1_inputs(
     let Some(path) = in_file else {
         return read_md1_strings(args);
     };
-    // The path is NAMED in the refusal. A bare "No such file or directory" out
-    // of a pipeline that built the path itself is the one message an operator
-    // cannot act on.
-    let buf = std::fs::read_to_string(path)
-        .map_err(|e| CliError::read_failure(format_args!("{flag} {}", path.display()), &e))?;
+    // The FLAG is named in the refusal, never the path as typed (MDE-W2): a
+    // bare "No such file or directory" is the one message an operator cannot
+    // act on, and a path is argv, which md does not print back.
+    let buf = crate::no_echo::read_path(path)
+        .map_err(|e| CliError::read_failure(format_args!("the {flag} file"), &e))?;
     let mut out = Vec::new();
     for line in buf.lines() {
         let s = strip_display_separators(line);
@@ -69,9 +69,8 @@ pub fn read_md1_inputs(
     }
     if out.is_empty() {
         return Err(CliError::Input(format!(
-            "{flag} {}: no md1 strings in this file. An EMPTY file is what a FAILED \
-             upstream command leaves behind -- check the command that wrote it.",
-            path.display()
+            "the {flag} file holds no md1 strings. An EMPTY file is what a FAILED \
+             upstream command leaves behind -- check the command that wrote it."
         )));
     }
     Ok(out)
@@ -84,14 +83,13 @@ pub fn read_md1_inputs(
 /// meant both would be a filename implying a different artifact, which is what
 /// made an earlier acceptance criterion unsatisfiable.
 pub fn read_template_file(path: &std::path::Path) -> Result<String, CliError> {
-    let buf = std::fs::read_to_string(path)
-        .map_err(|e| CliError::read_failure(format_args!("--in {}", path.display()), &e))?;
+    let buf = crate::no_echo::read_path(path)
+        .map_err(|e| CliError::read_failure(format_args!("the --in file"), &e))?;
     let t = buf.trim();
     if t.is_empty() {
-        return Err(CliError::Input(format!(
-            "--in {}: no BIP-388 template in this file (it is empty or blank)",
-            path.display()
-        )));
+        return Err(CliError::Input(
+            "the --in file holds no BIP-388 template (it is empty or blank)".to_string(),
+        ));
     }
     Ok(t.to_string())
 }
@@ -109,7 +107,7 @@ pub fn read_template_file(path: &std::path::Path) -> Result<String, CliError> {
 ///
 /// mnemonic-io-lib 0.1.3 writes a temporary beside FILE and renames it over FILE, so a
 /// failed write leaves an existing FILE unchanged. A write error exits 32 with
-/// `md: cannot write the output: <FILE>: <error>` plus a state sentence only when a second
+/// `md: cannot write the output: the --out file: <error>` plus a state sentence only when a second
 /// look at FILE confirms it (bh-md-C4, R2); a standard-stream name says nothing about the disk.
 pub fn write_artifact(path: &std::path::Path, body: &str) -> Result<(), CliError> {
     let stdio = names_standard_stream(path);
@@ -120,18 +118,18 @@ pub fn write_artifact(path: &std::path::Path, body: &str) -> Result<(), CliError
             // R2 (T6): one line, exit 32. The state sentence is said only when a
             // second look confirms it; a standard-stream alias is written into
             // the open stream, so nothing is said about the disk.
-            let f = path.display();
             let after = if stdio { Snap::Other } else { Snap::take(path) };
-            let tail = state_tail(&f.to_string(), &before, &after);
+            let tail = state_tail("It", &before, &after);
             Err(CliError::Io(format!(
-                "cannot write the output: {f}: {e}{tail}"
+                "cannot write the output: the --out file: {e}{tail}"
             )))
         }
     }
 }
 
 /// One input of a verb, for [`refuse_output_names_input`]: where it is read from,
-/// and the label the refusal prints for it (`--in tpl.txt`, `standard input`).
+/// and the label the refusal prints for it (`the --in file`, `standard input`);
+/// a path is named by its flag, never as typed (MDE-W2).
 pub struct InputName<'a> {
     endpoint: mnemonic_io_lib::write::Endpoint<'a>,
     label: String,
@@ -139,11 +137,11 @@ pub struct InputName<'a> {
 
 impl<'a> InputName<'a> {
     /// An input named by a flag and a path (`--in`, `--from-mk1-file`,
-    /// `--verify-against`), the path as typed.
+    /// `--verify-against`), the path named by its flag.
     pub fn path(flag: &str, p: &'a std::path::Path) -> Self {
         InputName {
             endpoint: mnemonic_io_lib::write::Endpoint::Path(p),
-            label: format!("{flag} {}", p.display()),
+            label: format!("the {flag} file"),
         }
     }
 
@@ -344,8 +342,7 @@ pub fn refuse_output_names_input(
             mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &eps);
         if let Some(i) = hit {
             return Err(CliError::Refused(format!(
-                "--out {} is the same file as {} (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.",
-                o.display(),
+                "the --out file is the same file as {} (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.",
                 inputs[i].label
             )));
         }
@@ -356,10 +353,10 @@ pub fn refuse_output_names_input(
             )
             .is_some()
         {
-            return Err(CliError::Refused(format!(
-                "--out {} and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.",
-                o.display()
-            )));
+            return Err(CliError::Refused(
+                "the --out file and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name."
+                    .to_string(),
+            ));
         }
     }
     Ok(())
@@ -446,8 +443,7 @@ pub fn read_md1_strings(args: &[String]) -> Result<Vec<String>, CliError> {
     for a in args {
         if a == "-" && !consumed_stdin {
             consumed_stdin = true;
-            let mut buf = String::new();
-            std::io::Read::read_to_string(&mut std::io::stdin(), &mut buf)
+            let buf = crate::no_echo::read_stdin()
                 .map_err(|e| CliError::read_failure(format_args!("stdin read"), &e))?;
             for line in buf.lines() {
                 // mstring display-grouping (SPEC §3.2): strip separators so a

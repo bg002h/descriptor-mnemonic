@@ -1,0 +1,111 @@
+## a1 rc=64 stdout=0
+error: unrecognized subcommand at position 1 (not echoed)
+
+Usage: md <COMMAND>
+
+For more information, try '--help'.
+## a2 rc=64 stdout=0
+error: unrecognized subcommand at position 1 (not echoed)
+
+  tip: some similar subcommands exist: 'decompose', 'bytecode', 'encode', 'decode'
+
+Usage: md <COMMAND>
+
+For more information, try '--help'.
+## a3 rc=2 stdout=0
+md: shape-key: not a descriptor: unrecognized name '(not echoed)'
+## a4 rc=2 stdout=0
+md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
+## a5 rc=64 stdout=0
+error: invalid value for '--network <NETWORK>' at position 4 (not echoed)
+  [possible values: mainnet, testnet, signet, regtest]
+
+For more information, try '--help'.
+## a6 rc=32 stdout=0
+md: the --in file: No such file or directory (os error 2)
+## a7 rc=32 stdout=0
+md: cannot write the output: the --out file: No such file or directory (os error 2). Nothing was written.
+## a8 rc=64 stdout=0
+error: the following required arguments were not provided:
+  <--spend-path <SPEND_PATH>|--scheme <SCHEME>>
+
+Usage: md compose --wrapper <WRAPPER> <--spend-path <SPEND_PATH>|--scheme <SCHEME>>
+
+For more information, try '--help'.
+## a9 rc=2 stdout=0
+md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
+## a10 rc=2 stdout=0
+md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
+## a9b rc=2 stdout=0
+md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
+## a11 rc=2 stdout=0
+md: template parse error: miniscript parse failed: unrecognized name 'md1yqfdsssj5qqcy2ctmqgv8a5xq40'
+## a12 rc=2 stdout=0
+md: scheme kofn-recovery older: `(not echoed)` is not a number in 0..=4294967295
+## a13 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## a14 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## a15 rc=2 stdout=0
+md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
+## a16 rc=2 stdout=0
+md: decompose: this is not a descriptor md can parse: unrecognized name 'about'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
+## a17 rc=2 stdout=0
+md: scheme kofn-recovery older: `(not echoed)` is not a number in 0..=4294967295
+## a18 rc=2 stdout=0
+md: seating refused: --seat @0: chunk-set 69f0e#1 — this id is not part of a collision (only one card supplied it). Use `69f0e` alone.
+## c1 rc=2 stdout=0
+md: seating refused: --from-mk1 string 1 is not a decodable mk1 string: invalid HRP: (not echoed)
+## c2 rc=2 stdout=0
+md: seating refused: --from-mk1 string 1 is not a decodable mk1 string: invalid HRP: (not echoed)
+## d1 rc=2 stdout=0
+md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
+## d2 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## d3 rc=2 stdout=0
+md: --path could not parse `m/48h/0h/0h/2h/0/5x` as name, hex, or literal path: invalid child number format
+## d4 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## d5 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## d6 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## d7 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## d8 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## d9 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## k1 rc=2 stdout=0
+md: path `(not echoed)xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)`: expected <k>of<n> or keyless
+## k2 rc=2 stdout=0
+md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798(not echoed)'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
+## k3 rc=2 stdout=0
+md: path `(not echoed)md1yqfdsssj5qqcy2ctmqgv8a5xq40(not echoed)md1yqfdsssj5qqcy2ctmqgv8a5xq40(not echoed)`: expected <k>of<n> or keyless
+## k4 rc=2 stdout=0
+md: path `(not echoed)xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)`: expected <k>of<n> or keyless
+## k5 rc=2 stdout=0
+md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2(not echoed)'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
+## k6 rc=2 stdout=0
+md: path `xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)`: expected <k>of<n> or keyless
+## f1 rc=2 stdout=0
+md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
+## f2 rc=2 stdout=0
+md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
+## f3 rc=2 stdout=0
+md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
+## f4 rc=2 stdout=0
+md: seating refused: the --from-mk1-file file: line 1 is not an mk1 string (it does not start with mk1). Blank lines and `#` comments are skipped; anything else is refused rather than ignored.
+## f5 rc=2 stdout=0
+md: seating refused: the --from-mk1-file file: line 1 is not an mk1 string (it does not start with mk1). Blank lines and `#` comments are skipped; anything else is refused rather than ignored.
+## f6 rc=2 stdout=0
+md: codec error: codex32 decode error: string does not start with HRP md1
+## f7 rc=2 stdout=0
+md: codec error: codex32 decode error: string does not start with HRP md1
+## f8 rc=2 stdout=0
+md: unsupported: @0 appears at 2 use sites in this template with the same path expression, so ONE key would fill every one of them. That is forbidden by BIP 388's disjointness rule ("if two KEY are KP/<M;N>/* and KP/<P;Q>/* for the same key placeholder KP, then the sets {M, N} and {P, Q} must be disjoint"), whose forbidden-example list names sh(multi(1,@0/**,@0/**)) — "Repeated keys with the same path expression". md declines to mint or compose this shape: give each distinct key its own placeholder.
+## f9 rc=2 stdout=0
+md: --verify-against: a file exists at the path given and was read as one (same convention as --in/--from-mk1-file), but its content did not decode: codex32 decode error: string does not start with HRP md1
+## f10 rc=0 stdout=406
+## g1 rc=2 stdout=0
+md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'

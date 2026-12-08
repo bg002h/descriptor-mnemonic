@@ -145,19 +145,19 @@ fn parse_descriptor_lines(buf: &str) -> Vec<String> {
 /// descriptor, so a file holding a receive/change PAIR reaches `resolve_input`
 /// as two entries and draws the pair guidance.
 pub fn read_descriptor_file(path: &std::path::Path) -> Result<Vec<String>, CliError> {
-    let buf = std::fs::read_to_string(path)
-        .map_err(|e| CliError::read_failure(format_args!("--in {}", path.display()), &e))?;
+    let buf = crate::no_echo::read_path(path)
+        .map_err(|e| CliError::read_failure(format_args!("the --in file"), &e))?;
     if looks_like_json(&buf) {
         return Err(json_refusal());
     }
     let out = parse_descriptor_lines(&buf);
     if out.is_empty() {
-        return Err(CliError::Input(format!(
-            "--in {}: no descriptor in this file (it is empty, blank, or all comments). \
+        return Err(CliError::Input(
+            "the --in file holds no descriptor (it is empty, blank, or all comments). \
              An EMPTY file is what a FAILED upstream command leaves behind — check the \
-             command that wrote it.",
-            path.display()
-        )));
+             command that wrote it."
+                .to_string(),
+        ));
     }
     Ok(out)
 }
@@ -169,8 +169,7 @@ pub fn read_descriptor_file(path: &std::path::Path) -> Result<Vec<String>, CliEr
 /// three-OS test matrix) does not have. Closes
 /// `md-decompose-does-not-read-stdin`.
 pub fn read_descriptor_stdin() -> Result<Vec<String>, CliError> {
-    let mut buf = String::new();
-    std::io::Read::read_to_string(&mut std::io::stdin(), &mut buf)
+    let buf = crate::no_echo::read_stdin()
         .map_err(|e| CliError::read_failure(format_args!("stdin read"), &e))?;
     if looks_like_json(&buf) {
         return Err(json_refusal());

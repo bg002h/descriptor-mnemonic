@@ -1,0 +1,24 @@
+## p1 rc=32 stdout=0
+md: cannot create the output directory: Not a directory (os error 20)
+## p2 rc=32 stdout=0
+md: cannot create the --out directory: Not a directory (os error 20)
+## p3 rc=2 stdout=0
+md: the --in file holds no BIP-388 template (it is empty or blank)
+## p4 rc=2 stdout=0
+md: the --in file holds no descriptor (it is empty, blank, or all comments). An EMPTY file is what a FAILED upstream command leaves behind — check the command that wrote it.
+## p5 rc=2 stdout=0
+md: the --in file holds no md1 strings. An EMPTY file is what a FAILED upstream command leaves behind -- check the command that wrote it.
+## p6 rc=2 stdout=0
+md: seating refused: the --from-mk1-file file holds no mk1 strings.
+## p7 rc=32 stdout=0
+md: the --from-mk1-file file: No such file or directory (os error 2)
+## p8 rc=64 stdout=0
+error: invalid value for '--separator <SEPARATOR>' at position 4 (not echoed): hyphen and comma separators are no longer accepted: --separator is whitespace-only across the constellation (SPEC §6c), because `mt` strips whitespace and nothing else on decode, so a hyphen- or comma-grouped card is one `mt` refuses AFTER the plates are cut. Use `--group-size 5 --separator space` (or the literal " ") for a grouped card, or drop `--separator` for an unbroken one (the default).
+
+For more information, try '--help'.
+## p9 rc=64 stdout=0
+error: invalid value for '--separator <SEPARATOR>' at position 4 (not echoed): invalid separator; --separator is whitespace-only: expected `space` (or the literal " "). Drop `--separator` for an unbroken card (the default), or use `--group-size 5 --separator space` for a grouped one.
+
+For more information, try '--help'.
+## p10 rc=2 stdout=0
+md: the --in file holds no BIP-388 template (it is empty or blank)
