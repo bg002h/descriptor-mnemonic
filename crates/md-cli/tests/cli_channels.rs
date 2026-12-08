@@ -218,12 +218,14 @@ fn in_accepts_a_grouped_card() {
     assert_eq!(stdout, format!("{TEMPLATE}\n"));
 }
 
-/// A missing `--in` file is a usage error naming the path, not a panic.
+/// A missing `--in` file is an I/O error naming the flag, not a panic; the
+/// path is not printed back (MDE-W2).
 #[test]
 fn in_refuses_a_missing_file() {
     let (code, _, err) = out_of(&["decode", "--in", "/nonexistent/nope.md1"]);
     assert_eq!(code, Some(32), "stderr={err}");
-    assert!(err.contains("/nonexistent/nope.md1"), "stderr={err}");
+    assert!(err.contains("the --in file"), "stderr={err}");
+    assert!(!err.contains("nope.md1"), "stderr={err}");
 }
 
 /// The help surface actually carries the flags. This is the plan's own

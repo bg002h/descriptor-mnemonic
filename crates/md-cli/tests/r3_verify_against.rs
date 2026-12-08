@@ -313,14 +313,14 @@ fn r3_garbage_verify_against_argument_is_a_decode_error_never_a_verdict() {
     assert_eq!(o.status.code(), Some(2), "{}", err_of(&o));
     let stderr = err_of(&o);
     assert!(
-        stderr.starts_with("md: --verify-against not-a-real-md1-or-file-r3-garbage-row:"),
-        "a garbage argument must draw a DECODE error naming the flag and argument: {stderr}"
+        stderr.starts_with("md: --verify-against: no file exists at the path given"),
+        "a garbage argument must draw a DECODE error naming the flag, never the argument: {stderr}"
     );
     // r1 N4: the message must say WHICH branch ran, so an operator whose
     // argument happens to collide with a real filename is never left
     // guessing whether md read a file or their literal string.
     assert!(
-        stderr.contains("no file exists at this path"),
+        stderr.contains("no file exists at the path given"),
         "must name that this argument was NOT read as a file: {stderr}"
     );
     assert!(!stderr.contains("SPEND-EQUAL"), "{stderr}");
@@ -365,11 +365,11 @@ fn r3_verify_against_argument_colliding_with_a_real_filename_says_a_file_was_rea
     assert_eq!(o.status.code(), Some(2), "{}", err_of(&o));
     let stderr = err_of(&o);
     assert!(
-        stderr.starts_with(&format!("md: --verify-against {colliding_name}:")),
+        stderr.starts_with("md: --verify-against: a file exists at the path given"),
         "{stderr}"
     );
     assert!(
-        stderr.contains("a file exists at this path and was read as one"),
+        stderr.contains("a file exists at the path given and was read as one"),
         "must name that this argument WAS read as a file, not a literal string: {stderr}"
     );
     assert!(!stderr.contains("SPEND-EQUAL"), "{stderr}");
@@ -404,7 +404,7 @@ fn r3_an_empty_verify_against_file_names_verify_against_not_in() {
     assert_eq!(o.status.code(), Some(2), "{}", err_of(&o));
     let stderr = err_of(&o);
     assert!(
-        stderr.starts_with("md: --verify-against "),
+        stderr.starts_with("md: the --verify-against file holds no md1 strings"),
         "the empty-file refusal must name --verify-against, not --in: {stderr}"
     );
     assert!(

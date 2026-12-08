@@ -693,7 +693,7 @@ fn r7_the_rewritten_refusal_names_in_file_and_dash() {
     );
     assert_eq!(
         rendered[0],
-        "md: decompose: this is not a descriptor md can parse: unrecognized name 'garbage'. \
+        "md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)'. \
          decompose takes ONE concrete output descriptor — real xpubs, with or without a \
          `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or \
          piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not \

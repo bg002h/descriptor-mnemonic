@@ -446,11 +446,10 @@ fn md4_mint(a: &str, b: &str) -> Vec<String> {
     lines(&o.stdout, "md1")
 }
 
-fn md4_not_written(out: &std::path::Path) -> String {
-    format!(
-        "md: --out {} was not written: the composition is NOT spend-equal to --verify-against.\n",
-        out.display()
-    )
+/// The --out file is named by its flag (MDE-W2); `_out` is the row's path.
+fn md4_not_written(_out: &std::path::Path) -> String {
+    "md: the --out file was not written: the composition is NOT spend-equal to --verify-against.\n"
+        .to_string()
 }
 
 #[test]

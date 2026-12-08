@@ -67,11 +67,10 @@ fn tmp_files(d: &Path) -> Vec<String> {
         .filter(|n| n.ends_with(".tmp"))
         .collect()
 }
-fn err27(x: &Path) -> String {
-    format!(
-        "md: cannot write the output: {0}: File too large (os error 27). {0} is unchanged.\n",
-        x.display()
-    )
+/// The --out file is named by its flag (MDE-W2); `_x` is the path the row wrote.
+fn err27(_x: &Path) -> String {
+    "md: cannot write the output: the --out file: File too large (os error 27). It is unchanged.\n"
+        .to_string()
 }
 fn mint(f: &Path, tpl: &str) {
     let o = run(md_cmd(&["encode", tpl, "--out", s(f)]));
@@ -130,10 +129,8 @@ fn o3_out_write_error_text_and_exit() {
     assert_eq!(rc(&o), 32);
     assert_eq!(
         se(&o),
-        format!(
-            "md: cannot write the output: {}: No such file or directory (os error 2). Nothing was written.\n",
-            x.display()
-        )
+        "md: cannot write the output: the --out file: No such file or directory (os error 2). Nothing was written.\n"
+            .to_string()
     );
     assert_eq!(so(&o), "");
 }
@@ -154,10 +151,8 @@ fn o4_read_only_dir_refuses_and_keeps_file() {
     assert_eq!(rc(&o), 32);
     assert_eq!(
         se(&o),
-        format!(
-            "md: cannot write the output: {0}: Permission denied (os error 13). {0} is unchanged.\n",
-            f.display()
-        )
+        "md: cannot write the output: the --out file: Permission denied (os error 13). It is unchanged.\n"
+            .to_string()
     );
     assert_eq!(std::fs::read_to_string(&f).unwrap(), CARD);
     assert_eq!(tmp_files(&ro), Vec::<String>::new());
@@ -233,10 +228,8 @@ fn o8_json_with_unwritable_out_fails() {
     assert_eq!(so(&o), "");
     assert_eq!(
         se(&o),
-        format!(
-            "md: cannot write the output: {}: No such file or directory (os error 2). Nothing was written.\n",
-            x.display()
-        )
+        "md: cannot write the output: the --out file: No such file or directory (os error 2). Nothing was written.\n"
+            .to_string()
     );
 }
 
@@ -355,10 +348,7 @@ fn alias_row(out_of: impl Fn(&Path) -> std::path::PathBuf) {
     assert_eq!(rc(&o), 32);
     assert_eq!(
         se(&o),
-        format!(
-            "md: cannot write the output: {}: File too large (os error 27)\n",
-            out.display()
-        )
+        "md: cannot write the output: the --out file: File too large (os error 27)\n".to_string()
     );
     assert_eq!(std::fs::read_to_string(&sfile).unwrap(), "OLD BACKUP\n");
 }
@@ -417,7 +407,7 @@ fn o15_stdio_alias_onto_a_file_names_no_state() {
     assert_eq!(rc(&o), 32);
     assert_eq!(
         se(&o),
-        "md: cannot write the output: /dev/stdout: File too large (os error 27)\n"
+        "md: cannot write the output: the --out file: File too large (os error 27)\n"
     );
     assert_eq!(std::fs::read_to_string(&sfile).unwrap(), "OLD BACKUP\n");
 }

@@ -84,7 +84,11 @@ fn compose_refusals_name_the_scheme_flag() {
     let (_, err, code) = md(&["compose", "--wrapper", "wsh", "--preset", "frobnicate,2of3"]);
     let err = String::from_utf8_lossy(&err);
     assert_eq!(code, Some(2), "{err}");
-    assert!(err.contains("--scheme frobnicate"), "{err}");
+    assert!(
+        err.contains("--scheme (not echoed): expected one of"),
+        "{err}"
+    );
+    assert!(!err.contains("frobnicate"), "{err}");
     assert!(!err.contains("preset"), "{err}");
 
     let (_, err, code) = md(&[
