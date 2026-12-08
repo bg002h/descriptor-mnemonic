@@ -69,6 +69,16 @@ row d7 - compose --wrapper wsh --spend-path '@0c1e24e5 @917779d2 @97e14d45 @f14e
 # MDE-W5: letters joined by `:` weigh as a list (a wrapper letter 4, any other letter 11).
 row d8 - compose --wrapper wsh --spend-path 'q:w:e:r:t:y:u:i:o:p:a:s:d:f:g:h:j:k:l:z:x:c:v:b:n:m'
 row d9 - compose --wrapper wsh --spend-path 'v:s:a:d:c:t:j:n:l:u:v:s:a:d:c:t:j:n:l:u:v:s:a:d:c:t:'
+# md-echo-key-split: a public key typed among a secret's numbers does not split them (K is the mk1
+# card of the md-cli seating fixtures, G the secp256k1 generator point, compressed).
+K=mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2
+G=0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798
+row k1 - compose --wrapper wsh --spend-path "0c1e24e5 917779d2 $X 97e14d45 f14e1a1a"
+row k2 - decompose "0c1e24e5 917779d2 $G 97e14d45 f14e1a1a"
+row k3 - compose --wrapper wsh --spend-path "1840 0456 1203 0017 $C 1999 0024 0012 0321 $C 1450 0099 1777 0033"
+row k4 - compose --wrapper wsh --spend-path "0c1e24e5 917779d2 [73c5da0a/48h/0h/0h/2h]$X/<0;1>/* 97e14d45 f14e1a1a"
+file k5 "0c1e24e5 917779d2 $K 97e14d45 f14e1a1a"; row k5 - decompose --in t.txt
+row k6 - compose --wrapper wsh --spend-path "$X/1840/0456/1203/0017 $X/1999/0024/0012/0321 $X/1450/0099/1777/0033"
 # md-file-content-echo: text read from a file or stdin.
 file f1 "wsh(pk(@0/<0;1>/*),$P)"; row f1 - encode --in t.txt
 file f2 "$P"; row f2 - decompose --in t.txt
