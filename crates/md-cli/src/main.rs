@@ -8,6 +8,7 @@
 mod out;
 
 mod bip388;
+mod clap_text;
 mod cmd;
 #[cfg(feature = "cli-compiler")]
 mod compile;
@@ -16,12 +17,13 @@ mod error;
 mod exit;
 mod format;
 mod keyless_advisory;
+mod no_echo;
 mod output_advisory;
 mod parse;
 mod process_hardening;
 mod seat;
 
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 use std::io::Write;
 use std::process::ExitCode;
 
@@ -80,20 +82,23 @@ impl CliNetwork {
 /// alone no longer groups: the default group size is 0), dropping
 /// `--separator` for an unbroken one. Someone reaching for `hyphen` wanted one
 /// or the other.
-fn parse_separator(s: &str) -> Result<char, String> {
+fn parse_separator(s: &str) -> Result<char, clap_text::Reason> {
     match s {
         "space" | " " => Ok(' '),
-        "hyphen" | "-" | "comma" | "," => Err(format!(
-            "separator {s:?} is no longer accepted: --separator is whitespace-only across the \
+        "hyphen" | "-" | "comma" | "," => Err(clap_text::Reason(
+            "hyphen and comma separators are no longer accepted: --separator is whitespace-only across the \
              constellation (SPEC §6c), because `mt` strips whitespace and nothing else on decode, \
              so a hyphen- or comma-grouped card is one `mt` refuses AFTER the plates are cut. \
              Use `--group-size 5 --separator space` (or the literal \" \") for a grouped card, or \
              drop `--separator` for an unbroken one (the default)."
+                .to_string(),
         )),
-        other => Err(format!(
-            "invalid separator {other:?}; --separator is whitespace-only: expected `space` (or \
+        // Anything else is not echoed (MDE-W3).
+        _ => Err(clap_text::Reason(
+            "invalid separator; --separator is whitespace-only: expected `space` (or \
              the literal \" \"). Drop `--separator` for an unbroken card (the default), or use \
              `--group-size 5 --separator space` for a grouped one."
+                .to_string(),
         )),
     }
 }
@@ -945,12 +950,17 @@ fn main() -> ExitCode {
         Ok(cli) => cli,
         Err(e) => {
             // --help and --version go to stdout under the same write-error
-            // rule as the verbs (`out`); a parse error goes to stderr.
-            if e.use_stderr() || !out::read_only() {
+            // rule as the verbs (`out`); a parse error goes to stderr, in
+            // md's own words: never the text of an argument (MDE-W1).
+            if e.use_stderr() {
+                let argv: Vec<String> = std::env::args_os()
+                    .map(|a| a.to_string_lossy().into_owned())
+                    .collect();
+                let text = clap_text::clap_error_text(&Cli::command(), &e, &argv);
+                let _ = std::io::stderr().write_all(text.as_bytes());
+            } else if !out::read_only() {
                 if let Err(w) = e.print() {
-                    if !e.use_stderr() {
-                        out::failed(&w);
-                    }
+                    out::failed(&w);
                 }
             }
             return ExitCode::from(out::exit_code(clap_exit_code(&e)));
@@ -963,7 +973,9 @@ fn main() -> ExitCode {
     let code = match dispatch(cli.command) {
         Ok(code) => code,
         Err(e) => {
-            eprintln!("md: {e}");
+            // Whatever a parser quoted from an argument is not printed back
+            // (MDE-W5).
+            eprintln!("md: {}", no_echo::shown(&e.to_string()));
             e.exit_code()
         }
     };

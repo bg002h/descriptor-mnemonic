@@ -136,22 +136,32 @@ impl Row {
     }
 }
 
-fn x1(out: &str, input: &str) -> String {
+/// How a refusal names an input: by its flag, never the path as typed
+/// (MDE-W2, architect tools-clap-echo-1208); `input` is the flag and path.
+fn named(input: &str) -> String {
+    match input.split_once(' ') {
+        Some((flag, _)) if flag.starts_with("--") => format!("the {flag} file"),
+        _ => input.to_string(),
+    }
+}
+
+/// `_out` is the --out path the row gives: it is named by its flag.
+fn x1(_out: &str, input: &str) -> String {
     format!(
-        "md: --out {out} is the same file as {input} (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n"
+        "md: the --out file is the same file as {} (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n",
+        named(input)
     )
 }
 
 fn x2(input: &str) -> String {
     format!(
-        "md: standard output is the same file as {input}, so the output would go into the file md reads its input from. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.\n"
+        "md: standard output is the same file as {}, so the output would go into the file md reads its input from. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.\n",
+        named(input)
     )
 }
 
-fn x3(out: &str) -> String {
-    format!(
-        "md: --out {out} and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.\n"
-    )
+fn x3(_out: &str) -> String {
+    "md: the --out file and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.\n".to_string()
 }
 
 /// A refusal: rc 2, nothing on a piped stdout, exactly `line` on stderr.
@@ -773,9 +783,9 @@ fn c5_verify_against_md1_string_is_not_an_input() {
     );
     assert_eq!(r.rc, 1, "stderr: {}", r.stderr);
     assert!(
-        r.stderr.ends_with(&format!(
-            "md: --out {m} was not written: the composition is NOT spend-equal to --verify-against.\n"
-        )),
+        r.stderr.ends_with(
+            "md: the --out file was not written: the composition is NOT spend-equal to --verify-against.\n"
+        ),
         "stderr: {}",
         r.stderr
     );

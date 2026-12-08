@@ -249,9 +249,8 @@ fn check_card_network_kinds(
 /// a typo'd or truncated line is exactly the input a restore must not
 /// quietly ignore.
 pub fn read_mk1_file(path: &std::path::Path) -> Result<Vec<String>, CliError> {
-    let text = std::fs::read_to_string(path).map_err(|e| {
-        CliError::read_failure(format_args!("--from-mk1-file {}", path.display()), &e)
-    })?;
+    let text = crate::no_echo::read_path(path)
+        .map_err(|e| CliError::read_failure(format_args!("the --from-mk1-file file"), &e))?;
     let mut out = Vec::new();
     for (n, line) in text.lines().enumerate() {
         let trimmed = line.trim();
@@ -261,21 +260,18 @@ pub fn read_mk1_file(path: &std::path::Path) -> Result<Vec<String>, CliError> {
         let stripped: String = trimmed.chars().filter(|c| !c.is_whitespace()).collect();
         if !stripped.starts_with("mk1") {
             return Err(CliError::Seat(format!(
-                "--from-mk1-file {}: line {} is not an mk1 string (it starts `{}`). \
-                 Blank lines and `#` comments are skipped; anything else is refused \
-                 rather than ignored.",
-                path.display(),
-                n + 1,
-                &trimmed.chars().take(12).collect::<String>()
+                "the --from-mk1-file file: line {} is not an mk1 string (it does not start \
+                 with mk1). Blank lines and `#` comments are skipped; anything else is \
+                 refused rather than ignored.",
+                n + 1
             )));
         }
         out.push(stripped);
     }
     if out.is_empty() {
-        return Err(CliError::Seat(format!(
-            "--from-mk1-file {}: no mk1 strings in this file.",
-            path.display()
-        )));
+        return Err(CliError::Seat(
+            "the --from-mk1-file file holds no mk1 strings.".to_string(),
+        ));
     }
     Ok(out)
 }

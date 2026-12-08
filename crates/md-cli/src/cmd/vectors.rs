@@ -22,7 +22,8 @@ pub fn run(out: Option<String>) -> Result<u8, CliError> {
         // default to `./vectors` (current dir).
         None => PathBuf::from("./vectors"),
     };
-    fs::create_dir_all(&out_dir).map_err(|e| CliError::Io(format!("mkdir {out_dir:?}: {e}")))?;
+    fs::create_dir_all(&out_dir)
+        .map_err(|e| CliError::Io(format!("cannot create the output directory: {e}")))?;
 
     let mut entries: Vec<&Vector> = MANIFEST.iter().collect();
     entries.sort_by_key(|v| v.name);
@@ -209,7 +210,14 @@ fn write_lf(path: &std::path::Path, contents: &str) -> Result<(), CliError> {
     if !s.ends_with('\n') {
         s.push('\n');
     }
-    fs::write(path, s.as_bytes()).map_err(|e| CliError::Io(format!("write {path:?}: {e}")))
+    fs::write(path, s.as_bytes()).map_err(|e| {
+        // The file's own name is md's; the directory is the holder's (MDE-W2).
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+        CliError::Io(format!(
+            "cannot write {} in the output directory: {e}",
+            name.as_deref().unwrap_or("a vector file")
+        ))
+    })
 }
 
 #[cfg(test)]

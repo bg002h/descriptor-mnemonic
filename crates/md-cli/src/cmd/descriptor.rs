@@ -230,14 +230,11 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
     // A4 seating rule above ran exactly as it does without the flag, and a
     // refusal there never reaches this line.
     if args.emit == Some(Emit::Md1) {
-        if verify_exit == Some(crate::exit::NO) {
-            if let Some(p) = args.out_file {
-                eprintln!(
-                    "md: --out {} was not written: the composition is NOT spend-equal to --verify-against.",
-                    p.display()
-                );
-                return Ok(crate::exit::NO);
-            }
+        if verify_exit == Some(crate::exit::NO) && args.out_file.is_some() {
+            eprintln!(
+                "md: the --out file was not written: the composition is NOT spend-equal to --verify-against."
+            );
+            return Ok(crate::exit::NO);
         }
         let code = emit_md1_card(
             &descriptor,
@@ -372,12 +369,12 @@ fn resolve_verify_against(arg: &str) -> Result<Descriptor, CliError> {
     decoded.map_err(|e| {
         if is_file {
             CliError::VerifyAgainstUnreadable(format!(
-                "--verify-against {arg}: a file exists at this path and was read as one \
+                "--verify-against: a file exists at the path given and was read as one \
                  (same convention as --in/--from-mk1-file), but its content did not decode: {e}"
             ))
         } else {
             CliError::VerifyAgainstUnreadable(format!(
-                "--verify-against {arg}: no file exists at this path, so it was read as a \
+                "--verify-against: no file exists at the path given, so the value was read as a \
                  literal md1 string, which did not decode: {e}"
             ))
         }

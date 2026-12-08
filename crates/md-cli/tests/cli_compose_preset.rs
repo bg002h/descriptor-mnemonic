@@ -212,7 +212,7 @@ fn preset_names_an_unknown_parameter_before_counting_kofn() {
     .failure()
     .code(2)
     .stderr(predicate::str::contains(
-        "scheme plain-multisig admits no bogus= parameter",
+        "scheme plain-multisig admits no (not echoed) parameter",
     ));
 }
 
@@ -259,7 +259,7 @@ fn preset_names_the_path_remedy_for_u_and_t_suffixes() {
     .failure()
     .code(2)
     .stderr(predicate::str::contains(
-        "scheme simple-timelocked-inheritance older: `xu` is not a number in 0..=4294967295",
+        "scheme simple-timelocked-inheritance older: `(not echoed)` is not a number in 0..=4294967295",
     ));
 }
 
@@ -465,7 +465,7 @@ fn preset_refuses_a_non_numeric_named_value() {
     .failure()
     .code(2)
     .stderr(predicate::str::contains(
-        "scheme kofn-recovery older: `soon` is not a number in 0..=4294967295",
+        "scheme kofn-recovery older: `(not echoed)` is not a number in 0..=4294967295",
     ));
 }
 

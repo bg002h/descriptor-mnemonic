@@ -98,7 +98,7 @@ pub fn run(args: RepairArgs) -> Result<u8, CliError> {
     let (corrected, details) = match md_codec::correct_chunks(&str_refs) {
         Ok(t) => t,
         Err(e) => {
-            eprintln!("md: repair: {e}");
+            eprintln!("md: repair: {}", crate::no_echo::shown(&e.to_string()));
             return Ok(INVALID);
         }
     };
@@ -213,7 +213,7 @@ pub fn run(args: RepairArgs) -> Result<u8, CliError> {
         // A clean string that does not decode, or a complete set that does
         // not reassemble: nothing printed (D28).
         Err(e) => {
-            eprintln!("md: repair: {e}");
+            eprintln!("md: repair: {}", crate::no_echo::shown(&e.to_string()));
             Ok(INVALID)
         }
     }
