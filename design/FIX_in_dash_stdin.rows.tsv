@@ -1,0 +1,28 @@
+R1	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md decode --in -
+O1	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md decode -
+R2	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md inspect --in -
+O2	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md inspect -
+R3	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md bytecode --in -
+O3	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md bytecode -
+R4	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md repair --in -
+O4	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md repair -
+R5	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md verify --template 'wpkh(@0/<0;1>/*)' --in -
+O5	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md verify --template 'wpkh(@0/<0;1>/*)' -
+R6	printf '%s\n' 'wpkh(@0/<0;1>/*)' | md encode --in - --group-size 0
+O6	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in t.txt --group-size 0
+R7	printf '%s\n' 'wpkh(xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8/<0;1>/*)' | md decompose --in -
+O7	printf '%s\n' 'wpkh(xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8/<0;1>/*)' | md decompose -
+R8	printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file -
+O8	printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt
+R9	printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 | md address md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file -
+O9	printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; md address md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt
+R10	printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against -
+O10	printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against md1yqpqqxqq8xtwhw4xwn4qh
+R11	md decode --in - < /dev/null
+O11	md decode - < /dev/null
+R12	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > ./-; md decode --in ./-
+R13	md decompose --in - < /dev/null
+O13	md decompose - < /dev/null
+R14	md encode --in - < /dev/null
+R15	printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; printf 'zz\n' | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against -
+O15	printf '%s\n' mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5 > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against zz
