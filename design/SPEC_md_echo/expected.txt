@@ -76,6 +76,18 @@ md: path `(not echoed)`: expected <k>of<n> or keyless
 md: path `(not echoed)`: expected <k>of<n> or keyless
 ## d9 rc=2 stdout=0
 md: path `(not echoed)`: expected <k>of<n> or keyless
+## k1 rc=2 stdout=0
+md: path `(not echoed)xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)`: expected <k>of<n> or keyless
+## k2 rc=2 stdout=0
+md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798(not echoed)'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
+## k3 rc=2 stdout=0
+md: path `(not echoed)md1yqfdsssj5qqcy2ctmqgv8a5xq40(not echoed)md1yqfdsssj5qqcy2ctmqgv8a5xq40(not echoed)`: expected <k>of<n> or keyless
+## k4 rc=2 stdout=0
+md: path `(not echoed)xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)`: expected <k>of<n> or keyless
+## k5 rc=2 stdout=0
+md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2(not echoed)'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
+## k6 rc=2 stdout=0
+md: path `xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)`: expected <k>of<n> or keyless
 ## f1 rc=2 stdout=0
 md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
 ## f2 rc=2 stdout=0
