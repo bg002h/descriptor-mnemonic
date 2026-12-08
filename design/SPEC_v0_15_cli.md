@@ -354,9 +354,11 @@ drops whitespace, `-` and `,`. `scrub(msg, sources)`:
    (about 80 bits; a `99z` word weighs 12 for its 12.3), and no form of the R6 probe prints 8
    characters in a row of a secret (0 of 4810). Part of a secret prints only where the holder's own
    text splits it: a separator at which a parser quotes one part (false keep (e)), where up to 80
-   bits of a 12-word phrase can print, which leaves 2^48 or more candidates; or a secret written as
-   the origins of real public keys (false keep (f)), where each origin is a piece of its own, so
-   the whole secret can print. Each such case stays on the secret-findings list. A new
+   bits of a 12-word phrase can print, which leaves 2^48 or more candidates; or a secret written,
+   whole or in part, as the origins of two or more real public keys (false keep (f)), where each
+   origin is a piece of its own (in md's duplicate-key message, a line of its own), so the whole
+   secret can print. No weight rule can hide that case and still print md's own messages that quote
+   keys with their origins. Each such case stays on the secret-findings list. A new
    case of this kind is fixed where md builds the message (quote the whole argument, or name it
    instead of quoting it) or added to R6; it never changes a weight or adds a word that weighs 0.
 
@@ -509,11 +511,33 @@ In every probe row of this spec's build, rc and stdout equal those of the no-scr
   keeping a fingerprint with its path (77) and a wrapper with the next key's origin (80).
 - (f) A secret written as the origins of real public keys (an xpub, an md1 or mk1 string whose
   checksum verifies, or any 66 hex digits from `02` or `03`, which need no checksum): an origin's
-  number words stay out of its group's list (R4 step 6), so each origin is a piece of its own.
-  `[0c1e24e5/48h/0h/0h/2h]<xpub>/<0;1>/* [917779d2/48h/0h/0h/2h]<xpub>/<0;1>/*
-  [97e14d45/48h/0h/0h/2h]<xpub>/<0;1>/* [f14e1a1a/48h/0h/0h/2h]<xpub>/<0;1>/*` prints all 128 bits
-  as four fingerprints. Counting origins in the group's list would hide md's own messages that
-  quote two keys with their origins (the shape-key round-trip message of `public_numbers_are_kept`).
+  number words stay out of its group's list (R4 step 6), so each origin is a piece of its own and
+  prints when it weighs 80 or less. Two keys are enough to print a whole secret. At `compose
+  --spend-path`:
+  - `[0c1e24e5/48h/0h/0h/2h]<xpub>/<0;1>/* [917779d2/48h/0h/0h/2h]<xpub>/<0;1>/*
+    [97e14d45/48h/0h/0h/2h]<xpub>/<0;1>/* [f14e1a1a/48h/0h/0h/2h]<xpub>/<0;1>/*` prints all 128
+    bits as four fingerprints;
+  - `[0c1e24e5/2440526290]<xpub> [97e14d45/4048427546]<xpub>` prints them as two fingerprints and
+    two steps (`2440526290` is `917779d2` in decimal; each origin weighs 72);
+  - `0c1e24e5 917779d2 <xpub> [97e14d45/48h/0h/0h/2h]<xpub> [f14e1a1a/48h/0h/0h/2h]<xpub>` prints
+    them as two numbers (the group's list, 64) and two origins (77 each), at `decompose` too.
+
+  md's own duplicate-key message prints them too. `decompose` of `wsh(sortedmulti(2,…))` with one
+  xpub at four positions, each with one part of the secret as its fingerprint, lists
+  `[<fingerprint>/48'/0'/0'/2'] at /<0;1>/*` once per position. md shortens the key in that
+  message, so each line is a group of its own (76).
+
+  No weight rule can hide these and still print md's own messages:
+  - Three or more fingerprints (96 bits or more) are the same text as md's quote of a descriptor
+    with three keys, or its duplicate-key message for three positions, except for their values.
+  - With two keys, counting the origins in the group's list, even at 32 per fingerprint and 0 per
+    step, makes md's shape-key round-trip message weigh 110 (46 outside its origins), so it would
+    be hidden (`public_numbers_are_kept` fails). The two-number secret above weighs 128 under the
+    same count.
+
+  An origin sweep of 90 runs (these shapes, three fingerprints, and fingerprints without a path,
+  each with the four keys, at `compose --spend-path`, `decompose` and `decompose --in`) printed more
+  than 80 bits in 49 (architect-md-f1-origin-1208).
   A key typed among a secret's numbers, bare or with steps or an origin, no longer splits them (rows
   k1-k6). A key sweep of 2196
   runs (the four keys bare, between commas or line breaks, in parentheses, with `/<0;1>/*` or
