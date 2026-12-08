@@ -52,7 +52,7 @@ pub struct RepairArgs {
 
     /// P3 §6b — read md1 strings from FILE, one per line. Display separators
     /// are stripped per line, so a card copied in grouped form
-    /// re-ingests.
+    /// re-ingests. `-` reads stdin; a file named `-` is `./-`.
     #[arg(long = "in", value_name = "FILE")]
     pub in_file: Option<std::path::PathBuf>,
 

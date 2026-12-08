@@ -121,7 +121,7 @@ enum Command {
         #[arg(conflicts_with = "in_file")]
         template: Option<String>,
         /// Read the BIP 388 template from FILE instead of argv (SPEC §6b).
-        /// The file holds one template; surrounding whitespace is trimmed.
+        /// The file holds one template; surrounding whitespace is trimmed. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long = "in", value_name = "FILE")]
         in_file: Option<std::path::PathBuf>,
         /// Write the md1 artifact to FILE instead of stdout, CREATED 0600
@@ -218,7 +218,7 @@ enum Command {
         strings: Vec<String>,
         /// Read md1 strings from FILE, one per line (SPEC §6b). Display
         /// separators are stripped per line, so a card copied in grouped form
-        /// re-ingests.
+        /// re-ingests. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long = "in", value_name = "FILE")]
         in_file: Option<std::path::PathBuf>,
         /// Emit a structured JSON object on stdout instead of the
@@ -231,7 +231,7 @@ enum Command {
     Verify {
         #[arg(num_args = 1..)]
         strings: Vec<String>,
-        /// Read md1 strings from FILE, one per line (SPEC §6b).
+        /// Read md1 strings from FILE, one per line (SPEC §6b). `-` reads stdin; a file named `-` is `./-`.
         #[arg(long = "in", value_name = "FILE")]
         in_file: Option<std::path::PathBuf>,
         #[arg(long, required = true)]
@@ -267,7 +267,7 @@ enum Command {
     Inspect {
         #[arg(num_args = 1..)]
         strings: Vec<String>,
-        /// Read md1 strings from FILE, one per line (SPEC §6b).
+        /// Read md1 strings from FILE, one per line (SPEC §6b). `-` reads stdin; a file named `-` is `./-`.
         #[arg(long = "in", value_name = "FILE")]
         in_file: Option<std::path::PathBuf>,
         /// Emit a structured JSON object on stdout instead of the
@@ -280,7 +280,7 @@ enum Command {
     Bytecode {
         #[arg(num_args = 1..)]
         strings: Vec<String>,
-        /// Read md1 strings from FILE, one per line (SPEC §6b).
+        /// Read md1 strings from FILE, one per line (SPEC §6b). `-` reads stdin; a file named `-` is `./-`.
         #[arg(long = "in", value_name = "FILE")]
         in_file: Option<std::path::PathBuf>,
         #[arg(long)]
@@ -519,7 +519,7 @@ enum Command {
         from_mk1: Vec<String>,
         /// Read mk1 key-card strings from FILE, one per line. Blank lines
         /// and `#` comments are skipped; any other line is refused rather
-        /// than ignored. Combines with --from-mk1.
+        /// than ignored. Combines with --from-mk1. `-` reads stdin; a file named `-` is `./-`.
         #[arg(
             long = "from-mk1-file",
             value_name = "FILE",
@@ -615,7 +615,7 @@ enum Command {
         /// one or more, one per line. Wires `seat::compose::spend_equal`:
         /// states SPEND-EQUAL or NOT, names the failing half (structure,
         /// values, use-sites), and states that origin metadata is excluded
-        /// and why.
+        /// and why. `-` reads stdin; a file named `-` is `./-`.
         ///
         /// Exit codes: 0 = spend-equal; 1 = NOT spend-equal (a check said
         /// no); an input that does not decode is 2, and a file that cannot
@@ -779,7 +779,7 @@ enum Command {
         from_mk1: Vec<String>,
         /// Read mk1 key-card strings from FILE, one per line. Blank lines
         /// and `#` comments are skipped; any other line is refused rather
-        /// than ignored. Combines with --from-mk1.
+        /// than ignored. Combines with --from-mk1. `-` reads stdin; a file named `-` is `./-`.
         #[arg(
             long = "from-mk1-file",
             value_name = "FILE",
@@ -869,7 +869,7 @@ enum Command {
         /// Read the descriptor from FILE instead of argv — decompose's own
         /// input material (SPEC §6b). Blank lines and `#` comments are
         /// skipped; a file holding a receive/change PAIR draws the pair
-        /// guidance, not a parse error.
+        /// guidance, not a parse error. `-` reads stdin; a file named `-` is `./-`.
         #[arg(long = "in", value_name = "FILE")]
         in_file: Option<std::path::PathBuf>,
         /// Which artifact to print. `all` (the default) prints template, key
@@ -1267,7 +1267,9 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             }
             if let Some(v) = verify_against.as_deref() {
                 let p = std::path::Path::new(v);
-                if p.is_file() {
+                if v == "-" {
+                    inputs.push(cmd::InputName::stdin());
+                } else if p.is_file() {
                     inputs.push(cmd::InputName::path("--verify-against", p));
                 }
             }

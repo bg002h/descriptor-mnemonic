@@ -351,11 +351,15 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
 /// a file matching their pasted md1 string saw md silently read that file
 /// and reject ITS content, and an operator who mistyped a path saw md treat
 /// the typo as a literal md1 string rather than say no such file exists.
-/// `is_file` is checked once and the same boolean labels the eventual error,
-/// so the message always matches the branch that actually ran.
+/// `is_file` is checked once and the same boolean labels the eventual error
+/// (`-` is tested before it and labels its own error), so the message
+/// always matches the branch that actually ran.
 fn resolve_verify_against(arg: &str) -> Result<Descriptor, CliError> {
-    let is_file = std::path::Path::new(arg).is_file();
-    let strings: Vec<String> = if is_file {
+    let is_dash = arg == "-";
+    let is_file = !is_dash && std::path::Path::new(arg).is_file();
+    let strings: Vec<String> = if is_dash {
+        crate::cmd::read_md1_strings(&["-".to_string()])?
+    } else if is_file {
         crate::cmd::read_md1_inputs(&[], Some(std::path::Path::new(arg)), "--verify-against")?
     } else {
         vec![md_codec::encode::strip_display_separators(arg)]
@@ -367,7 +371,12 @@ fn resolve_verify_against(arg: &str) -> Result<Descriptor, CliError> {
         md_codec::chunk::reassemble(&refs)
     };
     decoded.map_err(|e| {
-        if is_file {
+        if is_dash {
+            CliError::VerifyAgainstUnreadable(format!(
+                "--verify-against -: read from stdin (`-` is stdin), but its content did not \
+                 decode: {e}"
+            ))
+        } else if is_file {
             CliError::VerifyAgainstUnreadable(format!(
                 "--verify-against: a file exists at the path given and was read as one \
                  (same convention as --in/--from-mk1-file), but its content did not decode: {e}"
