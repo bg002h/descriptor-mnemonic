@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Rows of design/SPEC_v0_15_cli.md "No argument or file text in an error" (MDE-W1..W5,
+# md-file-content-echo). Usage: bash design/SPEC_md_echo/red.sh <md-binary> <scratch-dir>
+# Prints, per row: "## <id> rc=<exit code> stdout=<bytes>" then the row's stderr verbatim.
+# The gate (scripts/spec-md-echo-gate.sh rows) diffs this output with expected.txt, the spec's
+# fixed column. Test data: BIP-39 public vectors (entropy 0x00 x 16 in English, Japanese, Spanish
+# and Chinese; the Trezor "zoo ... wrong" vector) and the BIP-32 test-vector xpub every md suite uses.
+# Author: Claude Opus 5.5 (claude-opus-5-5), 2026-12-08.
+set -u
+MD=$(realpath "$1")
+D=$(realpath -m "$2")
+mkdir -p "$D"
+X=xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc
+C=md1yqfdsssj5qqcy2ctmqgv8a5xq40 # md encode 'wsh(pk(@0/<0;1>/*))' --path bip48
+P="abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+JA="あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あおぞら"
+ES="ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ABIERTO"
+ZH="的 的 的 的 的 的 的 的 的 的 的 在"
+T='wsh(pk(@0/<0;1>/*))'
+
+# row <id> <stdin-file or -> <args...>: runs md in a fresh directory $D/<id> (t.txt is copied in
+# from $D/<id>.txt when that exists), stdin from the named file or /dev/null.
+row() {
+  local id=$1 in=$2; shift 2
+  local w="$D/$id"
+  mkdir -p "$w"
+  [ -f "$D/$id.txt" ] && cp "$D/$id.txt" "$w/t.txt"
+  [ "$in" = - ] && in=/dev/null
+  (cd "$w" && env -u DISPLAY -u WAYLAND_DISPLAY ${ROW_ENV:-} "$MD" "$@" < "$in" > "$w/.stdout" 2> "$w/.stderr")
+  local rc=$?
+  echo "## $id rc=$rc stdout=$(wc -c < "$w/.stdout")"
+  cat "$w/.stderr"
+}
+file() { printf '%s\n' "$2" > "$D/$1.txt"; }
+
+# MDE-W1 (clap), MDE-W2 (files named by their flag), MDE-W5 (argv scrub): the architect's rows.
+row a1 - zqhunter2abandon
+row a2 - decod
+row a3 - shape-key --descriptor "$P"
+row a4 - encode 'wsh(pk(@0/<0;1>/*),zqhunter2abandon)'
+row a5 - encode "$T" --network zqhunter2
+row a6 - encode --in zqhunter2.txt
+row a7 - encode "$T" --out nodir/zqhunter2
+row a8 - compose --wrapper wsh
+# MDE-W5 public-key rule: a glued phrase with a key's prefix is not a key; a real-shaped md1 stays.
+row a9 - encode 'wsh(pk(@0/<0;1>/*),md1abandonabandonabandonabandonabout)'
+row a10 - encode 'wsh(pk(@0/<0;1>/*),xpubabandonabandonabandonabandonaboutabandonabandonabandonabandonaboutabandonabandonabandonabandonaboutabandonabandonabandon)'
+row a11 - encode 'wsh(pk(@0/<0;1>/*),md1qqqqqqqqqqqqqqqqqqqqqqqqqqq)'
+# MDE-W5 any-script words and run widening.
+row a12 - compose --wrapper wsh --scheme "kofn-recovery,2of3,older=$ZH"
+row a13 - compose --wrapper wsh --spend-path "$JA"
+row a14 - compose --wrapper wsh --spend-path "$ES"
+row a15 - decompose 'abandon.abandon.abandon.7.7.7'
+# MDE-W5: one word of md's own prose is kept (a16); a word md never prints is hidden (a17).
+row a16 - decompose about
+row a17 - compose --wrapper wsh --scheme kofn-recovery,2of3,older=soonish
+# md-file-content-echo: text read from a file or stdin.
+file f1 "wsh(pk(@0/<0;1>/*),$P)"; row f1 - encode --in t.txt
+file f2 "$P"; row f2 - decompose --in t.txt
+file f3 "$P"; row f3 "$D/f3.txt" decompose -
+file f4 "$P"; row f4 - descriptor "$C" --from-mk1-file t.txt
+file f5 "$P"; row f5 - address "$C" --from-mk1-file t.txt
+file f6 "$P"; row f6 - decode --in t.txt
+file f7 "$P"; row f7 "$D/f7.txt" decode -
+file f8 'wsh(multi(2,@0/<0;1>/*,@0/<0;1>/*))'; row f8 - encode --in t.txt
+file f9 "$P"; row f9 - descriptor --template "$T" --key "@0=[aabbccdd/48h/0h/0h/2h]$X" --verify-against t.txt
+file f10 "wsh(pk([aabbccdd/48h/0h/0h/2h]$X/<0;1>/*))"; row f10 - decompose --in t.txt
+# No build prints a hidden span, whatever the environment.
+ROW_ENV=MD_SCRUB_TRACE=1 row g1 - encode 'wsh(pk(@0/<0;1>/*),zqhunter2abandon)'
