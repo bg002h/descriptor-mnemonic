@@ -3,11 +3,13 @@
 # md-file-content-echo). Author: Claude Opus 5.5 (claude-opus-5-5), 2026-12-08.
 # Usage: bash scripts/spec-md-echo-gate.sh <stage>   (run from inside the repo; $HOME/.cargo/bin first in
 #   PATH; --locked everywhere; CARGO_BUILD_JOBS=6). Stages:
-#     rows   build md (or use MD=<path>) and diff design/SPEC_md_echo/red.sh's output with
-#            design/SPEC_md_echo/expected.txt (rows a1-a17, f1-f10, g1; each row's rc, stdout size and
-#            whole stderr), the spec's fixed column.
+#     rows   build md (or use MD=<path to a binary named md>: clap's Usage line prints the binary's
+#            name) and diff design/SPEC_md_echo/red.sh's output with design/SPEC_md_echo/expected.txt
+#            (rows a1-a18, a9b, c1, c2, d1-d3, f1-f10, g1; each row's rc, stdout size and whole stderr),
+#            the spec's fixed column.
 #     scan   source rules: no MD_SCRUB_TRACE, `argv_len_mark` or env read in crates/md-cli/src/no_echo.rs
-#            before its #[cfg(test)]; no `read_to_string(`, `io::stdin()` or `fs::read(` in
+#            before its #[cfg(test)]; no file or stdin read (`read_to_string(`, `io::stdin`, `fs::read(`,
+#            `File::open(`, `read_to_end(`, `read_line(`, `.read(true)`, an imported `stdin`) in
 #            crates/md-cli/src outside no_echo.rs before each file's #[cfg(test)].
 #     ci     the repo CI set (ci.yml): nextest all features, doctests, clippy -D warnings, fmt,
 #            no-default-features build, rustdoc -D warnings, the grouping and shared-ci shas, the
@@ -53,7 +55,7 @@ scan() {
   fi
   while IFS= read -r f; do
     [ "$f" = "$n" ] && continue
-    if shipped "$f" | grep -nE 'read_to_string\(|io::stdin\(\)|fs::read\(' | sed "s|^|$f:|" | grep .; then bad=1; fi
+    if shipped "$f" | grep -nE 'read_to_string\(|io::stdin\(\)|fs::read\(|File::open\(|read_to_end\(|read_line\(|\.read\(true\)|io::\{[^}]*\bstdin\b|io::stdin\b' | sed "s|^|$f:|" | grep .; then bad=1; fi
   done < <(find crates/md-cli/src -name '*.rs' | sort)
   return $bad
 }

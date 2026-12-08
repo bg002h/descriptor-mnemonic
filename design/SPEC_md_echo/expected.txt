@@ -36,8 +36,10 @@ For more information, try '--help'.
 md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
 ## a10 rc=2 stdout=0
 md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
+## a9b rc=2 stdout=0
+md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
 ## a11 rc=2 stdout=0
-md: template parse error: miniscript parse failed: unrecognized name 'md1qqqqqqqqqqqqqqqqqqqqqqqqqqq'
+md: template parse error: miniscript parse failed: unrecognized name 'md1yqfdsssj5qqcy2ctmqgv8a5xq40'
 ## a12 rc=2 stdout=0
 md: scheme kofn-recovery older: `(not echoed)` is not a number in 0..=4294967295
 ## a13 rc=2 stdout=0
@@ -50,6 +52,18 @@ md: decompose: this is not a descriptor md can parse: unrecognized name '(not ec
 md: decompose: this is not a descriptor md can parse: unrecognized name 'about'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
 ## a17 rc=2 stdout=0
 md: scheme kofn-recovery older: `(not echoed)` is not a number in 0..=4294967295
+## a18 rc=2 stdout=0
+md: seating refused: --seat @0: chunk-set 69f0e#1 — this id is not part of a collision (only one card supplied it). Use `69f0e` alone.
+## c1 rc=2 stdout=0
+md: seating refused: --from-mk1 string 1 is not a decodable mk1 string: invalid HRP: (not echoed)
+## c2 rc=2 stdout=0
+md: seating refused: --from-mk1 string 1 is not a decodable mk1 string: invalid HRP: (not echoed)
+## d1 rc=2 stdout=0
+md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
+## d2 rc=2 stdout=0
+md: path `(not echoed)`: expected <k>of<n> or keyless
+## d3 rc=2 stdout=0
+md: --path could not parse `m/48h/0h/0h/2h/0/5x` as name, hex, or literal path: invalid child number format
 ## f1 rc=2 stdout=0
 md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
 ## f2 rc=2 stdout=0

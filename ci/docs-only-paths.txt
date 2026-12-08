@@ -17,3 +17,5 @@
 - ^README\.md$
 # read by scripts/fix-bh1119-md-out-names-input-gate.sh (run by hand and by the gate)
 - ^design/FIX_bh1119_md_out_names_input/(red\.sh|expected\.txt)$
+# read by scripts/spec-md-echo-gate.sh (run by hand and by the gate)
+- ^design/SPEC_md_echo/(red\.sh|expected\.txt)$
