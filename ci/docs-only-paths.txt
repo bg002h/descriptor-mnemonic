@@ -19,3 +19,7 @@
 - ^design/FIX_bh1119_md_out_names_input/(red\.sh|expected\.txt)$
 # read by scripts/spec-md-echo-gate.sh (run by hand and by the gate)
 - ^design/SPEC_md_echo/(red\.sh|expected\.txt)$
+# read by scripts/plan-md-echo-gate.sh (run by hand and by the gate)
+- ^design/PLAN_md_echo/(rows\.sh|expected\.txt|coverage\.tsv)$
+- ^design/PLAN_md_echo\.md$
+- ^design/SPEC_v0_15_cli\.md$
