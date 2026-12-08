@@ -26,12 +26,12 @@ network, node or the user's home. The scrub reads `std::env::args_os()` and the 
 
 ## Step order
 
-Setup (once): branch `fix/md-echo-scrub` from `origin/master`, in its own worktree; copy `design/SPEC_v0_15_cli.md` R1-R10,
+Setup (once): in a new worktree, `git switch --no-track -c fix/md-echo-scrub origin/main`, then
+`git cherry-pick origin/main..origin/design/md-echo-1208`; copy `design/SPEC_v0_15_cli.md` R1-R10,
 `design/SPEC_md_echo/`, `design/PLAN_md_echo*`, `scripts/spec-md-echo-gate.sh`, `scripts/plan-md-echo-gate.sh` and the
-`ci/docs-only-paths.txt` rules from `design/md-echo-1208` (cherry-pick the design commits; they are `[skip ci]` and
-docs-only). Cargo: `C/briefs/cargo-env-standard-1124.md`; `--locked`; `cargo nextest run`; never `--release`.
+`ci/docs-only-paths.txt` rules from `design/md-echo-1208` (that cherry-pick; its commits are `[skip ci]`; they touch `design/`, `scripts/` and `ci/` only). Cargo: `C/briefs/cargo-env-standard-1124.md`; `--locked`; `cargo nextest run`; never `--release`.
 
-1. **RED commit: the tests.** `git apply --include='crates/md-cli/tests/*' md-echo-proto-r4.patch` (9 files: the 8 changed
+1. **RED commit: the tests.** `git apply --include='crates/md-cli/tests/*' /scratch/code/shibboleth/refugium-coordinator/coordinator/agent-reports/architect-md-keysplit-1208/md-echo-proto-r4.patch` (9 files: the 8 changed
    files of "Tests that change" plus the new `tests/no_argv_echo.rs`). Run
    `cargo nextest run --locked -p md-cli --no-fail-fast`: it must FAIL (seen on base 2026-12-08: 1248 tests run, 1191
    passed, 57 failed, 3 skipped; failures in `bh1119_md_out_names_input` (32), `bh1119_md_out_writes` (10),
@@ -40,7 +40,7 @@ docs-only). Cargo: `C/briefs/cargo-env-standard-1124.md`; `--locked`; `cargo nex
    scripts/spec-md-echo-gate.sh rows` must FAIL, 38 of the 47 rows differing from `expected.txt`; `bash scripts/plan-md-echo-gate.sh
    prows` must FAIL (p1-p10 on base print the old texts). Commit it locally (the PR runs CI, so the RED
    commit is pushed only together with the GREEN commit).
-2. **GREEN commit: the source.** `git apply --exclude='crates/md-cli/tests/*' md-echo-proto-r4.patch` (11 files: `build.rs`,
+2. **GREEN commit: the source and the CHANGELOG entry (Decisions below).** `git apply --exclude='crates/md-cli/tests/*' /scratch/code/shibboleth/refugium-coordinator/coordinator/agent-reports/architect-md-keysplit-1208/md-echo-proto-r4.patch` (11 files: `build.rs`,
    `src/clap_text.rs`, `src/no_echo.rs` (new, with its 9 unit tests), `src/main.rs`, `src/cmd/{descriptor,gen_man,mod,
    repair,vectors}.rs`, `src/decompose/mod.rs`, `src/seat/mod.rs`). `src/main.rs` declares the new modules. The unit
    tests live in `no_echo.rs`, so their RED is "the module does not exist" (they cannot compile on base); the rows of
@@ -52,21 +52,24 @@ docs-only). Cargo: `C/briefs/cargo-env-standard-1124.md`; `--locked`; `cargo nex
    `leakprobe.py` (expects `leaks=0`) on the build and on the no-scrub build.
 5. **Builder's report** lists the four md FOLLOWUPS lines of R10 (below), unchanged, for a direct push after the PR
    merges (the PR adds none: Brian 2026-11-20). `md-file-content-echo` closes at the build sha.
+6. **WORDING_REVIEW rows** (R10; not in the PR): the builder's report lists, verbatim, the MDE-W1, W2, W3 and W5 rows
+   of `/scratch/cache/arch-tools-clapecho/logs/wording-rows.md` lines 17-21 with R10's two changes (W2 adds the
+   `--from-mk1-file` bad-line text of R2; W5 adds "and every line md read from a file or standard input; words of any
+   script; a hidden span widens over the shared run") and the new MDE-W6 row of R10, for a direct push to
+   mnemonic-refugium `design/WORDING_REVIEW.md` after the md PR merges (`coordinator/scripts/direct-push.sh`).
 
 ### Toolkit companion change (`mnemonic-toolkit`, a separate PR on `origin/master`; not gated by the md gate)
 
-- **T1.** In `docs/manual/src/40-cli-reference/42-md.md`, line 827 (verified on `origin/master` 5e8ce546; it is the "When
-  stdout fails" paragraph): replace its last sentence with the R10 text: prints `md: cannot write the output: the --out
-  file: <error>` followed by `. It is unchanged.` or `. Nothing was written.` when md can see that is so, and exits 32,
-  and an existing file is left unchanged; then the new sentence: an error names a file by its flag and never prints the
-  text of an argument or of a file it read: text it shares with one becomes `(not echoed)` (`md: template parse error:
-  miniscript parse failed: unrecognized name '(not echoed)'`).
-- **T2.** Line 829 (the "When an output is one of the inputs" paragraph): replace the quoted refusal with `md: the --out
-  file is the same file as the --in file (the same path, a symlink, a hard link or a standard-stream name), and md does
-  not write into a file it reads its input from. Write to a new name.` The paragraph already says it names both flags
-  and exits 8.
-- **T3.** No new manual line. A grep of the manual on 5e8ce546 for the other old texts (`is unchanged`, `(it starts`,
-  `no md1 strings`, `unrecognized subcommand`, `was not written`, `is the same file as`) finds no other md quote.
+- **T1.** In `docs/manual/src/40-cli-reference/42-md.md` (lines verified on `origin/master` 5e8ce546), three exact
+  replacements, each old string occurring once:
+  (827) old `prints `md: cannot write the output: <FILE>: <error>` followed by `. <FILE> is unchanged.` or `. Nothing was written.` when md can see that is so, and exits 32, and an existing file is left unchanged.`
+  new `prints `md: cannot write the output: the --out file: <error>` followed by `. It is unchanged.` or `. Nothing was written.` when md can see that is so, and exits 32, and an existing file is left unchanged. An error names a file by its flag and never prints the text of an argument or of a file it read: text it shares with one becomes `(not echoed)` (`md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'`).`
+  (829) old `It names both and exits 8 (`md: --out tpl.txt is the same file as --in tpl.txt (the same path,`
+  new `It names both flags and exits 8 (`md: the --out file is the same file as the --in file (the same path,`
+  (232) old `stderr ends `md: --out FILE was not written: the composition is NOT spend-equal to --verify-against.``
+  new `stderr ends `md: the --out file was not written: the composition is NOT spend-equal to --verify-against.``
+- **T2.** No new manual line. A grep of `docs/manual` on 5e8ce546 for `is unchanged`, `(it starts`, `no md1 strings`,
+  `was not written`, `is the same file as`, `no BIP-388 template`, `mkdir "` finds md quotes only at 232, 827 and 829.
 - Gate for T1-T3: `make -C docs/manual anchor-check` and `markdownlint-cli2` on the file, plus the toolkit's `manual`
   CI job (`make -C docs/manual audit`, whose `verify-examples` replays transcripts against the pinned md: the change
   lands after the md PR merges and the toolkit pin moves, or the transcripts that quote the old text move with it).
@@ -140,8 +143,11 @@ are covered by the spec rows and unit rows by name); a sentence with no row is a
 - RED/GREEN split: tests first (step 1), source second (step 2); the unit tests ride with the new module (see step 2).
 - The R2/R3 texts the patch's tests do not pin are pinned by plan rows p1-p10, run by the gate, not by `cargo nextest`.
   They are not added to the PR's test files: the spec's own rows live in the same form (`red.sh` plus `expected.txt`).
-- No `CHANGELOG.md` entry is part of this change (R8 lists the files and names none). Filed as a Nit for the
-  coordinator: `- [md-echo-changelog] status=open grade=N kind=docs owner=none filed=2026-12-08 src=design/PLAN_md_echo.md repo=md :: CHANGELOG.md has no entry for the md echo scrub (error texts of R2/R3 change); add one at the next release prep.`
+- `CHANGELOG.md` (coordinator ruling 2026-12-08: md keeps a CHANGELOG; R8 names none): the GREEN commit (step 2) makes
+  two edits, verbatim. (a) Line 14, old `It prints `md: --out FILE was not written: the composition is NOT spend-equal to
+  --verify-against.` and exits 1`, new `It prints `md: the --out file was not written: the composition is NOT spend-equal
+  to --verify-against.` and exits 1`. (b) Under `## md-cli [Unreleased]` / `### Security`, a new first bullet:
+  `- **md no longer prints the text of an argument, or of a file or standard input it read, in an error** (a recovery phrase, passphrase or seed fragment put in the wrong place reached stderr). A clap error says `at position <i> (not echoed)` instead of quoting the value; a file is named by its flag (`the --in file`, `the --out file`, `the --from-mk1-file file`, `the --verify-against file`), never by its path; the `--separator` reasons and the `--from-mk1-file` bad-line refusal no longer quote what was typed or read; any other text an error shares with an argument or with a line md read becomes `(not echoed)`. Exit codes, standard output and a written `--out` file do not change (MDE-W1..W5, md-file-content-echo; design/SPEC_v0_15_cli.md R1-R5).`
 
 ## Gate and what it does not cover
 
