@@ -86,7 +86,7 @@ D1. In the md1 readers (`decode`, `verify`, `inspect`, `bytecode`, `repair`), wh
     both read stdin, …`; R6: `md decode "$M" - -` gives `the second positional and the third positional`). The
     ordinal words are `first` to `tenth`, then the numeral with its English suffix (`11th`, `12th`, `13th`,
     `21st`, `22nd`, `23rd`, `101st`, `111th`). A single `-` reads stdin as today (R9); that is the remedy the text names (R12). Narrowing
-    of §6j J1 (W6): `md decode --in - -` (and `repair` etc.) keeps clap's exit-64 text `error: the argument '--in
+    of §6j J1 (W6): `md decode --in - -` (and `verify`, `inspect`, `bytecode`; `repair` and `decompose` name `[MD1_STRINGS]...` and `[DESCRIPTORS]...`) keeps clap's exit-64 text `error: the argument '--in
     <FILE>' cannot be used with '[STRINGS]...'`, not `<J2p>`, because clap's conflict between `--in` and a
     positional comes first, as for any `--in X` with a positional; exit and timing (before any read) match J2,
     the text does not. No code change (R13, pin).
@@ -279,7 +279,7 @@ R29) make their own terminal with util-linux `script(1)` under `timeout`. Fixtur
 `M` = `md1yqpqqxqq8xtwhw4xwn4qh` (`md encode 'wpkh(@0/<0;1>/*)'`); `C1`, `C2` = the two mk1 strings of `mk encode
 --xpub <K> --origin-fingerprint 73c5da0a --origin-path m/84h/1h/0h --from-md1 M`, <K> the account key m/84'/1'/0'
 of the BIP-39 test phrase `abandon` x11 `about` on test networks; `D` = that key's `wpkh(…/<0;1>/*)`
-descriptor. `<J2>` is §2's text.
+descriptor. `<J2>` and `<J2p>` are §2's texts.
 
 | row | what | today (appendix) | GREEN |
 |---|---|---|---|
