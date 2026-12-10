@@ -172,7 +172,7 @@ pub fn read_descriptor_file(path: &std::path::Path) -> Result<Vec<String>, CliEr
 /// three-OS test matrix) does not have. Closes
 /// `md-decompose-does-not-read-stdin`.
 pub fn read_descriptor_stdin() -> Result<Vec<String>, CliError> {
-    let buf = crate::no_echo::read_stdin()
+    let buf = crate::no_echo::read_stdin("the descriptor", "--in")
         .map_err(|e| CliError::read_failure(format_args!("stdin read"), &e))?;
     if looks_like_json(&buf) {
         return Err(json_refusal());

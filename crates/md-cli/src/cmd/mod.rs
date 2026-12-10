@@ -53,11 +53,11 @@ pub fn read_md1_inputs(
     flag: &str,
 ) -> Result<Vec<String>, CliError> {
     let Some(path) = in_file else {
-        return read_md1_strings(args);
+        return read_md1_strings(args, "--in");
     };
     // `-` is stdin (§6j J1), tested before anything else; a file named `-` is `./-`.
     if path == std::path::Path::new("-") {
-        return read_md1_strings(&["-".to_string()]);
+        return read_md1_strings(&["-".to_string()], "--in");
     }
     // The FLAG is named in the refusal, never the path as typed (MDE-W2): a
     // bare "No such file or directory" is the one message an operator cannot
@@ -90,7 +90,7 @@ pub fn read_template_file(path: &std::path::Path) -> Result<String, CliError> {
     if path == std::path::Path::new("-") {
         // `-` is stdin (§6j J1); through `no_echo` so a parse error that quotes
         // the template is scrubbed.
-        let buf = crate::no_echo::read_stdin()
+        let buf = crate::no_echo::read_stdin("the BIP-388 template", "--in")
             .map_err(|e| CliError::read_failure(format_args!("stdin read"), &e))?;
         let t = buf.trim();
         if t.is_empty() {
@@ -129,8 +129,25 @@ pub fn read_template_file(path: &std::path::Path) -> Result<String, CliError> {
 pub fn write_artifact(path: &std::path::Path, body: &str) -> Result<(), CliError> {
     let stdio = names_standard_stream(path);
     let before = if stdio { Snap::Other } else { Snap::take(path) };
+    // D13: an existing regular file is replaced. A stream alias is never
+    // noticed (`stdio_alias_of` is None for a regular file under /dev/shm).
+    #[cfg(unix)]
+    let alias = stdio_alias_of(path).is_some();
+    #[cfg(not(unix))]
+    let alias = false;
+    let replaces = !alias && std::fs::metadata(path).is_ok_and(|m| m.is_file());
     match mnemonic_io_lib::write::write_private(path, body.as_bytes()) {
-        Ok(()) => Ok(()),
+        Ok(()) => {
+            if replaces {
+                // Printed directly: a success line, and J9 lets it carry the
+                // path; `shown` would scrub the typed path.
+                match shell_word(path) {
+                    Some(w) => eprintln!("md: replaced {w}"),
+                    None => eprintln!("md: replaced the --out file"),
+                }
+            }
+            Ok(())
+        }
         Err(e) => {
             // R2 (T6): one line, exit 32. The state sentence is said only when a
             // second look confirms it; a standard-stream alias is written into
@@ -142,6 +159,70 @@ pub fn write_artifact(path: &std::path::Path, body: &str) -> Result<(), CliError
             )))
         }
     }
+}
+
+/// One shell word for a path printed in a line (§6h; the same rule as me's
+/// `shell_word`). `None` is the placeholder: a path that is not UTF-8, or holds
+/// an ASCII control character or a backslash, is not rendered, so the line never
+/// names a different file. A leading `-` gets `./`. A path made only of
+/// `A-Z a-z 0-9 _ . / , : @ + -` prints as is; anything else is single-quoted,
+/// each `'` written `'\''`. An empty path is quoted too, so it stays one word.
+pub fn shell_word(path: &std::path::Path) -> Option<String> {
+    let s = path.to_str()?;
+    if s.chars().any(|c| c.is_ascii_control() || c == '\\') {
+        return None;
+    }
+    let s = if s.starts_with('-') {
+        format!("./{s}")
+    } else {
+        s.to_string()
+    };
+    let plain = |c: char| c.is_ascii_alphanumeric() || "_./,:@+-".contains(c);
+    Some(if !s.is_empty() && s.chars().all(plain) {
+        s
+    } else {
+        format!("'{}'", s.replace('\'', "'\\''"))
+    })
+}
+
+/// The place word for the `n`th positional (1-based): `first` to `tenth`, then
+/// the numeral with its English suffix (`11th`, `12th`, `13th`, `21st`, `22nd`,
+/// `23rd`, `101st`, `111th`).
+pub fn ordinal(n: usize) -> String {
+    const WORDS: [&str; 10] = [
+        "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth",
+        "tenth",
+    ];
+    if (1..=10).contains(&n) {
+        return WORDS[n - 1].to_string();
+    }
+    let suffix = match (n % 100, n % 10) {
+        (11..=13, _) => "th",
+        (_, 1) => "st",
+        (_, 2) => "nd",
+        (_, 3) => "rd",
+        _ => "th",
+    };
+    format!("{n}{suffix}")
+}
+
+/// §6j J2 for md's positional readers (FIX_stdio_contract D1, D2): two or more
+/// positional values exactly `-` are refused, exit 64, before anything is read.
+/// The two places are named by their order among the positional values.
+pub fn refuse_two_dashes(args: &[String]) -> Result<(), CliError> {
+    let mut dashes = args
+        .iter()
+        .enumerate()
+        .filter(|(_, a)| a.as_str() == "-")
+        .map(|(i, _)| i + 1);
+    if let (Some(a), Some(b)) = (dashes.next(), dashes.next()) {
+        return Err(CliError::Usage(format!(
+            "the {} positional and the {} positional both read stdin, and stdin can be read once. Give `-` once.",
+            ordinal(a),
+            ordinal(b)
+        )));
+    }
+    Ok(())
 }
 
 /// One input of a verb, for [`refuse_output_names_input`]: where it is read from,
@@ -351,16 +432,26 @@ pub fn refuse_output_names_input(
         // A stream alias (`/dev/stdout`, `/dev/fd/N`, ...) is decided by the open
         // descriptor only, never by a path `stat` (which on macOS is not the
         // redirected file); any other `--out` is compared by path.
+        //
+        // D12 (§6j J8): `-` is never the same file as an `--out` path, so the
+        // path comparison leaves out every stdin input; only the stream-alias
+        // branch can name stdin.
+        let by_path = || {
+            let idx: Vec<usize> = (0..eps.len())
+                .filter(|&i| !matches!(eps[i], mnemonic_io_lib::write::Endpoint::Stdin))
+                .collect();
+            let sub: Vec<mnemonic_io_lib::write::Endpoint<'_>> =
+                idx.iter().map(|&i| eps[i]).collect();
+            mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &sub)
+                .map(|j| idx[j])
+        };
         #[cfg(unix)]
         let hit = match stream_alias_input(o, &eps) {
             Some(h) => h,
-            None => {
-                mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &eps)
-            }
+            None => by_path(),
         };
         #[cfg(not(unix))]
-        let hit =
-            mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &eps);
+        let hit = by_path();
         if let Some(i) = hit {
             return Err(CliError::Refused(format!(
                 "the --out file is the same file as {} (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.",
@@ -458,13 +549,15 @@ fn names_standard_stream(path: &std::path::Path) -> bool {
     false
 }
 
-pub fn read_md1_strings(args: &[String]) -> Result<Vec<String>, CliError> {
+pub fn read_md1_strings(args: &[String], flag: &str) -> Result<Vec<String>, CliError> {
+    // D1: two `-` are refused before anything is read.
+    refuse_two_dashes(args)?;
     let mut out = Vec::with_capacity(args.len());
     let mut consumed_stdin = false;
     for a in args {
         if a == "-" && !consumed_stdin {
             consumed_stdin = true;
-            let buf = crate::no_echo::read_stdin()
+            let buf = crate::no_echo::read_stdin("the md1 strings, one per line,", flag)
                 .map_err(|e| CliError::read_failure(format_args!("stdin read"), &e))?;
             for line in buf.lines() {
                 // mstring display-grouping (SPEC §3.2): strip separators so a
@@ -476,7 +569,7 @@ pub fn read_md1_strings(args: &[String]) -> Result<Vec<String>, CliError> {
                 }
             }
         } else if a == "-" {
-            // Already consumed stdin; ignore additional `-` markers.
+            // Unreachable: `refuse_two_dashes` refused a second `-` above.
         } else {
             out.push(strip_display_separators(a));
         }
@@ -617,5 +710,47 @@ mod in_dash_tests {
             f.endpoint,
             mnemonic_io_lib::write::Endpoint::Path(_)
         ));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ordinal, shell_word};
+    use std::path::Path;
+
+    #[test]
+    fn shell_word_quotes_and_prefixes() {
+        assert_eq!(shell_word(Path::new("r.txt")).as_deref(), Some("r.txt"));
+        assert_eq!(shell_word(Path::new("-r.txt")).as_deref(), Some("./-r.txt"));
+        assert_eq!(
+            shell_word(Path::new("a b.txt")).as_deref(),
+            Some("'a b.txt'")
+        );
+        assert_eq!(shell_word(Path::new("it's")).as_deref(), Some("'it'\\''s'"));
+    }
+
+    #[test]
+    fn shell_word_placeholder_for_unprintable_paths() {
+        for p in ["r\tx", "r\nx", "r\u{1b}x", "r\u{7f}x", "r\\x"] {
+            assert_eq!(shell_word(Path::new(p)), None, "{p:?}");
+        }
+    }
+
+    #[test]
+    fn stdin_ordinals() {
+        for (n, w) in [
+            (1, "first"),
+            (10, "tenth"),
+            (11, "11th"),
+            (12, "12th"),
+            (13, "13th"),
+            (21, "21st"),
+            (22, "22nd"),
+            (23, "23rd"),
+            (101, "101st"),
+            (111, "111th"),
+        ] {
+            assert_eq!(ordinal(n), w, "{n}");
+        }
     }
 }

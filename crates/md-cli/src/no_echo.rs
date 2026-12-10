@@ -577,17 +577,38 @@ fn remember(text: &str) {
         .extend(text.lines().map(String::from));
 }
 
-/// Read a file the holder named, and remember its text for [`shown`].
+/// Remove one leading U+FEFF from `text`, in place (§6j J4): no second copy of
+/// the text is made. A second BOM is kept.
+fn strip_leading_bom(text: &mut String) {
+    if text.starts_with('\u{feff}') {
+        text.drain(..'\u{feff}'.len_utf8());
+    }
+}
+
+/// Read a file the holder named, remove one leading BOM, and remember its text
+/// for [`shown`].
 pub(crate) fn read_path(path: &std::path::Path) -> std::io::Result<String> {
-    let text = std::fs::read_to_string(path)?;
+    let mut text = std::fs::read_to_string(path)?;
+    strip_leading_bom(&mut text);
     remember(&text);
     Ok(text)
 }
 
-/// Read standard input, and remember its text for [`shown`].
-pub(crate) fn read_stdin() -> std::io::Result<String> {
+/// Read standard input, remove one leading BOM, and remember its text for
+/// [`shown`]. When stdin is a terminal, first print the §6j J3 line on stderr
+/// (FIX_stdio_contract D6): `what` names what is read and `flag` the flag that
+/// takes a file instead. The line holds no input, so it does not go through
+/// [`shown`]; the terminal is left as it is, so what is typed stays visible.
+pub(crate) fn read_stdin(what: &str, flag: &str) -> std::io::Result<String> {
+    use std::io::IsTerminal;
+    if std::io::stdin().is_terminal() {
+        eprintln!(
+            "md: reading {what} from stdin — end with Ctrl-D. (Or give it with {flag} FILE.)"
+        );
+    }
     let mut text = String::new();
     std::io::Read::read_to_string(&mut std::io::stdin(), &mut text)?;
+    strip_leading_bom(&mut text);
     remember(&text);
     Ok(text)
 }
@@ -608,7 +629,20 @@ pub(crate) fn shown(msg: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::scrub;
+    use super::{scrub, strip_leading_bom};
+
+    #[test]
+    fn bom_removed_once() {
+        for (input, want) in [
+            ("\u{feff}x", "x"),
+            ("\u{feff}\u{feff}x", "\u{feff}x"),
+            ("x", "x"),
+        ] {
+            let mut t = input.to_string();
+            strip_leading_bom(&mut t);
+            assert_eq!(t, want, "{input:?}");
+        }
+    }
 
     fn argv(a: &[&str]) -> Vec<String> {
         std::iter::once("md")

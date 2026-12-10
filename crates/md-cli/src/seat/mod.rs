@@ -252,7 +252,7 @@ pub fn read_mk1_file(path: &std::path::Path) -> Result<Vec<String>, CliError> {
     // `-` is stdin (§6j J1); its texts name `--from-mk1-file -`, not a file.
     let dash = path == std::path::Path::new("-");
     let text = if dash {
-        crate::no_echo::read_stdin()
+        crate::no_echo::read_stdin("the mk1 strings, one per line,", "--from-mk1-file")
             .map_err(|e| CliError::read_failure(format_args!("--from-mk1-file -"), &e))?
     } else {
         crate::no_echo::read_path(path)

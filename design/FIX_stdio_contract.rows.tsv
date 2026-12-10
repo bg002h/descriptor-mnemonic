@@ -1,0 +1,75 @@
+# FIX_stdio_contract rows (md): id TAB command. Each runs under bash -c in a fresh empty directory, the md binary first on PATH.
+# An O row is the oracle (today's output that its R row must equal after the fix). A row named in §5 as a pin passes today.
+# Fixtures (public test data; signet): M is `md encode 'wpkh(@0/<0;1>/*)'`; C1, C2 are `mk encode --xpub <K> --origin-fingerprint 73c5da0a --origin-path m/84h/1h/0h --from-md1 M`, <K> the BIP-39 `abandon x11 about` account key m/84'/1'/0' on test networks (master fingerprint 73c5da0a); D is that key's wpkh descriptor.
+R0	command -v md; md --version
+R1	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode - - < m.txt
+R2	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md verify --template 'wpkh(@0/<0;1>/*)' - - < m.txt
+R3	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md inspect - - < m.txt >/dev/null
+R4	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md bytecode - - < m.txt >/dev/null
+R5	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md repair - - < m.txt
+R6	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode "$M" - - < m.txt
+R7	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --verify-against - --network signet < c.txt
+R8	D='wpkh([73c5da0a/84h/1h/0h]tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M/<0;1>/*)'; printf '%s\n' "$D" > d.txt; md decompose - - --network signet < d.txt
+R9	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode - < m.txt
+R10	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 2>/dev/null > k.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet < k.txt 2>&1 >/dev/null | grep -c 'SPEND-EQUAL'
+R11	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode - - < m.txt >> m.txt; rc=$?; wc -l < m.txt; exit $rc
+R12	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode - < m.txt 2>/dev/null; echo "remedy exit $?"
+R13	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode --in - - < m.txt
+R20	sleep 4 | timeout 2 script -qfec 'md decode -' /dev/null | grep -c 'md: reading .* from stdin — end with Ctrl-D'
+R21	sleep 4 | timeout 2 script -qfec 'md decode -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R22	sleep 4 | timeout 2 script -qfec 'md inspect --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R23	sleep 4 | timeout 2 script -qfec 'md decompose - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the descriptor from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R24	sleep 4 | timeout 2 script -qfec 'md encode --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the BIP-388 template from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R25	sleep 4 | timeout 2 script -qfec 'md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the mk1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --from-mk1-file FILE.)'
+R26	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; sleep 4 | timeout 2 script -qfec 'md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --verify-against FILE.)'
+R27	md decode - < /dev/null 2>&1 | grep -c 'from stdin'
+R28	(sleep 1; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh; sleep 3) | timeout 3 script -qfec 'md decode -' /dev/null 2>/dev/null | grep -c md1yqpqqxqq8xtwhw4xwn4qh
+R29	sleep 4 | timeout 2 script -qfec 'md decode - -' /dev/null | tr -d '\r' | grep -c -e 'from stdin — end with Ctrl-D' -e 'both read stdin'
+R30	printf '\xef\xbb\xbf%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md decode -
+O30	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md decode -
+R31	printf '\xef\xbb\xbf%s\r\n' md1yqpqqxqq8xtwhw4xwn4qh > b.txt; md decode --in b.txt
+O31	printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh > b.txt; md decode --in b.txt
+R32	printf '\xef\xbb\xbf%s\n' 'wpkh(@0/<0;1>/*)' | md encode --in -
+O32	printf '%s\n' 'wpkh(@0/<0;1>/*)' | md encode --in -
+R33	printf '\xef\xbb\xbf%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in t.txt
+O33	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in t.txt
+R34	D='wpkh([73c5da0a/84h/1h/0h]tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M/<0;1>/*)'; printf '\xef\xbb\xbf%s\n' "$D" | md decompose - --network signet --emit keys
+O34	D='wpkh([73c5da0a/84h/1h/0h]tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M/<0;1>/*)'; printf '%s\n' "$D" | md decompose - --network signet --emit keys
+R35	D='wpkh([73c5da0a/84h/1h/0h]tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M/<0;1>/*)'; printf '\xef\xbb\xbf%s\n' "$D" > d.txt; md decompose --in d.txt --network signet --emit keys
+O35	D='wpkh([73c5da0a/84h/1h/0h]tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M/<0;1>/*)'; printf '%s\n' "$D" > d.txt; md decompose --in d.txt --network signet --emit keys
+R36	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '\xef\xbb\xbf%s\n%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1
+O36	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1
+R37	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '\xef\xbb\xbf%s\n%s\n' "$C1" "$C2" | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --network signet --emit md1
+O37	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n%s\n' "$C1" "$C2" | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --network signet --emit md1
+R38	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 2>/dev/null > k.txt; { printf '\xef\xbb\xbf'; cat k.txt; } | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet 2>&1 >/dev/null | head -n 1
+O38	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 2>/dev/null > k.txt; cat k.txt | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet 2>&1 >/dev/null | head -n 1
+R39	printf '\xef\xbb\xbf\xef\xbb\xbf%s\n' md1yqpqqxqq8xtwhw4xwn4qh | md decode -
+R40	printf '\r\n%s\r\n\r\n' md1yqpqqxqq8xtwhw4xwn4qh | md decode -
+R41	md decode "$(printf '\xef\xbb\xbf')md1yqpqqxqq8xtwhw4xwn4qh"
+R50	md encode 'wpkh(@0/<0;1>/*)' --out -; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+O50	md encode 'wpkh(@0/<0;1>/*)'; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+R51	md encode 'wpkh(@0/<0;1>/*)' --json --out -; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+R52	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out -; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+O52	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+R53	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in - --out - < t.txt; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+O53	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in - < t.txt; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+R54	md gen-man --out - >/dev/null; rc=$?; test -d ./- && echo 'a directory ./- exists'; exit $rc
+R55	md encode 'wpkh(@0/<0;1>/*)' --out ./-; rc=$?; test -f ./- && echo 'a file ./- exists'; exit $rc
+R56	md descriptor md1yqpqqxqq8xtwhw4xwn4qh --out -
+R60	printf old > r.txt; md encode 'wpkh(@0/<0;1>/*)' --out r.txt 2>&1 >/dev/null | grep -c '^md: replaced r.txt$'
+R61	printf old > r.txt; md encode 'wpkh(@0/<0;1>/*)' --out r.txt; rc=$?; cat r.txt; exit $rc
+R62	md encode 'wpkh(@0/<0;1>/*)' --out new.txt 2>&1 | grep -c replaced
+R63	printf old > 'a b.txt'; md encode 'wpkh(@0/<0;1>/*)' --out 'a b.txt' 2>&1 >/dev/null | head -n 1
+R64	printf old > ./-r.txt; md encode 'wpkh(@0/<0;1>/*)' --out=-r.txt 2>&1 >/dev/null | head -n 1
+R65	f=$(printf 'r\tx.txt'); printf old > "$f"; md encode 'wpkh(@0/<0;1>/*)' --out "$f" 2>&1 >/dev/null | head -n 1
+R66	printf old > t.txt; ln -s t.txt l.txt; md encode 'wpkh(@0/<0;1>/*)' --out l.txt 2>&1 >/dev/null | head -n 1; test -L l.txt && echo 'l.txt is still a link'
+R67	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; printf old > o.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out o.txt 2>&1 >/dev/null | head -n 2
+R68	printf old > r.txt; md encode 'wpkh(@0/<0;1>/*)' --json --out r.txt; rc=$?; cat r.txt; exit $rc
+R69	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in t.txt --out t.txt; rc=$?; cat t.txt; exit $rc
+R70	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in - --out t.txt < t.txt; rc=$?; cat t.txt; exit $rc
+R71	mkdir d; md encode 'wpkh(@0/<0;1>/*)' --out d
+R72	md encode 'wpkh(@0/<0;1>/*)' --out /dev/stdout > s.txt 2> e.txt; rc=$?; cat s.txt e.txt; exit $rc
+R73	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out c.txt; rc=$?; wc -l < c.txt; exit $rc
+R74	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in - --out /dev/fd/0 < t.txt; rc=$?; cat t.txt; exit $rc
+R75	f=$(mktemp /dev/shm/md-r.XXXXXX); md encode 'wpkh(@0/<0;1>/*)' --out "$f" 2>&1 >/dev/null | grep -c '^md: replaced '; rm -- "$f"
+R76	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in /dev/stdin --out t.txt < t.txt; rc=$?; cat t.txt; exit $rc
