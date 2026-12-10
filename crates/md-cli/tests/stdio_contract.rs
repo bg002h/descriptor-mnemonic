@@ -437,6 +437,7 @@ fn stdio_r64_replaced_leading_dash_gets_dot_slash() {
     assert_stdout_is("R64", 0, "md: replaced ./-r.txt\n");
 }
 
+#[cfg(unix)]
 #[test]
 fn stdio_r65_replaced_unprintable_path_named_by_flag() {
     assert_stdout_is("R65", 0, "md: replaced the --out file\n");
