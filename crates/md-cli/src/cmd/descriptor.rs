@@ -358,7 +358,7 @@ fn resolve_verify_against(arg: &str) -> Result<Descriptor, CliError> {
     let is_dash = arg == "-";
     let is_file = !is_dash && std::path::Path::new(arg).is_file();
     let strings: Vec<String> = if is_dash {
-        crate::cmd::read_md1_strings(&["-".to_string()])?
+        crate::cmd::read_md1_strings(&["-".to_string()], "--verify-against")?
     } else if is_file {
         crate::cmd::read_md1_inputs(&[], Some(std::path::Path::new(arg)), "--verify-against")?
     } else {

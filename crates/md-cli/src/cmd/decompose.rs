@@ -34,6 +34,11 @@ pub struct DecomposeArgs<'a> {
 }
 
 pub fn run(a: DecomposeArgs<'_>) -> Result<u8, CliError> {
+    // D2 (§6j J2): two or more `-` positionals are refused before anything is
+    // read; `D -` (one `-` beside a descriptor) is unchanged.
+    if a.in_file.is_none() {
+        crate::cmd::refuse_two_dashes(a.descriptors)?;
+    }
     let raw = match a.in_file {
         Some(p) => crate::decompose::read_descriptor_file(p)?,
         // R7 -- `-` on the positional reads stdin, the convention every

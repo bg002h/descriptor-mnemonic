@@ -296,7 +296,8 @@ unchanged** — so a mistyped input can never read as "not equal", the
 exact false signal the FOLLOWUP warns invites re-cutting a good
 plate. `--verify-against` is admissible on every `md descriptor`
 input mode that composes a descriptor. `--verify-against -` reads the md1 strings from stdin; `-` is tested
-before the file test, so a file named `-` is `./-` (§6j J1). Rows: an equal cross-form pair
+before the file test, so a file named `-` is `./-` (§6j J1). With `--from-mk1-file -` as well it is refused before
+anything is read, exit 64 (§6j J2). Rows: an equal cross-form pair
 (exit 0); a one-xpub-off negative (exit 5, message names the values
 half); an origins-differ pair (exit 0, EQUAL); a garbage
 `--verify-against` argument (exit 1, and stderr is a decode error,
@@ -319,7 +320,8 @@ keep-in-sync obligation (`template.rs:53-62` documents that hazard).
 decomposes identically to its `/<0;1>/*` rewrite.
 
 **R7 — decompose reads `-`.** The positional accepts `-`, and so does `--in`
-(≡ `--in /dev/stdin`; §6j J1), and the not-a-descriptor refusal names `--in`
+(≡ `--in /dev/stdin`; §6j J1; a second `-` positional is refused, exit 64, §6j J2), and the
+not-a-descriptor refusal names `--in`
 and `-`.
 
 **R8 — decompose `--json`: PARKED (ruled in the walk).** Trigger

@@ -131,7 +131,10 @@ enum Command {
         /// have without `--json` (grouped only under `--group-size`); with
         /// `--json` the JSON still goes to stdout. The chunk-set-id and the
         /// advisories still go to stderr. Refused (exit 8) when FILE is the
-        /// --in file, or, with --json, when stdout is FILE.
+        /// --in file, or, with --json, when stdout is FILE; stdin read through `--in -` counts
+        /// only when FILE names stdin's own stream (`/dev/stdin`, `/dev/fd/0`). Replacing an
+        /// existing file prints `md: replaced FILE` on stderr. `--out -` is stdout (with --json
+        /// it is refused, exit 64); a file named `-` is `./-`.
         #[arg(long = "out", value_name = "FILE")]
         out_file: Option<std::path::PathBuf>,
         /// Compile a sub-Miniscript-Policy expression into a template (cli-compiler).
@@ -585,7 +588,9 @@ enum Command {
         /// writes nothing to FILE. The file holds exactly what stdout would have
         /// (grouped only under `--group-size`); the chunk-set-id and the
         /// advisories still go to stderr. Refused (exit 8) when FILE is the
-        /// --from-mk1-file or --verify-against file. Only meaningful with `--emit
+        /// --from-mk1-file or --verify-against file. Replacing an existing file prints
+        /// `md: replaced FILE` on stderr. `--out -` is stdout; a file named `-` is `./-`. Only
+        /// meaningful with `--emit
         /// md1` -- `requires = "emit"` refuses it structurally rather than
         /// silently discarding it on the plain descriptor row (the I4
         /// defect class this cycle keeps naming on this verb).
@@ -1045,6 +1050,16 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             json,
             experimental,
         } => {
+            // FIX_stdio_contract D10, D9 (§6j J6): `--out -` with `--json` is
+            // refused before anything is read; otherwise `--out -` is "no --out",
+            // mapped before the guard so no file named `-` is written.
+            if json && out_file.as_deref() == Some(std::path::Path::new("-")) {
+                return Err(CliError::Usage(
+                    "--out - and --json both write to stdout; give --out FILE, or leave out --out."
+                        .into(),
+                ));
+            }
+            let out_file = out_file.filter(|p| p.as_os_str() != "-");
             // FIX_bh1119_md_out_names_input S2: the guard is the first statement.
             cmd::refuse_output_names_input(
                 out_file.is_none() || json,
@@ -1258,6 +1273,8 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             experimental,
             allow_invalid_miniscript,
         } => {
+            // FIX_stdio_contract D9 (§6j J6): `--out -` is "no --out".
+            let out_file = out_file.filter(|p| p.as_os_str() != "-");
             // FIX_bh1119_md_out_names_input S2/S3: first statement. Inputs in
             // order: --from-mk1-file, then --verify-against when it is a file
             // (the `is_file` test `resolve_verify_against` uses).
@@ -1279,6 +1296,15 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 false,
                 &inputs,
             )?;
+            // FIX_stdio_contract D3 (§6j J2): two stdin readers, refused before any read.
+            if from_mk1_file.as_deref() == Some(std::path::Path::new("-"))
+                && verify_against.as_deref() == Some("-")
+            {
+                return Err(CliError::Usage(
+                    "--from-mk1-file and --verify-against both read stdin, and stdin can be read once. Give `-` to one of them and a file to the other."
+                        .into(),
+                ));
+            }
             let chain = if change { Some(1) } else { chain };
             cmd::build::check_from_mk1_arity(
                 &phrases,

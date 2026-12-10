@@ -237,7 +237,7 @@ These are the old and new texts:
 | mk1 file empty | `--from-mk1-file <path>: no mk1 strings in this file.` | `the --from-mk1-file file holds no mk1 strings.` |
 | mk1 file bad line | `--from-mk1-file <path>: line <n> is not an mk1 string (it starts `<first 12 chars>`). …` | `the --from-mk1-file file: line <n> is not an mk1 string (it does not start with mk1). Blank lines and `#` comments are skipped; anything else is refused rather than ignored.` |
 | `--out` write error | `md: cannot write the output: <FILE>: <error>. <FILE> is unchanged.` | `md: cannot write the output: the --out file: <error>. It is unchanged.` (or `. Nothing was written.`; rc 32) |
-| `--out` is an input | `md: --out <OUT> is the same file as <INPUT> (…)` | `md: the --out file is the same file as <INPUT> (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.` (rc 8), <INPUT> = `the --in file`, `the --verify-against file`, `the --from-mk1-file file` or `standard input` |
+| `--out` is an input | `md: --out <OUT> is the same file as <INPUT> (…)` | `md: the --out file is the same file as <INPUT> (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.` (rc 8), <INPUT> = `the --in file`, `the --verify-against file`, `the --from-mk1-file file` or `standard input` (`standard input` only for an `--out` that names stdin's own stream, such as `/dev/stdin` or `/dev/fd/0`: stdin read through `-` is never the same file as an `--out` path, §6j J8) |
 | `--out` is stdout | `--out <OUT> and standard output are the same file (…)` | `the --out file and standard output are the same file (…)` (rest unchanged; rc 8) |
 | `--verify-against` file did not decode | `--verify-against <arg>: a file exists at this path and was read as one (…)` | `--verify-against: a file exists at the path given and was read as one (same convention as --in/--from-mk1-file), but its content did not decode: <e>` |
 | `--verify-against` literal did not decode | `--verify-against <arg>: no file exists at this path, so it was read as a literal md1 string, …` | `--verify-against: no file exists at the path given, so the value was read as a literal md1 string, which did not decode: <e>` |
@@ -423,9 +423,10 @@ bad-line text no longer quotes 12 characters (R2).
 
 Every read of a file or standard input in md-cli goes through one of two functions:
 - `no_echo::read_path(path) -> io::Result<String>`;
-- `no_echo::read_stdin() -> io::Result<String>`.
+- `no_echo::read_stdin(what, flag) -> io::Result<String>`, which first prints the §6j J3 line on stderr when stdin
+  is a terminal (`design/FIX_stdio_contract.md` D6).
 
-Each one records every line of the text it returns in a process-wide list. `shown` adds those lines
+Each one removes one leading U+FEFF (§6j J4; a second one is kept), then records every line of the text it returns in a process-wide list. `shown` adds those lines
 to the sources. The readers this covers on base f3d27df4:
 
 | site | base echo | fixed |
