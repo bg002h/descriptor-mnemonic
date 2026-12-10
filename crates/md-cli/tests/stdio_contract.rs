@@ -158,11 +158,14 @@ fn stdio_r10_verify_against_dash_alone_reads_stdin() {
     assert_stdout_is("R10", 0, "1\n");
 }
 
+#[cfg(unix)]
+// Windows cannot identify a redirected standard stream through io-lib's same_file, so the exit-8 refusal is unix only.
 #[test]
 fn stdio_r11_same_file_guard_before_dash_dash() {
     let o = run("R11");
     assert_eq!(o.code, 8, "{}", o.stderr);
-    assert_eq!(o.stdout, "1\n");
+    // macOS `wc -l` pads its count with spaces; the count itself is asserted exactly.
+    assert_eq!(o.stdout.trim_start(), "1\n");
     assert!(
         o.stderr
             .starts_with("md: standard output is the same file as standard input"),

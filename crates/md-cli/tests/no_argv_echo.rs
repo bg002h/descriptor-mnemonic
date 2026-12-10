@@ -244,7 +244,13 @@ fn an_error_names_the_position_or_the_flag_and_never_the_text() {
     for (a, rc, want) in rows {
         let r = run_in(dir.path(), &a);
         assert_eq!(r.rc, Some(rc), "md {a:?}: {}", r.stderr);
-        assert_eq!(r.stderr, want, "md {a:?}");
+        // Windows prints the program name as `md.exe` in clap's usage line; only that name is normalised.
+        let got = if cfg!(windows) {
+            r.stderr.replace("Usage: md.exe ", "Usage: md ")
+        } else {
+            r.stderr.clone()
+        };
+        assert_eq!(got, want, "md {a:?}");
     }
 }
 
