@@ -165,7 +165,12 @@ fn stdio_r11_same_file_guard_before_dash_dash() {
     let o = run("R11");
     assert_eq!(o.code, 8, "{}", o.stderr);
     // macOS `wc -l` pads its count with spaces; the count itself is asserted exactly.
-    assert_eq!(o.stdout.trim_start(), "1\n");
+    let got = if cfg!(target_os = "macos") {
+        o.stdout.trim_start()
+    } else {
+        o.stdout.as_str()
+    };
+    assert_eq!(got, "1\n");
     assert!(
         o.stderr
             .starts_with("md: standard output is the same file as standard input"),
@@ -516,7 +521,12 @@ fn stdio_r73_descriptor_in_equals_out_still_refused() {
     let o = run("R73");
     assert_eq!(o.code, 8, "{}", o.stderr);
     // macOS `wc -l` pads its count with spaces; the count itself is asserted exactly.
-    assert_eq!(o.stdout.trim_start(), "2\n");
+    let got = if cfg!(target_os = "macos") {
+        o.stdout.trim_start()
+    } else {
+        o.stdout.as_str()
+    };
+    assert_eq!(got, "2\n");
     assert!(
         o.stderr
             .starts_with("md: the --out file is the same file as the --from-mk1-file file"),
