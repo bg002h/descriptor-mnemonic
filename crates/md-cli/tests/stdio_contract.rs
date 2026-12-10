@@ -158,11 +158,19 @@ fn stdio_r10_verify_against_dash_alone_reads_stdin() {
     assert_stdout_is("R10", 0, "1\n");
 }
 
+#[cfg(unix)]
+// Windows cannot identify a redirected standard stream through io-lib's same_file, so the exit-8 refusal is unix only.
 #[test]
 fn stdio_r11_same_file_guard_before_dash_dash() {
     let o = run("R11");
     assert_eq!(o.code, 8, "{}", o.stderr);
-    assert_eq!(o.stdout, "1\n");
+    // macOS `wc -l` pads its count with spaces; the count itself is asserted exactly.
+    let got = if cfg!(target_os = "macos") {
+        o.stdout.trim_start()
+    } else {
+        o.stdout.as_str()
+    };
+    assert_eq!(got, "1\n");
     assert!(
         o.stderr
             .starts_with("md: standard output is the same file as standard input"),
@@ -493,10 +501,13 @@ fn stdio_r71_no_replaced_line_on_a_failed_write() {
     let o = run("R71");
     assert_eq!(o.code, 32, "{}", o.stderr);
     assert_eq!(o.stdout, "");
-    assert_eq!(
-        o.stderr,
+    // Windows reports opening a directory for writing as "Access is denied. (os error 5)".
+    let want = if cfg!(windows) {
+        "md: cannot write the output: the --out file: Access is denied. (os error 5)\n"
+    } else {
         "md: cannot write the output: the --out file: Is a directory (os error 21)\n"
-    );
+    };
+    assert_eq!(o.stderr, want);
 }
 
 #[cfg(unix)]
@@ -509,7 +520,13 @@ fn stdio_r72_no_replaced_line_for_a_stream_name() {
 fn stdio_r73_descriptor_in_equals_out_still_refused() {
     let o = run("R73");
     assert_eq!(o.code, 8, "{}", o.stderr);
-    assert_eq!(o.stdout, "2\n");
+    // macOS `wc -l` pads its count with spaces; the count itself is asserted exactly.
+    let got = if cfg!(target_os = "macos") {
+        o.stdout.trim_start()
+    } else {
+        o.stdout.as_str()
+    };
+    assert_eq!(got, "2\n");
     assert!(
         o.stderr
             .starts_with("md: the --out file is the same file as the --from-mk1-file file"),
@@ -538,7 +555,8 @@ fn stdio_r75_replaced_line_for_a_regular_file_under_dev_shm() {
     assert_stdout_is("R75", 0, "1\n");
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
+// macOS does not resolve /dev/stdin to the redirected file (the run exits 0), so the exit-8 refusal is Linux only.
 #[test]
 fn stdio_r76_in_dev_stdin_same_file_still_refused() {
     let o = run("R76");
