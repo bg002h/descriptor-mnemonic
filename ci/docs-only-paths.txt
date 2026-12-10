@@ -23,3 +23,5 @@
 - ^design/PLAN_md_echo/(rows\.sh|expected\.txt|coverage\.tsv)$
 - ^design/PLAN_md_echo\.md$
 - ^design/SPEC_v0_15_cli\.md$
+# read by crates/md-cli/tests/stdio_contract.rs (include_str!: each test runs its row's command from this file)
+- ^design/FIX_stdio_contract\.rows\.tsv$
