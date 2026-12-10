@@ -67,17 +67,29 @@ Re-measured and dropped (ruling 1 of the brief):
 ## 2. The rule (decided here; every point is in a RED row)
 
 `<J2>` below is `md: <A> and <B> both read stdin, and stdin can be read once. Give `-` to one of them and a file
-to the other.`, the §6j J2 text with `<tool>` = `md`.
+to the other.`, the §6j J2 text with `<tool>` = `md`. It is used only for the `--from-mk1-file` / `--verify-against`
+pair (D3), where both places take a file.
+
+`<J2p>` is `md: <A> and <B> both read stdin, and stdin can be read once. Give `-` once.` It is used for md's
+positional pairs (D1, D2). Coordinator ruling (2026-12-09; wording provisional, W1): an md positional is an md1
+string or a descriptor, never a file name, and `--in FILE` conflicts with the positionals in clap, so §6j J2's
+remedy "Give `-` to one of them and a file to the other." cannot be followed there (measured at 25cb1b74:
+`md decode - m.txt < m.txt` exits 2, `m.txt` is taken as an md1 string; `md decode --in m.txt -` exits 64 with
+clap's conflict). The remedy `md decode - < m.txt` exits 0 (R12).
 
 ### J2 two `-`
 
 D1. In the md1 readers (`decode`, `verify`, `inspect`, `bytecode`, `repair`), when two or more of the positional
-    values are exactly `-`, md refuses with exit 64 (USAGE) and `<J2>` on stderr, nothing on stdout, before
+    values are exactly `-`, md refuses with exit 64 (USAGE) and `<J2p>` on stderr, nothing on stdout, before
     anything is read (R1-R5). <A> and <B> name the first two `-` by their place among the positional values:
     `the first positional`, `the second positional`, … (R1: `md: the first positional and the second positional
     both read stdin, …`; R6: `md decode "$M" - -` gives `the second positional and the third positional`). The
     ordinal words are `first` to `tenth`, then the numeral with its English suffix (`11th`, `12th`, `13th`,
-    `21st`, `22nd`, `23rd`, `101st`, `111th`). A single `-` reads stdin as today (R9).
+    `21st`, `22nd`, `23rd`, `101st`, `111th`). A single `-` reads stdin as today (R9); that is the remedy the text names (R12). Narrowing
+    of §6j J1 (W6): `md decode --in - -` (and `repair` etc.) keeps clap's exit-64 text `error: the argument '--in
+    <FILE>' cannot be used with '[STRINGS]...'`, not `<J2p>`, because clap's conflict between `--in` and a
+    positional comes first, as for any `--in X` with a positional; exit and timing (before any read) match J2,
+    the text does not. No code change (R13, pin).
 D2. `md decompose` with two or more positional values exactly `-` is refused the same way (R8: `the first
     positional and the second positional`). `md decompose D -` (one `-` beside a descriptor) is unchanged.
 D3. `md descriptor --from-mk1-file - --verify-against -` is refused with `md: --from-mk1-file and --verify-against
@@ -105,7 +117,7 @@ D6. A read of stdin whose stdin is a terminal first prints one stderr line, then
     Every md stdin read has a file flag, so no line ends after `Ctrl-D.`. The line is printed directly on stderr,
     not through `shown` (it holds no input). Off a terminal nothing is printed (R27). What is typed is shown: the
     terminal is not touched (R28, the brief's ruling 3). A J2 refusal comes before any hint (R29: the one line is
-    `<J2>`).
+    `<J2p>`).
 D7. Where: `no_echo::read_stdin` takes the <what> and the <flag> and prints the line when
     `std::io::stdin().is_terminal()`, before its read; every stdin read already goes through it (the source scan
     `every_file_and_stdin_read_goes_through_no_echo` keeps `io::stdin()` inside `no_echo.rs`).
@@ -115,7 +127,9 @@ D7. Where: `no_echo::read_stdin` takes the <what> and the <flag> and prints the 
 ### J4 BOM
 
 D8. `no_echo::read_path` and `no_echo::read_stdin` remove one leading U+FEFF from the text they read, before they
-    remember it for `shown` and return it. So every file and stdin reader accepts a BOM-led input and prints
+    remember it for `shown` and return it. The BOM is removed in place on the read buffer (for example
+    `String::drain(..3)` or `replace_range`), so no second copy of the text is made (as ms's D8; the text may be a
+    phrase given by mistake, and md has no zeroizing buffer). So every file and stdin reader accepts a BOM-led input and prints
     exactly what the same input without the BOM prints (R30 = O30, …, R37 = O37; R38's first stderr line = O38's).
     A second BOM is kept and fails as today (R39). A BOM in an argument is not removed (R41: exit 2, as today).
     CRLF and blank lines are unchanged (R40). No notice is printed for a removed BOM.
@@ -140,10 +154,14 @@ D12. `-` is never the same file as an `--out` path: in `refuse_output_names_inpu
     as an output") and the architect's §C item 3 rule. Kept: the stream-alias branch (an `--out` that names a
     standard stream, `/dev/stdin` or `/dev/fd/0`, against stdin) still refuses with exit 8 and today's text (R74,
     pin); X2 (a redirected stdout that is stdin's file) is unchanged; a path-named input that is the `--out` file
-    still refuses (R69, R73, pins).
+    still refuses (R69, R73, pins). The same holds for a path that names stdin: `--in /dev/stdin` is
+    `Endpoint::Path`, compared as today, so `md encode --in /dev/stdin --out t.txt < t.txt` keeps exit 8 (`the --in
+    file`) while `--in -` replaces `t.txt` (R76, pin). This is a logged narrowing (W10): SPEC_mdcli_mini.md calls `-`
+    "≡ `--in /dev/stdin`", and for the same-file check the two now differ; the mechanism decides it.
 D13. Replace notice. When the `--out` path names an existing regular file before the write
-    (`std::fs::metadata(path)` is a file, so a symlink to a regular file counts; checked only when
-    `names_standard_stream(path)` is false) and `write_private` succeeds, `cmd::write_artifact` prints one stderr
+    (`std::fs::metadata(path)` is a file, so a symlink to a regular file counts; checked only when the path is not
+    a stream alias, that is `stdio_alias_of(path)` is `None`, the test `write_private` uses, so a regular file under
+    `/dev/shm` or `/proc/self/cwd` is replaced and noticed like any other: R75) and `write_private` succeeds, `cmd::write_artifact` prints one stderr
     line right after the write, before every line printed after that point: `md: replaced <path>`, exit
     unchanged. <path> is the path as given, quoted as §6h quotes a path (a new `shell_word` in md-cli, the same
     rule as me's): a path that is not UTF-8 or holds an ASCII control character or a backslash becomes the
@@ -155,7 +173,9 @@ D13. Replace notice. When the `--out` path names an existing regular file before
     `shown`: it is a success line, and J9 lets a success line carry the path; `shown` would scrub the typed path.
 D14. Where it falls: on `md encode` it is the first stderr line after the write (R61: before `note: stdout is a
     keyless descriptor template (no keys)`), with `--json` too (R68); on `md descriptor --emit md1 --out` it follows
-    `chunk-set-id: 0x…`, which is printed before the write today, and precedes every note (R67). The line can only
+    `chunk-set-id: 0x…`, which is printed before the write today, and precedes every note (R67); on `md encode` of
+    a chunked card the `chunk-set-id:` line and the `--experimental` advisory are likewise printed before the write,
+    so the replace line follows them (W5). The line can only
     be said once the write has succeeded, and no line printed before the write moves. No line when the file did not
     exist (R62), when the write fails (R71: exit 32, today's text), or for a standard-stream name (R72).
 D15. The mode and atomicity of the write do not change (`write_private`: 0600, temporary file then rename).
@@ -182,9 +202,10 @@ D15. The mode and atomicity of the write do not change (`write_private`: 0600, t
 
 - `main.rs:134`, old line `        /// --in file, or, with --json, when stdout is FILE.` -> new lines (one sentence
   group, clap joins them as today):
-  ``        /// --in file, or, with --json, when stdout is FILE; stdin read through `--in -` never``
-  ``        /// counts. Replacing an existing file prints `md: replaced FILE` on stderr. `--out -` is``
-  ``        /// stdout (with --json it is refused, exit 64); a file named `-` is `./-`.``
+  ``        /// --in file, or, with --json, when stdout is FILE; stdin read through `--in -` counts``
+  ``        /// only when FILE names stdin's own stream (`/dev/stdin`, `/dev/fd/0`). Replacing an``
+  ``        /// existing file prints `md: replaced FILE` on stderr. `--out -` is stdout (with --json``
+  ``        /// it is refused, exit 64); a file named `-` is `./-`.``
 - `main.rs:588`, old line ``        /// --from-mk1-file or --verify-against file. Only meaningful with `--emit`` -> new
   lines:
   ``        /// --from-mk1-file or --verify-against file. Replacing an existing file prints``
@@ -232,7 +253,7 @@ file as an `--out` path."
 
 | case | today (25cb1b74) | after |
 |---|---|---|
-| two `-` positionals (md1 readers, `decompose`) | exit 0, stdin read once (R1-R5); exit 2 (R6, R8) | exit 64, `<J2>` with the two ordinals (D1, D2) |
+| two `-` positionals (md1 readers, `decompose`) | exit 0, stdin read once (R1-R5); exit 2 (R6, R8) | exit 64, `<J2p>` with the two ordinals (D1, D2) |
 | `descriptor --from-mk1-file - --verify-against -` | exit 2, `expected at least one md1 string …` | exit 64, `md: --from-mk1-file and --verify-against both read stdin, …` (D3) |
 | stdin at a terminal | silent wait | one stderr line `md: reading <what> from stdin — end with Ctrl-D. (Or give it with <flag> FILE.)` (D6) |
 | one leading BOM in a file or stdin | exit 2 | read as without it (D8) |
@@ -262,17 +283,19 @@ descriptor. `<J2>` is §2's text.
 
 | row | what | today (appendix) | GREEN |
 |---|---|---|---|
-| R1 | `md decode - - < m.txt` | exit 0, `wpkh(@0/<0;1>/*)` | exit 64, stdout empty, stderr `<J2>` with `the first positional` / `the second positional` |
+| R1 | `md decode - - < m.txt` | exit 0, `wpkh(@0/<0;1>/*)` | exit 64, stdout empty, stderr `<J2p>` with `the first positional` / `the second positional` |
 | R2 | `md verify --template … - - < m.txt` | exit 0, `OK` | as R1 |
 | R3 | `md inspect - - < m.txt` | exit 0 | as R1 |
 | R4 | `md bytecode - - < m.txt` | exit 0 | as R1 |
 | R5 | `md repair - - < m.txt` | exit 0, the md1 | as R1 |
-| R6 | `md decode "$M" - - < m.txt` | exit 2, `md: codec error: wire-format version mismatch: …` | exit 64, `<J2>` with `the second positional` / `the third positional` |
+| R6 | `md decode "$M" - - < m.txt` | exit 2, `md: codec error: wire-format version mismatch: …` | exit 64, `<J2p>` with `the second positional` / `the third positional` |
 | R7 | `md descriptor M --from-mk1-file - --verify-against - < c.txt` | exit 2, `md: expected at least one md1 string …` | exit 64, stdout empty, stderr `md: --from-mk1-file and --verify-against both read stdin, and stdin can be read once. Give `-` to one of them and a file to the other.` |
-| R8 | `md decompose - - < d.txt` | exit 2, `takes ONE descriptor and 2 were supplied …` | exit 64, `<J2>` with `the first positional` / `the second positional` |
+| R8 | `md decompose - - < d.txt` | exit 2, `takes ONE descriptor and 2 were supplied …` | exit 64, `<J2p>` with `the first positional` / `the second positional` |
 | R9 | `md decode - < m.txt` (pin) | exit 0 | unchanged |
 | R10 | `--verify-against -` alone, cards in a file (pin) | prints 1 (`SPEND-EQUAL`) | unchanged |
 | R11 | `md decode - - < m.txt >> m.txt` (pin, D4) | exit 8, X2 text, `m.txt` 1 line | unchanged |
+| R12 | `md decode - < m.txt`, the remedy `<J2p>` names (pin) | exit 0, `remedy exit 0` | unchanged |
+| R13 | `md decode --in - - < m.txt` (pin, D1's narrowing) | exit 64, stderr clap's `error: the argument '--in <FILE>' cannot be used with '[STRINGS]...'` | unchanged (not `<J2p>`) |
 | R20 | §6j J3 test form, `md decode -` at a pty | 0 | 1 |
 | R21 | `md decode -` at a pty, exact line | 0 | 1 (`… the md1 strings, one per line, … (Or give it with --in FILE.)`) |
 | R22 | `md inspect --in -` at a pty | 0 | 1 |
@@ -282,7 +305,7 @@ descriptor. `<J2>` is §2's text.
 | R26 | `md descriptor --verify-against -` at a pty | 0 | 1 (`… --verify-against FILE.)`) |
 | R27 | `md decode - < /dev/null`, grep `from stdin` (pin) | 0 | 0 |
 | R28 | typed md1 at a pty is shown (pin, ruling 3) | 1 | 1 |
-| R29 | `md decode - -` at a pty | 0 | 1 (the `<J2>` line only; no hint) |
+| R29 | `md decode - -` at a pty | 0 | 1 (the `<J2p>` line only; no hint) |
 | R30 | BOM + md1 on stdin, `md decode -` | exit 2 | = O30 |
 | R31 | BOM + md1 + CRLF in `--in b.txt` | exit 2 | = O31 |
 | R32 | BOM + template on stdin, `md encode --in -` | exit 2 | = O32 |
@@ -317,8 +340,10 @@ descriptor. `<J2>` is §2's text.
 | R72 | `--out /dev/stdout` (pin) | exit 0, the md1 and the note | unchanged (no replace line) |
 | R73 | `descriptor --from-mk1-file c.txt --out c.txt` (pin) | exit 8 | unchanged |
 | R74 | `md encode --in - --out /dev/fd/0 < t.txt` (pin, D12) | exit 8, `… the same file as standard input …` | unchanged |
+| R75 | `md encode T --out "$f"` over an existing regular file under `/dev/shm`, `grep -c '^md: replaced '` | 0 | 1 |
+| R76 | `md encode --in /dev/stdin --out t.txt < t.txt` (pin, D12, W10) | exit 8, `… the same file as the --in file …`, `t.txt` the template | unchanged |
 
-Counts: 68 rows (R0, 38 RED rows, 17 pins, 12 oracles), all run on the base binary (appendix).
+Counts: 72 rows (R0, 39 RED rows, 20 pins, 12 oracles), all run on the base binary (appendix).
 
 ## 6. Tests
 
@@ -327,7 +352,8 @@ New file `crates/md-cli/tests/stdio_contract.rs`, one test per R row, named `std
 `stdio_r4_bytecode_dash_dash_refused`, `stdio_r5_repair_dash_dash_refused`,
 `stdio_r6_dash_places_counted_among_positionals`, `stdio_r7_from_mk1_file_and_verify_against_dash_refused`,
 `stdio_r8_decompose_dash_dash_refused`, `stdio_r9_one_dash_still_reads_stdin`,
-`stdio_r10_verify_against_dash_alone_reads_stdin`, `stdio_r11_same_file_guard_before_dash_dash`,
+`stdio_r10_verify_against_dash_alone_reads_stdin`, `stdio_r11_same_file_guard_before_dash_dash`, `stdio_r12_remedy_single_dash_reads_stdin`,
+`stdio_r13_in_dash_dash_keeps_clap_conflict`,
 `stdio_r20_tty_hint_spec_row`, `stdio_r21_tty_hint_decode`, `stdio_r22_tty_hint_inspect_in_dash`,
 `stdio_r23_tty_hint_decompose`, `stdio_r24_tty_hint_encode`, `stdio_r25_tty_hint_from_mk1_file`,
 `stdio_r26_tty_hint_verify_against`, `stdio_r27_no_hint_off_a_terminal`, `stdio_r28_typed_card_is_shown`,
@@ -345,12 +371,13 @@ New file `crates/md-cli/tests/stdio_contract.rs`, one test per R row, named `std
 `stdio_r67_replaced_line_after_chunk_set_id`, `stdio_r68_replaced_line_with_json`,
 `stdio_r69_in_equals_out_still_refused`, `stdio_r70_stdin_is_never_the_same_file`,
 `stdio_r71_no_replaced_line_on_a_failed_write`, `stdio_r72_no_replaced_line_for_a_stream_name`,
-`stdio_r73_descriptor_in_equals_out_still_refused`, `stdio_r74_stream_alias_of_stdin_still_refused`.
+`stdio_r73_descriptor_in_equals_out_still_refused`, `stdio_r74_stream_alias_of_stdin_still_refused`,
+`stdio_r75_replaced_line_for_a_regular_file_under_dev_shm`, `stdio_r76_in_dev_stdin_same_file_still_refused`.
 Each test runs its row's command as printed in the rows file, through `bash -c` in a fresh temporary directory,
 with `env!("CARGO_BIN_EXE_md")`'s directory first on PATH, and asserts the GREEN column; each R test with an O row
 runs the O form in the same test and asserts equal stdout, stderr and exit. The pty rows (R20-R26, R28, R29) are
 `#[cfg(target_os = "linux")]` (util-linux `script -qfec`) and fail, not skip, when `script` is missing; the rows
-that make a symlink or use `/dev/fd/0` (R66, R72, R74) are `#[cfg(unix)]`. Unit tests:
+that make a symlink or use `/dev/fd/0` or `/dev/stdin` (R66, R72, R74, R76) are `#[cfg(unix)]`, and R75 (`/dev/shm`) is `#[cfg(target_os = "linux")]`. Unit tests:
 `no_echo::tests::bom_removed_once` (`"\u{feff}x"` -> `"x"`, `"\u{feff}\u{feff}x"` -> `"\u{feff}x"`, `"x"` -> `"x"`,
 through the strip helper the builder names), `cmd::tests::shell_word_quotes_and_prefixes` (`r.txt`, `-r.txt` ->
 `./-r.txt`, `a b.txt` -> `'a b.txt'`, `it's` -> `'it'\''s'`) and `cmd::tests::shell_word_placeholder_for_unprintable_paths`
@@ -381,35 +408,44 @@ matches once). Lines 30 and 229 also correct a stale exit code: the same-file re
 - line 30, old "The chunk-set id and advisories stay on stderr; refused (exit 2) when FILE is one of the inputs |"
   -> new "The chunk-set id and advisories stay on stderr. Replacing an existing file prints `md: replaced <FILE>`
   on stderr. `--out -` is stdout (with `--json` it is refused, exit 64); a file named `-` is `./-`. Refused (exit 8)
-  when FILE is one of the inputs; stdin read through `-` never counts |"
+  when FILE is one of the inputs; stdin read through `--in -` counts only when FILE names stdin's own stream
+  (`/dev/stdin`, `/dev/fd/0`) |"
 - line 229, old "exactly as `md encode --out`; refused (exit 2) when FILE is one of the inputs |" -> new "exactly as
   `md encode --out`, the `md: replaced <FILE>` line and `--out -` (stdout) included; refused (exit 8) when FILE is
   one of the inputs |"
 - line 829, old "(`--in`, `--from-mk1-file`, a `--verify-against` FILE, or stdin read through `-`)" -> new "(`--in`,
-  `--from-mk1-file` or a `--verify-against` FILE; stdin read through `-` is never the same file as an `--out` path,
-  so `md encode --in - --out F < F` replaces F, while an `--out` that names stdin's own stream, `/dev/stdin` or
-  `/dev/fd/0`, is still refused)"
+  `--from-mk1-file`, a `--verify-against` FILE, or, for a redirected stdout, stdin read through `-`; stdin read
+  through `-` is never the same file as an `--out` path, so `md encode --in - --out F < F` replaces F, while an
+  `--out` that names stdin's own stream, `/dev/stdin` or `/dev/fd/0`, is still refused)" (the reviewer's text,
+  review-fixdoc-md-stdio-1209 I-2; it keeps stdin for the redirected-stdout refusal, X2, which holds: `md decode -
+  < m.txt >> m.txt` exits 8)
 - line 829, old "Pipes and terminals are never refused." -> new "Pipes and terminals are never refused. Replacing an
   existing file prints `md: replaced <FILE>` on stderr, the path as given and quoted for the shell (`md: replaced
   the --out file` when it cannot be printed).
-
-  **Reading stdin.** `-` reads stdin once per command: two `-` (`md decode - -`, `md descriptor --from-mk1-file -
-  --verify-against -`) are refused before anything is read, exit 64 (`md: the first positional and the second
-  positional both read stdin, and stdin can be read once. Give `-` to one of them and a file to the other.`). At a
-  terminal md first prints one line on stderr naming what it reads, for example `md: reading the md1 strings, one
-  per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)`; what you type is shown. One leading
-  byte-order mark (U+FEFF) is removed from a file or from stdin; CRLF line ends and blank lines are accepted."
+(blank line; the next paragraph starts at column 0 in 42-md.md, not indented as a list continuation)
+**Reading stdin.** `-` reads stdin once per command: two `-` (`md decode - -`, `md descriptor --from-mk1-file -
+--verify-against -`) are refused before anything is read, exit 64 (`md: the first positional and the second
+positional both read stdin, and stdin can be read once. Give `-` once.`; for the `--from-mk1-file` and
+`--verify-against` pair the text ends `Give `-` to one of them and a file to the other.`). At a
+terminal md first prints one line on stderr naming what it reads, for example `md: reading the md1 strings, one
+per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)`; what you type is shown. One leading
+byte-order mark (U+FEFF) is removed from a file or from stdin; CRLF line ends and blank lines are accepted."
 
 ## 8. Records
 
 WORDING_REVIEW (to log, all md): W1 `<J2>` with md's places (`the first positional` …, ordinal words to `tenth`,
-then `11th` …; `--from-mk1-file and --verify-against`), and the note that for two positionals the remedy "a file to
-the other" is loose (an md positional is a string, not a file), kept because §6j rules the text; W2 the D6 <what>
+then `11th` …; `--from-mk1-file and --verify-against`), and, by coordinator ruling 2026-12-09 (wording provisional,
+review-fixdoc-md-stdio-1209 I-1), for md's positional pairs only (`decode`, `verify`, `inspect`, `bytecode`,
+`repair`, `decompose`) the text `md: the first positional and the second positional both read stdin, and stdin can
+be read once. Give `-` once.` (`<J2p>`), because an md positional is a string, not a file, so §6j J2's remedy "a file
+to the other" cannot be followed there; the `--from-mk1-file` / `--verify-against` pair keeps the §6j text; W2 the D6 <what>
 words (`the md1 strings, one per line,`, `the mk1 strings, one per line,`, `the BIP-388 template`, `the
 descriptor`) and flags; W3 D10's text (§6j J6 with `md`); W4 D13 `md: replaced <path>` and its placeholder `md:
-replaced the --out file`; W5 D14's placement after `chunk-set-id:` on `descriptor` (a line printed before the
-write); W6 D4's order (the same-file guard before J2); W7 the §3.2 help sentences; W8 the §7 manual texts and the
-exit 2 -> 8 correction; W9 the §3.4 CHANGELOG item.
+replaced the --out file`; W5 D14's placement after `chunk-set-id:` on `descriptor`, and on `md encode` after `chunk-set-id:` and the
+`--experimental` advisory (lines printed before the write); W6 D4's order (the same-file guard before J2), and
+D1's narrowing of §6j J1: `md decode --in - -` keeps clap's exit-64 conflict text (R13); W7 the §3.2 help sentences; W8 the §7 manual texts and the
+exit 2 -> 8 correction; W9 the §3.4 CHANGELOG item; W10 D12's narrowing: `--in /dev/stdin --out F < F` keeps
+exit 8 while `--in -` replaces F (R76).
 
 FOLLOWUPS lines (listed for direct push to md `design/FOLLOWUPS.md` after merge; none in this PR):
 - `- [md-decode-dash-dash-read-once] status=closed@<GREEN sha> grade=M kind=input owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md refs=mk-md-decode-dash-twice-silent repo=md :: md decode/verify/inspect/bytecode/repair - - read stdin once at exit 0, decompose - - and descriptor --from-mk1-file - --verify-against - failed at 2; refused at 64 with the §6j J2 text (2026-12-09: fixed).`
@@ -420,10 +456,17 @@ FOLLOWUPS lines (listed for direct push to md `design/FOLLOWUPS.md` after merge;
 - `- [md-manual-same-file-exit-2] status=open grade=M kind=docs owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md#7 repo=mnemonic-toolkit :: 42-md.md lines 30 and 229 say the --out same-file refusal is exit 2; md exits 8 (R69); the §7 lockstep texts fix it in the tk PR.`
 - `- [md-descriptor-dash-positional-101] status=open grade=M kind=input owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md repo=md :: md descriptor - --from-mk1-file c.txt < m.txt exits 101 (internal) with md: codec error: chunk set is empty; descriptor and address take - as a literal md1 (stripped to nothing as a separator), not stdin; md descriptor - alone exits 2 does not start with HRP md1.`
 - `- [md-encode-stdin-multiline-unnamed] status=open grade=M kind=ux owner=none filed=2026-12-09 src=design/FIX_stdio_contract.md repo=md :: md encode --in - with two template lines on stdin fails with a BIP-388 disjointness text, and a template wrapped over two lines with invalid character; §6j J4's one-record notice was left out of this fix (md does not join lines), so the holder is not told stdin held several lines.`
+- `- [md-replace-notice-dev-shm-silent] status=open grade=M kind=ux owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-md-stdio-1209.md#m-1 repo=md :: D13 gates md: replaced on names_standard_stream, so replacing a regular file under /dev/shm or /proc/self/cwd is silent; gate on stdio_alias_of being None.`
+- `- [md-out-help-stdin-never-counts] status=open grade=M kind=docs owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-md-stdio-1209.md#m-2 repo=md :: encode --out help and 42-md.md line 30 say stdin through - never counts, but --out /dev/stdin or /dev/fd/0 against --in - still refuses at 8.`
+- `- [md-in-dev-stdin-same-file-unpinned] status=open grade=M kind=test owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-md-stdio-1209.md#m-3 repo=md :: md encode --in /dev/stdin --out F < F stays exit 8 while --in - replaces F; state it in D12 and pin it.`
+- `- [md-in-dash-dash-clap-text] status=open grade=M kind=ux owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-md-stdio-1209.md#m-4 repo=md :: md decode --in - - (named a J2 case in §6j J1) keeps clap's 64 conflict text, not the J2 text; log as a narrowing and pin.`
+- `- [md-replace-notice-w5-encode] status=open grade=N kind=docs owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-md-stdio-1209.md#n-1 repo=md :: W5 names only descriptor; encode's chunk-set-id and --experimental advisory also print before md: replaced.`
+- `- [md-manual-reading-stdin-indent] status=open grade=N kind=docs owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-md-stdio-1209.md#n-2 repo=mnemonic-toolkit :: FIX §7 Reading stdin paragraph is printed with list indentation; it starts at column 0 in 42-md.md.`
+- `- [md-bom-strip-in-place] status=open grade=N kind=secret owner=none filed=2026-12-09 src=coordinator/agent-reports/review-fixdoc-md-stdio-1209.md#secret repo=md :: strip the BOM in place on the read buffer so no second unzeroized copy of the text is made.`
 
 SECRET lines:
 SECRET none (no secret handling changes: md reads no seed or passphrase; D6 prints a fixed line and leaves the
-terminal as it is, per the 2026-12-09 ruling; D8 removes one fixed character; D13 prints a path the holder typed,
+terminal as it is, per the 2026-12-09 ruling; D8 removes one fixed character in place on the read buffer (no second copy of the text); D13 prints a path the holder typed,
 on a success line only, as §6j J9 allows).
 
 ## 9. Gate
@@ -432,7 +475,7 @@ The repo's full gate on the GREEN head: coordinator `scripts/build-gate.sh` for 
 display-grouping vector checksum and `cargo fmt --all --check`; `cargo clippy --locked --workspace --all-targets
 --all-features -- -D warnings`; `cargo nextest run --locked --workspace --all-targets --all-features
 --no-fail-fast`; the doc-tests, docs-only-test, shared-ci, md-cli-no-default, cargo-doc, freebsd, fuzz-build,
-vendor-shared, vendor and vendor-test extras), or a `gate-receipt.sh check` exit 0 on that head; plus the 68 rows
+vendor-shared, vendor and vendor-test extras), or a `gate-receipt.sh check` exit 0 on that head; plus the 72 rows
 re-run on the GREEN binary with `ROWTMP=/scratch/cache/tmp/<your dir>/rows bash
 design/FIX_stdio_contract.run-rows.sh design/FIX_stdio_contract.rows.tsv "$PWD/target/debug" <OUT>`, each R row
 matching its GREEN column (an R row with an O row equal to it byte for byte), pins unchanged.
@@ -443,7 +486,7 @@ matching its GREEN column (an R row with an O row equal to it byte for byte), pi
 $ command -v md; md --version
 exit=0
 --- stdout
-/scratch/cache/fix-stdio-md-1209/wt/target/debug/md
+/scratch/cache/fold-md-stdio-1209-base/target/debug/md
 md 0.23.0
 --- stderr
 ### R1
@@ -521,6 +564,23 @@ exit=8
 1
 --- stderr
 md: standard output is the same file as standard input, so the output would go into the file md reads its input from. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.
+### R12
+$ M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode - < m.txt 2>/dev/null; echo "remedy exit $?"
+exit=0
+--- stdout
+wpkh(@0/<0;1>/*)
+remedy exit 0
+--- stderr
+### R13
+$ M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode --in - - < m.txt
+exit=64
+--- stdout
+--- stderr
+error: the argument '--in <FILE>' cannot be used with '[STRINGS]...'
+
+Usage: md decode <STRINGS|--in <FILE>>
+
+For more information, try '--help'.
 ### R20
 $ sleep 4 | timeout 2 script -qfec 'md decode -' /dev/null | grep -c 'md: reading .* from stdin — end with Ctrl-D'
 exit=1
@@ -944,3 +1004,16 @@ exit=8
 wpkh(@0/<0;1>/*)
 --- stderr
 md: the --out file is the same file as standard input (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.
+### R75
+$ f=$(mktemp /dev/shm/md-r.XXXXXX); md encode 'wpkh(@0/<0;1>/*)' --out "$f" 2>&1 >/dev/null | grep -c '^md: replaced '; rm -- "$f"
+exit=0
+--- stdout
+0
+--- stderr
+### R76
+$ printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in /dev/stdin --out t.txt < t.txt; rc=$?; cat t.txt; exit $rc
+exit=8
+--- stdout
+wpkh(@0/<0;1>/*)
+--- stderr
+md: the --out file is the same file as the --in file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.

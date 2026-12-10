@@ -13,6 +13,8 @@ R8	D='wpkh([73c5da0a/84h/1h/0h]tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4
 R9	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode - < m.txt
 R10	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 2>/dev/null > k.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet < k.txt 2>&1 >/dev/null | grep -c 'SPEND-EQUAL'
 R11	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode - - < m.txt >> m.txt; rc=$?; wc -l < m.txt; exit $rc
+R12	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode - < m.txt 2>/dev/null; echo "remedy exit $?"
+R13	M=md1yqpqqxqq8xtwhw4xwn4qh; printf '%s\n' "$M" > m.txt; md decode --in - - < m.txt
 R20	sleep 4 | timeout 2 script -qfec 'md decode -' /dev/null | grep -c 'md: reading .* from stdin — end with Ctrl-D'
 R21	sleep 4 | timeout 2 script -qfec 'md decode -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 R22	sleep 4 | timeout 2 script -qfec 'md inspect --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
@@ -69,3 +71,5 @@ R71	mkdir d; md encode 'wpkh(@0/<0;1>/*)' --out d
 R72	md encode 'wpkh(@0/<0;1>/*)' --out /dev/stdout > s.txt 2> e.txt; rc=$?; cat s.txt e.txt; exit $rc
 R73	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out c.txt; rc=$?; wc -l < c.txt; exit $rc
 R74	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in - --out /dev/fd/0 < t.txt; rc=$?; cat t.txt; exit $rc
+R75	f=$(mktemp /dev/shm/md-r.XXXXXX); md encode 'wpkh(@0/<0;1>/*)' --out "$f" 2>&1 >/dev/null | grep -c '^md: replaced '; rm -- "$f"
+R76	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in /dev/stdin --out t.txt < t.txt; rc=$?; cat t.txt; exit $rc
