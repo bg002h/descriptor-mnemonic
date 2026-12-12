@@ -6,9 +6,9 @@ Migration steps for upgrading between major releases of `md-codec` (formerly `wd
 
 Collected from the [`CHANGELOG.md`](CHANGELOG.md) entries of md-codec 0.49.0 to
 0.49.1 and md-cli 0.22.0 to 0.23.0; each item names the release that made it.
-md-codec 0.49.0 and md-cli 0.22.0 were not tagged or published (md-cli 0.22.1
-supersedes 0.22.0), so a published upgrade lands on md-codec 0.49.1 and md-cli
-0.22.1 or later. See the CHANGELOG for the full text.
+md-cli 0.22.1 supersedes 0.22.0 (the 0.22.0 release workflow built no archives)
+and md-codec 0.49.1 follows 0.49.0 the next day, so take md-codec 0.49.1 and
+md-cli 0.22.1 or later. See the CHANGELOG for the full text.
 
 ### Library consumers (md-codec)
 
