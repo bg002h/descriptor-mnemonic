@@ -19,10 +19,10 @@ A Rust reference implementation lives in
 [`../crates/md-codec/`](../crates/md-codec/) and locks the v0.30 wire
 format. It includes:
 
-- Encode and decode pipelines with per-stage diagnostics.
+- Encode and decode pipelines.
 - Unit + integration tests, including corpus round-trips and negative
   conformance vectors.
-- BCH known-vectors verified against an independent Python implementation.
+- BCH encode, decode and error-correction tests (`tests/bch_*.rs`).
 - Locked test vectors in
   [`../crates/md-codec/tests/vectors/`](../crates/md-codec/tests/vectors/)
   (per-shape files) that cross-implementations can consume directly. The

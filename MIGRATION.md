@@ -2,6 +2,104 @@
 
 Migration steps for upgrading between major releases of `md-codec` (formerly `wdm-codec`).
 
+## md-codec v0.48.x → v0.49.1 + md-cli v0.21.x → v0.23.0 [BREAKING]
+
+Collected from the [`CHANGELOG.md`](CHANGELOG.md) entries of md-codec 0.49.0 to
+0.49.1 and md-cli 0.22.0 to 0.23.0; each item names the release that made it.
+md-cli 0.22.1 supersedes 0.22.0 (the 0.22.0 release workflow built no archives)
+and md-codec 0.49.1 follows 0.49.0 the next day, so take md-codec 0.49.1 and
+md-cli 0.22.1 or later. See the CHANGELOG for the full text.
+
+### Library consumers (md-codec)
+
+- **`Branch` gains a public field and is now `#[non_exhaustive]`** (0.49.0).
+  The field is `any_of: Option<AnyOf>`, with `AnyOf { k, n }`, and
+  `Branch::any_of_min_keys()` gives the fewest keys that can spend. Code that
+  built a `Branch` with a struct literal, or matched it without `..`, no longer
+  compiles.
+- **`SkeletonError` gains the variant `NotMiniscript`** (0.49.0), so an
+  exhaustive `match` on it must add an arm.
+- **`policy_shape` returns `complete == false` for some shapes it summarised
+  before** (0.49.0), and `skeleton()` then returns `IncompleteShape` and no
+  SkeletonKey. The losers are a `thresh` with `k < n` under `and_v`/`and_b` or
+  as `X`/`Y` of `andor`, a `thresh` inside a `thresh`, a `thresh` with a
+  `multi`, compound or hashlock child or a key or timelock child outside the
+  list of spellings the CHANGELOG gives, and a `thresh` with two key children on
+  one placeholder. A policy that is not valid miniscript has no summary and no
+  SkeletonKey either. No card, id, address or SkeletonKey text changes for a
+  policy that keeps its key.
+- **A build without the `derive` feature gets no summary and no key** (0.49.0):
+  `policy_type_checks` returns `false` and `skeleton` returns
+  `KeysDoNotExpand`, or `NotMiniscript` with a sentence that names the missing
+  feature. The API is the same in both builds.
+- **`ComposeError::PresetShape` displays `scheme: <why>`** instead of
+  `preset: <why>` (0.49.0); the variant name is unchanged. Code that matches the
+  display text changes the prefix.
+- **`to_miniscript_descriptor` and `to_miniscript_descriptor_with_network`
+  refuse a chain no key has** with `Error::ChainIndexOutOfRange` (0.49.0);
+  before, a key with no multipath ignored `chain` and every chain returned the
+  chain-0 descriptor.
+- **`encode::render_codex32_grouped` is deprecated** (0.49.1). Behaviour is
+  unchanged; callers get a `deprecated` warning. Use
+  `render_grouped(s, group_size, ' ')`.
+
+### CLI consumers (md-cli)
+
+- **BREAKING: exit codes follow the constellation exit-code spec** (0.22.0).
+  0 is success, 64 a bad command line (nothing ran), 101 an internal error;
+  otherwise the status is a sum of 1 (a check said no), 2 (an input is invalid),
+  4 (verify before trusting), 8 (refused), 16 (a correction was applied) and 32
+  (a file or stdout failed). `md --help` ends with the legend. A script that
+  tests an exact code must be re-read against it: a clap or command-line error
+  is now 64 (was 2); an input that is wrong is 2 (was 1); a refusal a flag or a
+  setup fix can lift is 8 (for example a key or mk1 card of the other network,
+  a template refused only for a path with no signature, an output that is one of
+  the inputs); an unreadable input file or failed `--out` write is 32; and
+  `descriptor --verify-against` NOT spend-equal is 1 (was 5). `md repair` exits
+  16 for a corrected chunk set, 20 for a corrected single string and 22 for a
+  corrected single string that still does not decode (it was 5). `md repair
+  --json` gains `not_a_card` and `incomplete`.
+- **`md compose --preset` is now `--scheme`** (0.22.0) and **`md compose --path`
+  is now `--spend-path`** (0.23.0). The old spellings are still accepted as
+  hidden aliases, so existing scripts keep working; the help, usage line and
+  refusals name the new flags, and parameter refusals start `scheme <name>`
+  where they started `preset <name>`. The `--json` key `preset` keeps its name.
+- **`md address` and `md descriptor` refuse a card whose policy is not valid
+  miniscript** (0.22.0), exit 8 with nothing on stdout. The new
+  `--allow-invalid-miniscript` flag renders it anyway, with a warning on stderr.
+- **`md encode` refuses a taproot leaf that can never be satisfied** (0.22.0),
+  on the minting verbs (`encode`, `compose`, and the `--template` forms of
+  `address` and `descriptor`). An existing card still decodes.
+- **`md encode` and the other minting verbs refuse more at mint** (0.22.0): a
+  key whose depth or child number contradicts its declared origin, a placeholder
+  with a multipath and no wildcard (and one with neither), a `c:` over anything
+  but a single key, a keyed card with a hardened wildcard (`/*h`), a key with an
+  all-zero chain code, and a second `--key` or `--fingerprint` for one `@i`.
+  Cards already minted still decode.
+- **A keyed card always carries each key's origin** (0.22.0). `md encode` with
+  keys and no origin on a canonical wrapper now writes the shape's canonical
+  origin (coin type `1'` off mainnet) instead of eliding it. The wallet-policy
+  id is unchanged on mainnet; off mainnet it changes for a keyed card minted with
+  no origin.
+- **`md descriptor --change` and `--chain N` refuse a wallet with no change
+  branch** (0.22.0), exit 1 (now 2 under the exit-code change above), where they
+  printed the receive descriptor at exit 0.
+- **`md compile` and `md encode --from-policy` write BIP 388's canonical tail on
+  a bare placeholder** (0.22.0): `pk(@0)` compiles to `tr(@0/<0;1>/*)`.
+- **A closed stdout is an error** (0.22.0): `md ... >&-` exits 32; it lost its
+  output and exited 0.
+- **`md encode --json --out FILE` writes FILE** (0.22.0), and a failed `--out`
+  write no longer destroys the existing file (the write goes to a temporary
+  file beside FILE and is renamed over it).
+- **`md repair` is hidden and deprecated** (0.23.0) in favour of `mnemonic
+  repair`. It still runs with the same flags, stdout and exit status, but it
+  leaves `md --help`, `gen-man` and `gui-schema`, and prints a deprecation note
+  last on stderr.
+- **`md encode --force-long-code` is hidden** (0.23.0). A script that still
+  passes it gets the same refusal and exit 64 as before.
+- **`cargo install md-cli` installs only `md`** (0.23.0): the `gen_ap2_grind`
+  tool is now an example, and the unused `anyhow` dependency is gone.
+
 ## md-codec v0.43.0 → v0.48.x + md-cli v0.15.0 → v0.21.x [BREAKING]
 
 Collected from the [`CHANGELOG.md`](CHANGELOG.md) entries of md-codec 0.44.0

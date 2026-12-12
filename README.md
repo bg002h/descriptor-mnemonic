@@ -143,8 +143,8 @@ This specification is in **Pre-Draft, AI + reference implementation, awaiting hu
 The Rust reference implementation implements the current scope:
 
 - Full encode → bytecode → chunking → codex32 → BCH-checksummed string round-trip.
-- Decode pipeline with per-stage diagnostics (`DecodeReport` + `Confidence`).
-- Unit + integration tests across the workspace, including corpus round-trips, negative conformance vectors, hand-AST defensive coverage, and BCH known-vectors cross-checked against an independent Python implementation.
+- Decode pipeline.
+- Unit + integration tests across the workspace, including corpus round-trips, negative conformance vectors, hand-AST defensive coverage, and BCH encode, decode and error-correction tests (`crates/md-codec/tests/bch_*.rs`).
 - v0.30 wire-format test vectors locked in `crates/md-codec/tests/vectors/` (per-shape quadruples; manifest `MANIFEST` in `crates/md-codec/src/test_vectors.rs`).
 - `Descriptor::derive_address` (v0.32+, feature `derive`, default-on) covers every BIP-388-parseable shape via the generic AST → `miniscript::Descriptor` converter at `crates/md-codec/src/to_miniscript.rs`.
 - An `md` CLI (in [`crates/md-cli/`](crates/md-cli/)) — `encode`, `decode`, `verify`, `inspect`, `bytecode`, `address`, `descriptor`, `decompose`, `compose`, `shape-key`, `repair`, `vectors`, `gui-schema`, `gen-man` (the full table is [`crates/md-cli/README.md`](crates/md-cli/README.md)) — plus `compile` and an `encode --from-policy` mode (behind the opt-in `cli-compiler` feature) wrapping rust-miniscript's policy compiler.
