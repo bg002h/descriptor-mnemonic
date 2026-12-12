@@ -53,7 +53,10 @@ versions) cosigners' extended public keys.
 │   ├── CORPUS.md          ← reference miniscript test corpus
 │   ├── FOLLOWUPS.md       ← deferred items + closure log
 │   └── agent-reports/     ← per-phase Opus review reports
+├── docs/                  ← JSON schema and reproducible-build verification
+├── scripts/               ← repo scripts (catalog: scripts/README.md)
 ├── LICENSE
+├── UNLICENSE
 └── README.md
 ```
 

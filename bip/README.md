@@ -16,20 +16,22 @@ end-to-end human review.
 ## Reference implementation
 
 A Rust reference implementation lives in
-[`../crates/md-codec/`](../crates/md-codec/) and locks the v0.1 wire
+[`../crates/md-codec/`](../crates/md-codec/) and locks the v0.30 wire
 format. It includes:
 
 - Encode and decode pipelines with per-stage diagnostics.
-- 565 unit + integration tests, including 12 corpus round-trips and 30+
-  negative conformance vectors.
+- Unit + integration tests, including corpus round-trips and negative
+  conformance vectors.
 - BCH known-vectors verified against an independent Python implementation.
-- A locked test-vector file at
-  [`../crates/md-codec/tests/vectors/v0.1.json`](../crates/md-codec/tests/vectors/v0.1.json)
-  that cross-implementations can consume directly. The schema is documented
-  in [`../crates/md-codec/src/vectors.rs`](../crates/md-codec/src/vectors.rs).
+- Locked test vectors in
+  [`../crates/md-codec/tests/vectors/`](../crates/md-codec/tests/vectors/)
+  (per-shape files) that cross-implementations can consume directly. The
+  manifest is `MANIFEST` in
+  [`../crates/md-codec/src/test_vectors.rs`](../crates/md-codec/src/test_vectors.rs).
 
 See the crate's [`README.md`](../crates/md-codec/README.md) for a
-quickstart and CLI reference.
+quickstart, and [`../crates/md-cli/README.md`](../crates/md-cli/README.md)
+for the `md` CLI reference.
 
 ## See also
 
