@@ -77,15 +77,24 @@ md then exits before it reads a terminal, so R28's typed card is never echoed. C
 - GREEN (hunks + plant): all three rc 100 "1 test run: 0 passed, 1 failed".
 - Each line is needed: hunks with `.env_remove("BASH_ENV")` removed, + plant, the BASH_ENV way: rc 0 "1 passed" (false
   PASS again).
+
+A fourth way, an exported bash function named like the binary (printed with `env`: a quoted `'BASH_FUNC_...'` word is
+not an assignment without it):
+
+    env SHELL=/usr/bin/zsh 'BASH_FUNC_md%%=() { $HOME/.cargo/bin/md "$@"; }' cargo nextest run --locked -p md-cli --test stdio_contract --no-fail-fast -E 'test(stdio_r28_)'
+
+- RED (the other hunks of §9 + plant, without the loop of §9 step 2): rc 0 "1 test run: 1 passed" (**false PASS**).
+- GREEN (hunks + loop + plant): rc 100 "1 test run: 0 passed, 1 failed".
 - Remove the plant after the row.
 
 ### 5.3 MD-RUNNER: which md a pty row of the runner runs
 
 Rows file (one line, a tab after `W1`): `W1	script -qfec "command -v md" /dev/null | tr -d "\r"`. Build first
-(`cargo build --locked -p md-cli`), then:
+(`cargo build --locked -p md-cli`), then (run from the worktree root; the runner
+resolves BIN_DIR after `cd` into the row dir, so it must be absolute):
 
-    SHELL=/usr/bin/fish bash design/FIX_stdio_contract.run-rows.sh <rows> target/debug <out>
-    SHELL=/usr/bin/zsh BASH_ENV=<bash-env> bash design/FIX_stdio_contract.run-rows.sh <rows> target/debug <out>
+    SHELL=/usr/bin/fish bash design/FIX_stdio_contract.run-rows.sh <rows> "${CARGO_TARGET_DIR:-$PWD/target}/debug" <out>
+    SHELL=/usr/bin/zsh BASH_ENV=<bash-env> bash design/FIX_stdio_contract.run-rows.sh <rows> "${CARGO_TARGET_DIR:-$PWD/target}/debug" <out>
 
 - RED: the `--- stdout` line of `<out>` is `/home/bcg/.cargo/bin/md` in both.
 - GREEN: it is `<worktree>/target/debug/md` in both.
@@ -110,7 +119,9 @@ ci/repro/shared-vendor.sha256` rc 0. Logs: `/scratch/cache/author-fix-daybreak-m
   assertion changes; no test is added or removed. The pty-row tests it now pins: `stdio_r20_tty_hint_spec_row`,
   `stdio_r21_tty_hint_decode`, `stdio_r22_tty_hint_inspect_in_dash`, `stdio_r23_tty_hint_decompose`,
   `stdio_r24_tty_hint_encode`, `stdio_r25_tty_hint_from_mk1_file`, `stdio_r26_tty_hint_verify_against`,
-  `stdio_r28_typed_card_is_shown`, `stdio_r29_dash_dash_refused_before_hint`.
+  `stdio_r28_typed_card_is_shown`, `stdio_r29_dash_dash_refused_before_hint`. The fixture also drops every
+  `BASH_FUNC_*` variable from the environment: the new `for` loop over `std::env::vars_os()` (§9 step 2), covered by the
+  fourth row of §5.2.
 - `need_script()` (:204) runs `bash -c "command -v script"` without the pin; it only checks that `script` exists,
   so it is left as is.
 
@@ -149,10 +160,23 @@ build PR, three commits in this order:
    `.env_remove("DISPLAY")`, insert four lines: the comment `// util-linux script runs the inner command with $SHELL.
    A user's` / `// login shell can reset PATH and select an installed md instead.` (two comment lines, Astra's mk
    comment with the binary name changed; DECIDED: one wording across md, mk, mt), then `.env("SHELL", "/bin/bash")`
-   and `.env_remove("BASH_ENV")`.
+   and `.env_remove("BASH_ENV")`. Also replace the line `let o = Command::new("bash")` with:
+
+       let mut bash = Command::new("bash");
+       // An exported bash function (BASH_FUNC_md%%) would shadow the build too.
+       for (k, _) in std::env::vars_os() {
+           if k.to_string_lossy().starts_with("BASH_FUNC_") {
+               bash.env_remove(k);
+           }
+       }
+       let o = bash
+
+   (the rest of the builder chain, `.arg("-c")` onward, is unchanged).
 3. Runner: `design/FIX_stdio_contract.run-rows.sh:15`, replace `env -u DISPLAY -u WAYLAND_DISPLAY bash -c "$cmd"` with
    `env -u DISPLAY -u WAYLAND_DISPLAY -u BASH_ENV SHELL=/bin/bash bash -c "$cmd"` (the grade's fix text; the
-   `PATH="$bindir:$PATH"` prefix stays). The header comment is unchanged.
+   `PATH="$bindir:$PATH"` prefix stays). The header comment is unchanged. Also, right after the line
+   `rows=$1 bindir=$2 out=$3` (:9), add the line
+   `unset -f $(compgen -A function)  # an exported function named like the binary would shadow it`.
 
 Commit messages are the builder's, with the Model-Id trailers. No CHANGELOG entry: nothing a holder sees changes.
 No `Cargo.toml` change.
