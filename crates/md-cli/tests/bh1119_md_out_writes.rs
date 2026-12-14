@@ -45,6 +45,15 @@ fn fsize(mut c: Command, limit: u64) -> Command {
     c
 }
 
+// Absolute temporary names can share four letters with an OS error ("target"
+// and "large" share "arge"). Keep the exact stderr contract without relying
+// on how no_echo handles an incidental match in a test runner's directory.
+fn in_dir(dir: &Path, args: &[&str]) -> Command {
+    let mut c = md_cmd(args);
+    c.current_dir(dir);
+    c
+}
+
 fn run(mut c: Command) -> Output {
     c.output().unwrap()
 }
@@ -83,7 +92,7 @@ fn o1_failed_overwrite_keeps_previous_file() {
     let f = d.path().join("F");
     mint(&f, T);
     assert_eq!(std::fs::read_to_string(&f).unwrap(), CARD);
-    let o = run(fsize(md_cmd(&["encode", P, "--out", s(&f)]), 8));
+    let o = run(fsize(in_dir(d.path(), &["encode", P, "--out", "F"]), 8));
     assert_eq!(rc(&o), 32);
     assert_eq!(se(&o), err27(&f));
     assert_eq!(so(&o), "");
@@ -109,14 +118,17 @@ fn o2_failed_overwrite_keeps_previous_file_descriptor_emit_md1() {
         .collect();
     let mut args: Vec<&str> = vec!["descriptor"];
     args.extend(md1.iter());
-    args.extend(["--from-mk1-file", s(&kf), "--emit", "md1", "--out", s(&dd)]);
-    let o = run(md_cmd(&args));
+    args.extend(["--from-mk1-file", "mk1.txt", "--emit", "md1", "--out", "D"]);
+    let o = run(in_dir(d.path(), &args));
     assert_eq!(rc(&o), 0, "{}", se(&o));
     let before = std::fs::read(&dd).unwrap();
     assert!(before.len() > 8);
-    let o = run(fsize(md_cmd(&args), 8));
+    let o = run(fsize(in_dir(d.path(), &args), 8));
     assert_eq!(rc(&o), 32);
-    let want = format!("chunk-set-id: 0x7a2e1\n{}", err27(&dd));
+    let want = format!(
+        "chunk-set-id: 0x7a2e1\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\n{}",
+        err27(&dd)
+    );
     assert_eq!(se(&o), want);
     assert_eq!(std::fs::read(&dd).unwrap(), before);
 }
@@ -342,7 +354,9 @@ fn alias_row(out_of: impl Fn(&Path) -> std::path::PathBuf) {
         .append(true)
         .open(&sfile)
         .unwrap();
-    let mut c = fsize(md_cmd(&["encode", T, "--out", s(&out)]), 0);
+    // The direct /proc alias is already independent of the temp directory.
+    let arg = out.strip_prefix(d.path()).unwrap_or(&out);
+    let mut c = fsize(in_dir(d.path(), &["encode", T, "--out", s(arg)]), 0);
     c.stdout(Stdio::from(appended));
     let o = run(c);
     assert_eq!(rc(&o), 32);
@@ -410,4 +424,85 @@ fn o15_stdio_alias_onto_a_file_names_no_state() {
         "md: cannot write the output: the --out file: File too large (os error 27)\n"
     );
     assert_eq!(std::fs::read_to_string(&sfile).unwrap(), "OLD BACKUP\n");
+}
+
+const SAME_AS_IN: &str = "md: the --out file is the same file as the --in file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
+const SAME_AS_MK1: &str = "md: the --out file is the same file as the --from-mk1-file file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
+const SAME_AS_STDOUT: &str = "md: the --out file and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.\n";
+const MK1_C1: &str = "mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad";
+const MK1_C2: &str = "mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u";
+
+/// MD-12 (a): `md encode --in /dev/stdin --out t.txt < t.txt` refuses and leaves the file as it was
+/// (macOS does not resolve `/dev/stdin` by path, so only a descriptor comparison catches it).
+#[test]
+fn md12a_in_dev_stdin_onto_out_is_refused_and_the_input_survives() {
+    let d = tempfile::tempdir().unwrap();
+    let f = d.path().join("t.txt");
+    std::fs::write(&f, format!("{T}\n")).unwrap();
+    let mut c = in_dir(d.path(), &["encode", "--in", "/dev/stdin", "--out", "t.txt"]);
+    c.stdin(Stdio::from(std::fs::File::open(&f).unwrap()));
+    let o = run(c);
+    assert_eq!(rc(&o), 8, "{}", se(&o));
+    assert_eq!(se(&o), SAME_AS_IN);
+    assert_eq!(std::fs::read_to_string(&f).unwrap(), format!("{T}\n"));
+}
+
+/// MD-12 (b): `md descriptor <md1> --from-mk1-file /dev/fd/3 --out c.txt 3<c.txt` refuses and keeps c.txt.
+#[test]
+fn md12b_from_mk1_file_dev_fd_onto_out_is_refused_and_the_input_survives() {
+    use std::os::fd::AsRawFd;
+    let d = tempfile::tempdir().unwrap();
+    let f = d.path().join("c.txt");
+    let body = format!("{MK1_C1}\n{MK1_C2}\n");
+    std::fs::write(&f, &body).unwrap();
+    let input = std::fs::File::open(&f).unwrap();
+    let raw = input.as_raw_fd();
+    let mut c = in_dir(
+        d.path(),
+        &[
+            "descriptor",
+            "md1yqpqqxqq8xtwhw4xwn4qh",
+            "--from-mk1-file",
+            "/dev/fd/3",
+            "--network",
+            "signet",
+            "--emit",
+            "md1",
+            "--out",
+            "c.txt",
+        ],
+    );
+    unsafe {
+        c.pre_exec(move || {
+            // dup2 onto itself keeps FD_CLOEXEC, so clear the flag when raw is already 3.
+            let r = if raw == 3 {
+                libc::fcntl(3, libc::F_SETFD, 0)
+            } else {
+                libc::dup2(raw, 3)
+            };
+            if r < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    let o = run(c);
+    drop(input);
+    assert_eq!(rc(&o), 8, "{}", se(&o));
+    assert_eq!(se(&o), SAME_AS_MK1);
+    assert_eq!(std::fs::read_to_string(&f).unwrap(), body);
+}
+
+/// MD-12 (c): `md encode --json --out /dev/stdout > f.txt` refuses; the file holds nothing from md.
+#[test]
+fn md12c_json_out_dev_stdout_onto_a_redirect_is_refused() {
+    let d = tempfile::tempdir().unwrap();
+    let f = d.path().join("f.txt");
+    let redirect = std::fs::File::create(&f).unwrap();
+    let mut c = in_dir(d.path(), &["encode", T, "--json", "--out", "/dev/stdout"]);
+    c.stdout(Stdio::from(redirect));
+    let o = run(c);
+    assert_eq!(rc(&o), 8, "{}", se(&o));
+    assert_eq!(se(&o), SAME_AS_STDOUT);
+    assert_eq!(std::fs::read_to_string(&f).unwrap(), "");
 }

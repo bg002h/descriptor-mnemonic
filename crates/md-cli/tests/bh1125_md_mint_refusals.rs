@@ -354,3 +354,59 @@ fn r5_existing_dead_leaf_wallet_card_is_not_called_watch_only() {
         assert!(!err.contains("watch-only"), "{verb:?}: stderr: {err}");
     }
 }
+
+#[test]
+fn fingerprint_notice_precedes_a_failed_write_and_covers_descriptor_display() {
+    let k = key(0, X0);
+    let mint = [
+        "encode",
+        "wsh(sortedmulti(1,@0/48'/0'/0'/2'/<0;1>/*))",
+        "--key",
+        &k,
+        "--fingerprint",
+        "@0=aabbccdd",
+    ];
+    let dir = tempfile::tempdir().unwrap();
+    let dst = dir.path().join("missing").join("file");
+    let mut failing = mint.to_vec();
+    failing.extend(["--out", dst.to_str().unwrap()]);
+    let (rc, _, err) = run(&failing);
+    assert_ne!(rc, 0);
+    assert_eq!(err.matches(FP_WARNING).count(), 1, "{err}");
+    let (rc, card, err) = run(&mint);
+    assert_eq!(rc, 0, "{err}");
+    let mut read = vec!["descriptor"];
+    read.extend(card.lines());
+    let (rc, desc, err) = run(&read);
+    assert_eq!(rc, 0, "{err}");
+    assert!(desc.contains("aabbccdd"));
+    assert_eq!(
+        err.matches("fingerprints shown are privacy-sensitive")
+            .count(),
+        1,
+        "{err}"
+    );
+}
+
+#[test]
+fn refuse_new_zero_wait_and_explain_the_recorded_value_on_read() {
+    let (code, out, err) = run(&[
+        "encode",
+        "wsh(and_v(v:pk(@0/<0;1>/*),older(4194304)))",
+        "--path",
+        "bip48",
+    ]);
+    assert_eq!(code, 8, "{err}");
+    assert!(out.is_empty());
+    assert_eq!(
+        err,
+        "md: older(4194304) is not what consensus enforces: BIP-68 reads only the low 16 bits (and bit 22 for units), and they are 0 here, so this lock requires no waiting time. Set the low 16 bits to the delay you want (512-second units when bit 22 is set).\n"
+    );
+    // Recorded with md 8c325bd8 before tightening admission.
+    for verb in ["decode", "inspect"] {
+        let (code, out, err) = run(&[verb, "md1yqfdsssj5qqcynxjnsqyqqqqgr7yg824kkqf5"]);
+        assert_eq!(code, 0, "{err}");
+        assert!(!out.is_empty());
+        assert!(err.contains("no waiting time"), "{err}");
+    }
+}

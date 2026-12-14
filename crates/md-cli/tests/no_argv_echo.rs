@@ -303,14 +303,26 @@ fn every_file_and_stdin_read_goes_through_no_echo() {
 /// md-file-content-echo (review I-1): the text of a file or of standard input
 /// is never printed back. Each read must reach the scrub (`no_echo.rs`
 /// `remember`); a read that skips it prints the phrase as an unrecognized name.
-/// `descriptor <card> --from-mk1-file` is not covered: this file holds no card
-/// fixture, so that read is not reached here.
 #[test]
 fn file_and_stdin_text_is_never_printed_back() {
     const T: &str = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("f.txt"), format!("{T}\n")).unwrap();
 
+    for verb in ["descriptor", "address"] {
+        let r = run_in(
+            dir.path(),
+            &args(&[
+                verb,
+                "md1yqfdsssj5qqcy2ctmqgv8a5xq40",
+                "--from-mk1-file",
+                "f.txt",
+            ]),
+        );
+        assert_eq!(r.rc, Some(2), "{verb}");
+        assert!(r.stderr.contains("--from-mk1-file") && r.stderr.contains("line 1"));
+        assert!(!echoes(&r.text, T) && !echoes(&r.stderr, T));
+    }
     let file = run_in(dir.path(), &args(&["decompose", "--in", "f.txt"]));
     assert!(
         file.rc.is_some_and(|c| c != 0),
