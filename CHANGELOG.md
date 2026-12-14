@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+## md-cli [0.24.0] — 2026-12-14
+
 ### Changed
 
 - **Named `--path` forms follow the network (MD-07; md-cli 0.24.0).** `--path bip44|48|49|84|86` on `encode`, `verify` and `address` records coin type `1'` on testnet, signet and regtest (BIP-44, BIP-48 and the md BIP's canonical origin), as the default without `--path` already did. Mainnet output is unchanged. `md verify` of an older off-mainnet card made with a named `--path` now ends its MISMATCH message with a note naming the coin-0 path to pass instead. Help text and README say so.
@@ -58,6 +60,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   same refusal and exit 64 as before. Flag change: the toolkit manual and the mnemonic-gui md schema mirror follow.
 
 ## md-codec [Unreleased]
+
+## md-codec [0.50.0] — 2026-12-14
 
 ### Added
 
