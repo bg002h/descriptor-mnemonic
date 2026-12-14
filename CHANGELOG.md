@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Seating and display (MD-05, MD-11).** Seating strips display separators (whitespace, hyphens, commas) before it deduplicates card strings, so two spellings of one card count once; a shell word that holds a control, direction mark or line separator character is hidden from the printed line.
 - **`--out` refuses a destination that is the same file as a stream or input file on macOS too (MD-12).** `--in /dev/stdin`, `--from-mk1-file /dev/fd/N` and `--json --out /dev/stdout >f` compare the open descriptors. md keeps its own copy of this check until `io-lib-stdio-alias-identity` lands.
 - README claims about chunking and repair corrected (MD-14).
+- **`md descriptor`, `md compose` and `md shape-key` give no coordinator verdict or shape key for a policy with a spend path that has no key, lock or hashlock (MD-09).** A `0` or `1` alternative such as `wsh(or_d(pk(@0/<0;1>/*),0))` now makes the shape incomplete, so these commands print `no verdict` (or refuse, for `shape-key`) as for any incomplete shape. The refusal text names the new cause: `... it has a threshold or an or that md does not summarise, a fragment md does not know, or a spend path with no key, lock or hashlock (a `0` or `1` alternative); ...`.
 
 ### Fixed
 
@@ -62,7 +63,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **`md_codec::authoring`** (derive feature): checked writers for new backups (`validate`, `encode_payload`, `encode_md1_string`, `split`, `pack_account_key`) and `AuthoringError`. They refuse a policy that fails the miniscript type check, a keyed card with a missing origin, and a zero-delay relative lock, which the ordinary writers still accept for re-emitting existing cards (MD-01, MD-02, MD-08). Writers of new cards should adopt `authoring::split`.
 - **`validate::recorded_origin`** and **`validate::zero_delay_warning`** (MD-02, MD-08).
-- Planned release: 0.49.2 (additive only).
+- Planned release: 0.50.0 (MD-09 changes `policy_shape`; see Changed).
+
+### Changed
+
+- **`policy_shape` sets `complete = false` for a branch with no key, lock or hashlock (MD-09).** `wsh(or_d(pk(@0/<0;1>/*),0))` used to show the `0` arm as a normal spending path; the summary is now incomplete, as for an untyped tree, and `cases.json` carries rows for it (a port compares against them). Behaviour change on the 0.X axis: the planned release becomes 0.50.0.
 
 ## md-codec [0.49.1] — 2026-12-01
 
