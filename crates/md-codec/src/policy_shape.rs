@@ -199,7 +199,9 @@ pub enum LockKind {
     AfterTime,
     /// `older(n)` — n blocks, 1..=65535.
     OlderBlocks,
-    /// `older(0x400000 + u)` — u units of 512 seconds, 1..=65535.
+    /// `older(0x400000 + u)` — u units of 512 seconds. Historical cards
+    /// can carry 0, which requires no waiting time. Display
+    /// [`crate::validate::zero_delay_warning`] when present.
     OlderUnits,
 }
 

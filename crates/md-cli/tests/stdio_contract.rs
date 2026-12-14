@@ -470,7 +470,11 @@ fn stdio_r66_replaced_symlink_named_as_given() {
 
 #[test]
 fn stdio_r67_replaced_line_after_chunk_set_id() {
-    assert_stdout_is("R67", 0, "chunk-set-id: 0xb3a1c\nmd: replaced o.txt\n");
+    assert_stdout_is(
+        "R67",
+        0,
+        "chunk-set-id: 0xb3a1c\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\nmd: replaced o.txt\n",
+    );
 }
 
 #[test]
@@ -579,4 +583,40 @@ fn stdio_r76_in_dev_stdin_same_file_still_refused() {
         "{}",
         o.stderr
     );
+}
+
+const SAME_AS_IN: &str = "md: the --out file is the same file as the --in file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
+const SAME_AS_MK1: &str = "md: the --out file is the same file as the --from-mk1-file file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
+const SAME_AS_STDOUT: &str = "md: the --out file and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.\n";
+
+// MD-12 (a): --in /dev/stdin names the file the shell redirected onto stdin. macOS does not
+// resolve /dev/stdin by path, so md compares the open descriptors; the row is RED only there.
+#[cfg(unix)]
+#[test]
+fn stdio_r77_in_dev_stdin_onto_out_refused_on_every_unix() {
+    let o = run("R77");
+    assert_eq!(o.code, 8, "{}", o.stderr);
+    assert_eq!(o.stdout, "wpkh(@0/<0;1>/*)\n");
+    assert_eq!(o.stderr, SAME_AS_IN);
+}
+
+// MD-12 (b): --from-mk1-file /dev/fd/3 onto --out, fd 3 redirected from the same file.
+#[cfg(unix)]
+#[test]
+fn stdio_r78_from_mk1_file_dev_fd_onto_out_refused_on_every_unix() {
+    let o = run("R78");
+    assert_eq!(o.code, 8, "{}", o.stderr);
+    // macOS `wc -l` pads its count with spaces; the count itself is asserted exactly.
+    assert_eq!(o.stdout.trim_start(), "2\n");
+    assert_eq!(o.stderr, SAME_AS_MK1);
+}
+
+// MD-12 (c): --json --out /dev/stdout with stdout redirected to a file.
+#[cfg(unix)]
+#[test]
+fn stdio_r79_json_out_dev_stdout_onto_redirect_refused_on_every_unix() {
+    let o = run("R79");
+    assert_eq!(o.code, 8, "{}", o.stderr);
+    assert_eq!(o.stdout, "");
+    assert_eq!(o.stderr, SAME_AS_STDOUT);
 }

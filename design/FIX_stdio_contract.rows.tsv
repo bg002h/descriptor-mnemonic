@@ -63,7 +63,7 @@ R63	printf old > 'a b.txt'; md encode 'wpkh(@0/<0;1>/*)' --out 'a b.txt' 2>&1 >/
 R64	printf old > ./-r.txt; md encode 'wpkh(@0/<0;1>/*)' --out=-r.txt 2>&1 >/dev/null | head -n 1
 R65	f=$(printf 'r\tx.txt'); printf old > "$f"; md encode 'wpkh(@0/<0;1>/*)' --out "$f" 2>&1 >/dev/null | head -n 1
 R66	printf old > t.txt; ln -s t.txt l.txt; md encode 'wpkh(@0/<0;1>/*)' --out l.txt 2>&1 >/dev/null | head -n 1; test -L l.txt && echo 'l.txt is still a link'
-R67	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; printf old > o.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out o.txt 2>&1 >/dev/null | head -n 2
+R67	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; printf old > o.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out o.txt 2>&1 >/dev/null | head -n 3
 R68	printf old > r.txt; md encode 'wpkh(@0/<0;1>/*)' --json --out r.txt; rc=$?; cat r.txt; exit $rc
 R69	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in t.txt --out t.txt; rc=$?; cat t.txt; exit $rc
 R70	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in - --out t.txt < t.txt; rc=$?; cat t.txt; exit $rc
@@ -73,3 +73,6 @@ R73	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6r
 R74	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in - --out /dev/fd/0 < t.txt; rc=$?; cat t.txt; exit $rc
 R75	f=$(mktemp /dev/shm/md-r.XXXXXX); md encode 'wpkh(@0/<0;1>/*)' --out "$f" 2>&1 >/dev/null | grep -c '^md: replaced '; rm -- "$f"
 R76	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in /dev/stdin --out t.txt < t.txt; rc=$?; cat t.txt; exit $rc
+R77	printf '%s\n' 'wpkh(@0/<0;1>/*)' > t.txt; md encode --in /dev/stdin --out t.txt < t.txt; rc=$?; cat t.txt; exit $rc
+R78	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file /dev/fd/3 --network signet --emit md1 --out c.txt 3<c.txt; rc=$?; wc -l < c.txt; exit $rc
+R79	md encode 'wpkh(@0/<0;1>/*)' --json --out /dev/stdout > f.txt; rc=$?; cat f.txt; exit $rc

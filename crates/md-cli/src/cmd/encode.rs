@@ -154,7 +154,7 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
             );
         }
     }
-    apply_path_override(&mut descriptor, args.path)?;
+    apply_path_override(&mut descriptor, args.path, args.network)?;
     // Bug hunt 2026-11-25 md#1 (Brian's ruling): a KEYED card carries every
     // key's origin explicitly. With no `--path`, a canonical wrapper's slots
     // that declare none get the canonical origin written out; a keyless
@@ -192,6 +192,11 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
                 text::fmt_policy_id_fingerprint(&id).into(),
             );
         }
+        crate::output_advisory::emit_fingerprint_privacy_note(
+            &descriptor,
+            true,
+            &mut std::io::stderr(),
+        );
         // bh-md-I1 (R4): `--json --out FILE` writes FILE too, with exactly the
         // bytes the text branch writes, after every fallible step above and
         // before the JSON is printed.
@@ -220,11 +225,6 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         // L19 (cycle-9): a keyed (wallet-policy) md1 is watch-only, not a
         // keyless template — branch the advisory on the Pubkeys TLV.
         crate::keyless_advisory::emit_mint_class_note(&descriptor, &mut std::io::stderr());
-        crate::output_advisory::emit_fingerprint_privacy_note(
-            &descriptor,
-            true,
-            &mut std::io::stderr(),
-        );
         return Ok(0);
     }
 
@@ -274,6 +274,11 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // `write_private`; a shell redirect cannot do that, which is why the flag
     // exists at all (F-244).
     let body = render_artifact(&cards, args.group_size, args.separator);
+    crate::output_advisory::emit_fingerprint_privacy_note(
+        &descriptor,
+        true,
+        &mut std::io::stderr(),
+    );
     match args.out_file {
         Some(p) => crate::cmd::write_artifact(p, &body)?,
         None => print!("{body}"),
@@ -302,11 +307,6 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // L19 (cycle-9): a keyed (wallet-policy) md1 is watch-only, not a keyless
     // template — branch the advisory on the Pubkeys TLV.
     crate::keyless_advisory::emit_mint_class_note(&descriptor, &mut std::io::stderr());
-    crate::output_advisory::emit_fingerprint_privacy_note(
-        &descriptor,
-        true,
-        &mut std::io::stderr(),
-    );
     Ok(0)
 }
 
@@ -547,6 +547,12 @@ pub fn mint_md1_cards(
     force_chunked: bool,
 ) -> Result<(Vec<String>, Option<u32>), CliError> {
     refuse_unrestorable_card(descriptor)?;
+    // The new-card gate is shared by encode and descriptor --emit md1.
+    // Preserve existing wire errors, including their exit classification.
+    md_codec::authoring::validate(descriptor).map_err(|e| match e {
+        md_codec::authoring::AuthoringError::Codec(error) => CliError::from(error),
+        other => CliError::Refused(other.to_string()),
+    })?;
     let single = if force_chunked {
         None
     } else {

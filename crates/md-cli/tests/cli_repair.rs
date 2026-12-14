@@ -15,6 +15,9 @@
 
 #![allow(missing_docs)]
 
+#[path = "common/repair_note.rs"]
+mod repair_note;
+
 use assert_cmd::Command;
 use std::process::Command as StdCommand;
 
@@ -277,6 +280,7 @@ fn repair_multi_chunk_one_corrupted() {
         "expected exit 16 (REPAIRED); stderr={}",
         String::from_utf8_lossy(&out.stderr)
     );
+    repair_note::strip(std::str::from_utf8(&out.stderr).unwrap());
     let stdout = String::from_utf8(out.stdout).expect("stdout utf-8");
     assert!(
         stdout.contains("# Repair report"),

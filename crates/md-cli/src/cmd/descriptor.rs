@@ -307,6 +307,13 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
         None => "this descriptor".to_string(),
     };
     let _ = crate::cmd::verdict::notice(&descriptor, form, &what);
+    if rendered.contains('[') {
+        crate::output_advisory::emit_fingerprint_privacy_note(
+            &descriptor,
+            false,
+            &mut std::io::stderr(),
+        );
+    }
 
     #[cfg(feature = "json")]
     if args.json {
@@ -327,7 +334,18 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
         return Ok(verify_exit.unwrap_or(0));
     }
     let _ = args.json;
-    let _ = args.network_str;
+    // JSON already names its network. Keep the text descriptor alone on stdout.
+    if args.template.is_none() {
+        eprintln!(
+            "note: network {} (--network, default mainnet): an md1 card does not record its network",
+            args.network_str
+        );
+    } else {
+        eprintln!(
+            "note: network {} (--network, default mainnet)",
+            args.network_str
+        );
+    }
 
     println!("{rendered}");
     emit_seating_notes(&seating_notes);
@@ -518,6 +536,7 @@ fn emit_md1_card(
     let body = crate::cmd::encode::render_artifact(&cards, group_size, separator);
     // `md encode --out`'s exact contract: FILE when given (created 0600, a
     // shell redirect cannot do that -- F-244), stdout otherwise.
+    crate::output_advisory::emit_fingerprint_privacy_note(descriptor, true, &mut std::io::stderr());
     match out_file {
         Some(p) => crate::cmd::write_artifact(p, &body)?,
         None => print!("{body}"),
@@ -538,6 +557,5 @@ fn emit_md1_card(
     crate::cmd::encode::emit_pathless_advisory(descriptor, &mut std::io::stderr());
     // A keyed card is watch-only material: public keys only, no spend.
     crate::keyless_advisory::emit_card_advisories(descriptor, &mut std::io::stderr());
-    crate::output_advisory::emit_fingerprint_privacy_note(descriptor, true, &mut std::io::stderr());
     Ok(0)
 }

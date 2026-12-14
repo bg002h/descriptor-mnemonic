@@ -112,6 +112,7 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
         apply_path_override_per_slot(
             &mut descriptor,
             args.path,
+            args.network,
             &inline_declared,
             &bracket_sourced,
         )?;
@@ -262,7 +263,7 @@ fn resolve_keys_fingerprints_and_precedence(
     //     non-canonical-wrapper refusal it always has -- N3 adds a SOURCE, it
     //     does not manufacture one.
     let shared_path = match path {
-        Some(arg) => Some(crate::parse::path::parse_path(arg)?),
+        Some(arg) => Some(crate::parse::path::parse_path(arg, network)?),
         None => None,
     };
     let mut bracket_sourced: BTreeMap<u8, DerivationPath> = BTreeMap::new();

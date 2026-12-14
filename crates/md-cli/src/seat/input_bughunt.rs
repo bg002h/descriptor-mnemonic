@@ -2,9 +2,8 @@
 use super::*;
 
 /// #13. A hyphen-grouped paste and the same card pasted unbroken name the same
-/// card and must dedupe to one string (the decoder strips display separators).
+/// card and must dedupe to one string (seating normalizes display separators before decoding).
 #[test]
-#[ignore = "deferred-minor md-bughunt-13-dedupe-display-separators"]
 fn bughunt_md_13_dedupe_strings_strips_display_separators() {
     let unbroken = "mk1qqqqqqqqqqqqqqqqqqqqqq".to_string();
     let grouped = "mk1qqqq-qqqq-qqqq-qqqq-qqqqqq".to_string();

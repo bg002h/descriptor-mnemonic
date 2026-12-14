@@ -1,3 +1,4 @@
+//! Fixed pre-network-aware fixtures explicitly use coin type 0 even on signet.
 //! bughunt-1119 `bh-md-M5` and `bh-md-I8` (`design/FIX_bh1119_md_output_advisories.md`): a keyed
 //! card is labelled watch-only on `md decode --json` and `md bytecode`; the `--experimental`
 //! no-key warning names what opens the path. Rows are named as in the FIX section 4. Every row
@@ -60,7 +61,7 @@ fn mint_keyed() -> Vec<String> {
         "--network",
         "signet",
         "--path",
-        "bip84",
+        "m/84'/0'/0'",
         "--key",
         &format!("@0={KA}"),
     ]);
@@ -82,7 +83,7 @@ fn mint_exp(template: &str) -> (String, String, i32) {
         "encode",
         template,
         "--path",
-        "bip84",
+        "m/84'/0'/0'",
         "--network",
         "signet",
         "--experimental",
@@ -183,7 +184,7 @@ fn m5_r4_keyed_keyless_card_never_says_cannot_spend() {
         "--network",
         "signet",
         "--path",
-        "bip84",
+        "m/84'/0'/0'",
         "--key",
         &format!("@0={KA}"),
         "--experimental",
@@ -271,7 +272,7 @@ fn i8_r6_encode_json_prints_the_same_warning() {
         "--json",
         tmpl_after(),
         "--path",
-        "bip84",
+        "m/84'/0'/0'",
         "--network",
         "signet",
         "--experimental",
@@ -364,7 +365,7 @@ fn i8_r12_refusal_hint_names_no_preimage() {
         "encode",
         tmpl_after(),
         "--path",
-        "bip84",
+        "m/84'/0'/0'",
         "--network",
         "signet",
     ]);

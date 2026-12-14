@@ -218,3 +218,162 @@ fn keyless_elided_card_draws_no_warning_and_no_path_m_advice() {
     assert!(!err.contains("NOT on this card"), "{err}");
     assert!(!err.contains("--path m"), "{err}");
 }
+
+#[test]
+fn verify_names_a_legacy_implied_range_without_changing_stdout() {
+    let (code, encoded, err) = run(&["encode", "wpkh(@0/*)"]);
+    assert_eq!(code, 0, "{err}");
+    let card = cards(&encoded);
+    assert_eq!(card.len(), 1);
+    for (template, implied) in [("wpkh(@0)", true), ("wpkh(@0/*)", false)] {
+        let (code, out, err) = run(&["verify", &card[0], "--template", template]);
+        assert_eq!((code, out.as_str()), (0, "OK\n"), "{err}");
+        assert_eq!(err.contains("implied trailing /*"), implied, "{err}");
+    }
+}
+
+#[test]
+fn verify_explains_an_elided_keyed_origin_and_keeps_legacy_comparison() {
+    let c = legacy_keyed_elided_card();
+    let key = format!("@0={K3}");
+    let mut args = vec![
+        "verify",
+        "--template",
+        "wpkh(@0/<0;1>/*)",
+        "--key",
+        &key,
+        "--fingerprint",
+        "@0=aabbccdd",
+    ];
+    args.extend(c.iter().map(String::as_str));
+    let (code, out, err) = run(&args);
+    assert_eq!((code, out.as_str()), (1, ""), "{err}");
+    assert!(err.contains(MISSING) && err.contains("--path m"), "{err}");
+    assert!(err.contains("does not recover the signing path"), "{err}");
+    args.extend(["--path", "m"]);
+    let (code, out, err) = run(&args);
+    assert_eq!((code, out.as_str()), (0, "OK\n"), "{err}");
+    assert!(err.contains(MISSING), "{err}");
+}
+
+#[test]
+fn bip84_agrees_across_mint_verify_render_and_address_on_each_network() {
+    let template = "wpkh(@0/<0;1>/*)";
+    for (network, account, coin) in [
+        ("mainnet", K3, 0),
+        ("testnet", TPUB, 1),
+        ("signet", TPUB, 1),
+        ("regtest", TPUB, 1),
+    ] {
+        let key = format!("@0={account}");
+        let path = format!("m/84'/{coin}'/0'");
+        let mut mint = vec!["encode", template, "--network", network, "--key", &key];
+        let (code, canonical, err) = run(&mint);
+        assert_eq!(code, 0, "{network}: {err}");
+        for origin in ["bip84", path.as_str()] {
+            mint.extend(["--path", origin]);
+            let (code, out, err) = run(&mint);
+            mint.truncate(6);
+            assert_eq!(code, 0, "{network}: {err}");
+            assert_eq!(out, canonical, "{network} {origin}");
+        }
+        let chunks = cards(&canonical);
+        let mut verify = vec![
+            "verify",
+            "--template",
+            template,
+            "--network",
+            network,
+            "--key",
+            &key,
+            "--path",
+            "bip84",
+        ];
+        verify.extend(chunks.iter().map(String::as_str));
+        let (code, out, err) = run(&verify);
+        assert_eq!((code, out.as_str()), (0, "OK\n"), "{network}: {err}");
+        let mut render = vec!["descriptor", "--network", network];
+        render.extend(chunks.iter().map(String::as_str));
+        let (code, out, err) = run(&render);
+        assert_eq!(code, 0, "{network}: {err}");
+        assert!(err.contains(&format!("note: network {network} ")), "{err}");
+        assert!(!out.contains("note:") && out.lines().count() == 1);
+        #[cfg(feature = "json")]
+        {
+            render.push("--json");
+            let (code, out, err) = run(&render);
+            assert_eq!(code, 0, "{err}");
+            assert!(!err.contains("note: network "), "{err}");
+            assert_eq!(
+                serde_json::from_str::<serde_json::Value>(&out).unwrap()["network"],
+                network
+            );
+        }
+        // The key bracket must agree with the same path on both rendering verbs.
+        let bracket = format!("@0=[aabbccdd/84'/{coin}'/0']{account}");
+        for verb in ["descriptor", "address"] {
+            let run_path = |p: &str| {
+                run(&[
+                    verb,
+                    "--template",
+                    template,
+                    "--key",
+                    &bracket,
+                    "--network",
+                    network,
+                    "--path",
+                    p,
+                ])
+            };
+            let (code, named, err) = run_path("bip84");
+            assert_eq!(code, 0, "{network} {verb}: {err}");
+            let (code, literal, err) = run_path(&path);
+            assert_eq!(code, 0, "{network} {verb}: {err}");
+            assert_eq!(named, literal, "{network} {verb}");
+            if verb == "descriptor" {
+                assert!(
+                    named.contains(&format!("aabbccdd/84'/{coin}'/0'")),
+                    "{named}"
+                );
+            }
+        }
+    }
+}
+
+/// MD-07 / N1: a card minted by md at 0d5380c4 (before the named-path coin change) with
+/// `--network signet --key @0=<TPUB> --path bip84` records `m/84'/0'/0'`. Fixture bytes below
+/// were produced by that binary.
+const OLD_SIGNET_BIP84: [&str; 2] = [
+    "md1f4qprqspqpm6jzzqqvqz4q3fd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95ksl8r4an2rlgcfh",
+    "md1f4qprqsfd95kjsyxn6260frklkqkq4p8rle9rdzqpmvrraa6zjn9fcmd34x5udt9t5qr30kldzjlr5gu",
+];
+
+#[test]
+fn verify_names_the_coin_zero_path_for_an_old_card_made_with_a_named_path_off_mainnet() {
+    let key = format!("@0={TPUB}");
+    let mut args = vec![
+        "verify",
+        "--template",
+        "wpkh(@0/<0;1>/*)",
+        "--network",
+        "signet",
+        "--key",
+        &key,
+        "--path",
+        "bip84",
+    ];
+    args.extend(OLD_SIGNET_BIP84);
+    let (code, out, err) = run(&args);
+    assert_eq!((code, out.as_str()), (1, ""), "{err}");
+    let note = "note: --path bip84 is m/84'/1'/0' on signet (coin type 1' off mainnet since md-cli 0.24.0). A card made by an earlier md with --path bip84 records m/84'/0'/0': if this card is that old, run the same command with --path \"m/84'/0'/0'\".\n";
+    assert!(err.contains("MISMATCH"), "{err}");
+    assert!(err.ends_with(note), "{err}");
+    let i = err.find("MISMATCH").unwrap();
+    assert!(err.find("note: --path bip84 is").unwrap() > i, "{err}");
+    // The same command with the literal coin-0 path is OK, with no note.
+    let at = args.iter().position(|a| *a == "bip84").unwrap();
+    args[at] = "m/84'/0'/0'";
+    let (code, out, err) = run(&args);
+    assert_eq!((code, out.as_str()), (0, "OK\n"), "{err}");
+    assert!(!err.contains("note: --path"), "{err}");
+}

@@ -93,7 +93,7 @@ fn encode_prints_each_chunk_once() {
             "ungrouped; got {l:?}"
         );
     }
-    assert_eq!(text(&o.stderr), format!("{CSID}{WATCH_NOTE}{FP_WARN}"));
+    assert_eq!(text(&o.stderr), format!("{CSID}{FP_WARN}{WATCH_NOTE}"));
 }
 
 #[test]
@@ -102,7 +102,7 @@ fn encode_group_size_groups_stdout() {
     let o = encode(&["--group-size", "5"]);
     assert_eq!(o.status.code(), Some(0));
     assert_eq!(text(&o.stdout), regroup5(&plain));
-    assert_eq!(text(&o.stderr), format!("{CSID}{WATCH_NOTE}{FP_WARN}"));
+    assert_eq!(text(&o.stderr), format!("{CSID}{FP_WARN}{WATCH_NOTE}"));
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn encode_out_writes_the_stdout_bytes() {
     assert_eq!(o.status.code(), Some(0));
     assert_eq!(text(&o.stdout), "");
     assert_eq!(std::fs::read_to_string(&f).unwrap(), grouped);
-    assert_eq!(text(&o.stderr), format!("{CSID}{WATCH_NOTE}{FP_WARN}"));
+    assert_eq!(text(&o.stderr), format!("{CSID}{FP_WARN}{WATCH_NOTE}"));
 }
 
 #[test]

@@ -147,7 +147,12 @@ fn inspect_prints_the_three_ids_in_full() {
         .unwrap()
         .as_bytes());
     let pid = hex(compute_wallet_policy_id(&d).unwrap().as_bytes());
-    assert_eq!(md1.len(), 32);
+    // Independent known answers for shared depth 0, /<0;1>/*, 2-of-2 WSH.
+    // Hash the packed payload, use-site + tree, and tree + two canonical
+    // records, respectively. These pins must survive a shared library change.
+    assert_eq!(md1, "95c5f8f35650c65b5559c430de33e801");
+    assert_eq!(tpl, "a235ee7574702e45f80089c07e73ed22");
+    assert_eq!(pid, "16ba6a79d0a4ce757cf4186d618b640f");
     let (out, err, code) = md(&["inspect", &card]);
     assert_eq!(code, 0, "{err}");
     let lines: Vec<&str> = out.lines().collect();

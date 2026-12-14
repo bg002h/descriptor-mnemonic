@@ -128,7 +128,7 @@ impl DecodedCard {
 ///
 /// TWO NORMALISATIONS, EACH FOR A MEASURED REASON.
 ///
-/// - WHITESPACE, mirroring [`crate::cmd::strip_md1_inputs`]: a card
+/// - DISPLAY SEPARATORS (whitespace, hyphens and commas), mirroring [`crate::cmd::strip_md1_inputs`]: a card
 ///   transcribed off an engraving card in grouped form is the same card as
 ///   one pasted unbroken.
 /// - CASE (REVIEW-converter-whole-diff-r1 I2). mk1 strings are bech32, so
@@ -154,8 +154,13 @@ pub fn dedupe_strings(strings: &[String]) -> Vec<String> {
     let mut seen: Vec<String> = Vec::with_capacity(strings.len());
     let mut keys: Vec<String> = Vec::with_capacity(strings.len());
     for s in strings {
-        let normalised: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+        if s.trim().is_empty() {
+            continue;
+        }
+        let normalised = md_codec::encode::strip_display_separators(s);
         if normalised.is_empty() {
+            // Leave punctuation-only input for the decoder to reject.
+            seen.push(s.clone());
             continue;
         }
         let key = normalised.to_lowercase();
@@ -1062,13 +1067,17 @@ mod tests {
             "mk1abc".to_string(),
             "MK1ABC".to_string(),
             "mk1 ABC".to_string(),
+            "mk1-abc".to_string(),
+            "MK1,ABC".to_string(),
             "mk1def".to_string(),
         ];
         assert_eq!(dedupe_strings(&v), vec!["mk1abc", "mk1def"]);
 
         // First-appearance order, and the first SPELLING, both survive.
-        let upper_first = vec!["MK1ABC".to_string(), "mk1abc".to_string()];
+        let upper_first = vec!["MK1-ABC".to_string(), "mk1abc".to_string()];
         assert_eq!(dedupe_strings(&upper_first), vec!["MK1ABC"]);
+        assert_eq!(dedupe_strings(&["-, ".to_string()]), vec!["-, "]);
+        assert_eq!(dedupe_strings(&["Mk1-ABC".to_string()]), vec!["Mk1ABC"]);
     }
 
     #[test]
