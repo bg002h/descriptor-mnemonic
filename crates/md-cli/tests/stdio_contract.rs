@@ -44,11 +44,22 @@ fn run(id: &str) -> Out {
         bindir.display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let o = Command::new("bash")
+    let mut bash = Command::new("bash");
+    // An exported bash function (BASH_FUNC_md%%) would shadow the build too.
+    for (k, _) in std::env::vars_os() {
+        if k.to_string_lossy().starts_with("BASH_FUNC_") {
+            bash.env_remove(k);
+        }
+    }
+    let o = bash
         .arg("-c")
         .arg(&cmd)
         .current_dir(dir.path())
         .env("PATH", path)
+        // util-linux script runs the inner command with $SHELL. A user's
+        // login shell can reset PATH and select an installed md instead.
+        .env("SHELL", "/bin/bash")
+        .env_remove("BASH_ENV")
         .env_remove("DISPLAY")
         .env_remove("WAYLAND_DISPLAY")
         .stdin(Stdio::null())
