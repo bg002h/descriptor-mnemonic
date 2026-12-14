@@ -64,6 +64,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **`validate::recorded_origin`** and **`validate::zero_delay_warning`** (MD-02, MD-08).
 - Planned release: 0.49.2 (additive only).
 
+### Changed
+
+- **`policy_shape` sets `complete = false` for a branch with no key, lock or hashlock (MD-09).** `wsh(or_d(pk(@0/<0;1>/*),0))` used to show the `0` arm as a normal spending path; the summary is now incomplete, as for an untyped tree, and `cases.json` carries rows for it (a port compares against them). Behaviour change on the 0.X axis: the planned release becomes 0.50.0 (supersedes the 0.49.2 line above).
+
 ## md-codec [0.49.1] — 2026-12-01
 
 ### Deprecated

@@ -7656,7 +7656,7 @@
             "sorted": false
           }
         ],
-        "complete": true,
+        "complete": false,
         "key_path": "NotTaproot",
         "tap_depth": 0
       },
@@ -7729,7 +7729,7 @@
             "sorted": false
           }
         ],
-        "complete": true,
+        "complete": false,
         "key_path": "NotTaproot",
         "tap_depth": 0
       },
@@ -7803,7 +7803,7 @@
             "sorted": false
           }
         ],
-        "complete": true,
+        "complete": false,
         "key_path": "NotTaproot",
         "tap_depth": 0
       },
@@ -7890,7 +7890,7 @@
             "sorted": false
           }
         ],
-        "complete": true,
+        "complete": false,
         "key_path": "NotTaproot",
         "tap_depth": 0
       },
@@ -8022,7 +8022,7 @@
             "sorted": false
           }
         ],
-        "complete": true,
+        "complete": false,
         "key_path": "NotTaproot",
         "tap_depth": 0
       },
