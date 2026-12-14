@@ -7,12 +7,13 @@
 # Every row's stdin is /dev/null and the rows file is read on fd 3: on fd 0 (the ms runner's form) two rows after
 # a pty row went missing in a measured run (2026-12-09). Does not cover: timing under heavy load (pty rows sleep 1-4 s).
 rows=$1 bindir=$2 out=$3
+unset -f $(compgen -A function)  # an exported function named like the binary would shadow it
 : > "$out"
 while IFS=$'\t' read -r -u 3 id cmd; do
   [ -z "$id" ] && continue
   case "$id" in \#*) continue ;; esac
   mkdir -p "${ROWTMP:-/scratch/cache/tmp/run-rows}" && d=$(mktemp -d "${ROWTMP:-/scratch/cache/tmp/run-rows}/row.XXXXXX") || exit 2
-  ( cd "$d" && PATH="$bindir:$PATH" env -u DISPLAY -u WAYLAND_DISPLAY bash -c "$cmd" >"$d.out" 2>"$d.err"; echo $? >"$d.rc" ) </dev/null
+  ( cd "$d" && PATH="$bindir:$PATH" env -u DISPLAY -u WAYLAND_DISPLAY -u BASH_ENV SHELL=/bin/bash bash -c "$cmd" >"$d.out" 2>"$d.err"; echo $? >"$d.rc" ) </dev/null
   {
     echo "### $id"
     echo "\$ $cmd"
