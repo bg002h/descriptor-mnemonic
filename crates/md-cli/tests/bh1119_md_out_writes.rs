@@ -430,7 +430,8 @@ const SAME_AS_IN: &str = "md: the --out file is the same file as the --in file (
 const SAME_AS_MK1: &str = "md: the --out file is the same file as the --from-mk1-file file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
 const SAME_AS_STDOUT: &str = "md: the --out file and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.\n";
 const MK1_C1: &str = "mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad";
-const MK1_C2: &str = "mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u";
+const MK1_C2: &str =
+    "mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u";
 
 /// MD-12 (a): `md encode --in /dev/stdin --out t.txt < t.txt` refuses and leaves the file as it was
 /// (macOS does not resolve `/dev/stdin` by path, so only a descriptor comparison catches it).
@@ -439,7 +440,10 @@ fn md12a_in_dev_stdin_onto_out_is_refused_and_the_input_survives() {
     let d = tempfile::tempdir().unwrap();
     let f = d.path().join("t.txt");
     std::fs::write(&f, format!("{T}\n")).unwrap();
-    let mut c = in_dir(d.path(), &["encode", "--in", "/dev/stdin", "--out", "t.txt"]);
+    let mut c = in_dir(
+        d.path(),
+        &["encode", "--in", "/dev/stdin", "--out", "t.txt"],
+    );
     c.stdin(Stdio::from(std::fs::File::open(&f).unwrap()));
     let o = run(c);
     assert_eq!(rc(&o), 8, "{}", se(&o));
