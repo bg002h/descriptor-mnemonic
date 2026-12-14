@@ -101,8 +101,8 @@ MD addresses this with:
 
 - **Codex32-derived encoding** (BIP 93 BCH error correction; bech32 alphabet)
 - **Compact bytecode** for BIP 380 descriptors and BIP 388 wallet policies (extending `descriptor-codec`)
-- **Multi-string chunking** for arbitrary-length policies
-- **Mandatory guided recovery** combining BCH ECC with structural knowledge
+- **Multi-string chunking** for up to 64 chunks per card. Keep every chunk together for recovery.
+- **Substitution correction** for up to four symbols per chunk with `mnemonic repair`. A partial set still needs the missing chunks. Check the recovered policy and addresses against an independent record.
 
 ## What's covered in v0
 

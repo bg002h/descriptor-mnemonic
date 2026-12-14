@@ -57,7 +57,7 @@ pub fn run(out: Option<String>) -> Result<u8, CliError> {
         // shapes whose `canonical_origin` is `None` (tr()+tree, NUMS-taproot).
         // Routed through the SAME helper `encode`/`address`/`verify` use, rather
         // than a fourth copy of the rule.
-        apply_path_override(&mut descriptor, v.path)?;
+        apply_path_override(&mut descriptor, v.path, bitcoin::Network::Bitcoin)?;
         let (bytes, _bits) = md_codec::encode::encode_payload(&descriptor)?;
 
         write_lf(&out_dir.join(format!("{}.template", v.name)), v.template)?;

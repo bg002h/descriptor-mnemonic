@@ -163,13 +163,17 @@ pub fn write_artifact(path: &std::path::Path, body: &str) -> Result<(), CliError
 
 /// One shell word for a path printed in a line (§6h; the same rule as me's
 /// `shell_word`). `None` is the placeholder: a path that is not UTF-8, or holds
-/// an ASCII control character or a backslash, is not rendered, so the line never
+/// a control, direction mark, line separator or backslash, is hidden so the line never
 /// names a different file. A leading `-` gets `./`. A path made only of
 /// `A-Z a-z 0-9 _ . / , : @ + -` prints as is; anything else is single-quoted,
 /// each `'` written `'\''`. An empty path is quoted too, so it stays one word.
 pub fn shell_word(path: &std::path::Path) -> Option<String> {
     let s = path.to_str()?;
-    if s.chars().any(|c| c.is_ascii_control() || c == '\\') {
+    if s.chars().any(|c| {
+        c.is_control()
+            || matches!(c, '\\' | '\u{061c}' | '\u{200e}'..='\u{200f}'
+                | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+    }) {
         return None;
     }
     let s = if s.starts_with('-') {
@@ -374,30 +378,41 @@ fn fd_dev_ino(fd: i32) -> Option<(u64, u64)> {
     m.is_file().then(|| (m.dev(), m.ino()))
 }
 
-/// X1 for a stream alias. `None`: `o` is not a stream alias (compare by path).
-/// `Some(hit)`: `o` is a stream alias, decided by the open descriptor only;
-/// `hit` is the index of the first input with the same `(dev, ino)`.
-#[cfg(unix)]
-fn stream_alias_input(
-    o: &std::path::Path,
-    eps: &[mnemonic_io_lib::write::Endpoint<'_>],
-) -> Option<Option<usize>> {
-    use std::os::unix::fs::MetadataExt;
-    let fd = stdio_alias_of(o)?;
-    let Some(id) = fd_dev_ino(fd) else {
-        return Some(None);
-    };
-    Some(eps.iter().position(|e| {
-        let input = match *e {
-            mnemonic_io_lib::write::Endpoint::Path(p) => std::fs::metadata(p)
-                .ok()
-                .filter(|m| m.is_file())
-                .map(|m| (m.dev(), m.ino())),
-            mnemonic_io_lib::write::Endpoint::Stdin => fd_dev_ino(0),
-            mnemonic_io_lib::write::Endpoint::Stdout => fd_dev_ino(1),
-        };
-        input == Some(id)
-    }))
+// Handle either side being a redirected descriptor. The path of a macOS
+// stream device is not the identity of the file open behind it.
+fn same_destination(
+    out: mnemonic_io_lib::write::Endpoint<'_>,
+    inputs: &[mnemonic_io_lib::write::Endpoint<'_>],
+) -> Option<usize> {
+    #[cfg(not(unix))]
+    {
+        mnemonic_io_lib::write::same_file(out, inputs)
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        fn file(e: mnemonic_io_lib::write::Endpoint<'_>) -> Option<(u64, u64)> {
+            match e {
+                mnemonic_io_lib::write::Endpoint::Path(p) => {
+                    if let Some(fd) = stdio_alias_of(p) {
+                        return fd_dev_ino(fd);
+                    }
+                    let m = std::fs::metadata(p).ok()?;
+                    m.is_file().then(|| (m.dev(), m.ino()))
+                }
+                mnemonic_io_lib::write::Endpoint::Stdin => fd_dev_ino(0),
+                mnemonic_io_lib::write::Endpoint::Stdout => fd_dev_ino(1),
+            }
+        }
+        let alias = |e| matches!(e, mnemonic_io_lib::write::Endpoint::Path(p) if stdio_alias_of(p).is_some());
+        inputs.iter().position(|&input| {
+            if alias(out) || alias(input) {
+                file(out).is_some_and(|id| file(input) == Some(id))
+            } else {
+                mnemonic_io_lib::write::same_file(out, &[input]).is_some()
+            }
+        })
+    }
 }
 
 /// FIX_bh1119_md_out_names_input S1-S4: refuse, before anything is read or
@@ -419,9 +434,7 @@ pub fn refuse_output_names_input(
     let eps: Vec<mnemonic_io_lib::write::Endpoint<'_>> =
         inputs.iter().map(|i| i.endpoint).collect();
     if stdout {
-        if let Some(i) =
-            mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Stdout, &eps)
-        {
+        if let Some(i) = same_destination(mnemonic_io_lib::write::Endpoint::Stdout, &eps) {
             return Err(CliError::Refused(format!(
                 "standard output is the same file as {}, so the output would go into the file md reads its input from. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.",
                 inputs[i].label
@@ -442,13 +455,13 @@ pub fn refuse_output_names_input(
                 .collect();
             let sub: Vec<mnemonic_io_lib::write::Endpoint<'_>> =
                 idx.iter().map(|&i| eps[i]).collect();
-            mnemonic_io_lib::write::same_file(mnemonic_io_lib::write::Endpoint::Path(o), &sub)
-                .map(|j| idx[j])
+            same_destination(mnemonic_io_lib::write::Endpoint::Path(o), &sub).map(|j| idx[j])
         };
         #[cfg(unix)]
-        let hit = match stream_alias_input(o, &eps) {
-            Some(h) => h,
-            None => by_path(),
+        let hit = if stdio_alias_of(o).is_some() {
+            same_destination(mnemonic_io_lib::write::Endpoint::Path(o), &eps)
+        } else {
+            by_path()
         };
         #[cfg(not(unix))]
         let hit = by_path();
@@ -459,7 +472,7 @@ pub fn refuse_output_names_input(
             )));
         }
         if json_out
-            && mnemonic_io_lib::write::same_file(
+            && same_destination(
                 mnemonic_io_lib::write::Endpoint::Stdout,
                 &[mnemonic_io_lib::write::Endpoint::Path(o)],
             )
@@ -731,7 +744,19 @@ mod tests {
 
     #[test]
     fn shell_word_placeholder_for_unprintable_paths() {
-        for p in ["r\tx", "r\nx", "r\u{1b}x", "r\u{7f}x", "r\\x"] {
+        for p in [
+            "r\tx",
+            "r\nx",
+            "r\u{1b}x",
+            "r\u{7f}x",
+            "r\\x",
+            "r\u{9b}x",
+            "r\u{061c}x",
+            "r\u{200e}x",
+            "r\u{2028}x",
+            "r\u{202e}x",
+            "r\u{2068}x",
+        ] {
             assert_eq!(shell_word(Path::new(p)), None, "{p:?}");
         }
     }

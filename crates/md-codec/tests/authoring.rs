@@ -70,11 +70,8 @@ mod checked {
     use bitcoin::Network;
     use bitcoin::bip32::{ChildNumber, Xpriv, Xpub};
     use bitcoin::secp256k1::{Message, PublicKey, Secp256k1};
-    use common::{descriptor_of, multikeys, thresh_node};
+    use common::{descriptor_of, multikeys};
     use md_codec::authoring::{self, AuthoringError};
-    use md_codec::policy_shape::{policy_shape, policy_type_checks};
-    use md_codec::skeleton::{SkeletonError, skeleton};
-    use md_codec::tree::{Body, Node};
     use md_codec::{OriginPath, PathComponent, PathDeclPaths};
 
     fn refusals(d: &Descriptor) -> [AuthoringError; 3] {
@@ -179,7 +176,7 @@ mod checked {
     #[test]
     fn a_new_backup_cannot_claim_a_zero_duration_wait() {
         for err in refusals(&delayed(0)) {
-            assert!(matches!(err, AuthoringError::ZeroDelay), "{err}");
+            assert!(matches!(err, AuthoringError::ZeroDelay(_)), "{err}");
         }
         authoring::encode_md1_string(&delayed(1)).unwrap();
         authoring::split(&delayed(1)).unwrap();

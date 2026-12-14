@@ -55,7 +55,7 @@
 //!    construction, so two assignments that differ only by a permutation
 //!    within one group instance are the same wallet. Sorting the group's
 //!    placeholder indices BY THEIR SEATED KEY reproduces that here.
-//! 2. **`canonical_payload_bytes`.** md-codec renumbers placeholders by
+//! 2. **`encode_payload_unadmitted`.** md-codec renumbers placeholders by
 //!    first appearance before emitting, so the sorted tree's indices land in
 //!    a canonical numbering and the per-`@N` TLV maps are permuted with it
 //!    atomically. Without that renumbering the sort would move the indices
@@ -166,7 +166,8 @@ pub fn comparison_form(seated: &Descriptor) -> Result<Vec<u8>, CliError> {
         .map(|v| v.iter().copied().collect())
         .unwrap_or_default();
     sort_sorted_group_instances(&mut d.tree, &keys);
-    let (bytes, total_bits) = d.canonical_payload_bytes()?;
+    // Comparing existing cards must not reapply the rules for minting new ones.
+    let (bytes, total_bits) = md_codec::encode::encode_payload_unadmitted(&d)?;
     // `total_bits` is load-bearing: the final byte may carry up to 7 pad
     // bits, so two payloads of different bit length can share a byte
     // vector. Append it rather than comparing `bytes` alone.

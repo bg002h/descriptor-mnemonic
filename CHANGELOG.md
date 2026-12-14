@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+### Changed
+
+- **Named `--path` forms follow the network (MD-07; md-cli 0.24.0).** `--path bip44|48|49|84|86` on `encode`, `verify` and `address` records coin type `1'` on testnet, signet and regtest (BIP-44, BIP-48 and the md BIP's canonical origin), as the default without `--path` already did. Mainnet output is unchanged. `md verify` of an older off-mainnet card made with a named `--path` now ends its MISMATCH message with a note naming the coin-0 path to pass instead. Help text and README say so.
+- **New backups are checked before they are written (MD-01, MD-02, MD-08).** `md encode` and `md descriptor --emit md1` refuse a policy that fails the miniscript type check, a keyed card with a key whose origin is missing, and a relative lock whose low 16 bits are 0 (it waits no time; exit 8, `md: older(<v>) is not what consensus enforces ...`). `md decode` and `md inspect` of an existing card with such a lock print a zero-delay warning.
+- **The fingerprint privacy note prints before the card is written and before the watch-only note (MD-10).**
+- **`md verify` explains itself (MD-04, MD-06).** The comparison form no longer depends on the mint policy, and two stderr notes (an implied trailing `/*`, a keyed card that records no origin) say what a match does and does not prove. Exit status is unchanged.
+- **Seating and display (MD-05, MD-11).** Seating strips display separators (whitespace, hyphens, commas) before it deduplicates card strings, so two spellings of one card count once; a shell word that holds a control, direction mark or line separator character is hidden from the printed line.
+- **`--out` refuses a destination that is the same file as a stream or input file on macOS too (MD-12).** `--in /dev/stdin`, `--from-mk1-file /dev/fd/N` and `--json --out /dev/stdout >f` compare the open descriptors. md keeps its own copy of this check until `io-lib-stdio-alias-identity` lands.
+- README claims about chunking and repair corrected (MD-14).
+
 ### Fixed
 
 - **stdin and `--out` follow the constellation script contract** (§6j J2, J3, J4, J6, J8). Two `-` in one command (`md decode - -`, `md decompose - -`, `md descriptor --from-mk1-file - --verify-against -`) are refused, exit 64, where stdin was read once or the run failed at 2. A read from stdin at a terminal first prints one line naming what it reads, for example `md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)`; what is typed stays visible. One leading UTF-8 byte-order mark is removed from a file or stdin (it failed at 2). `--out -` is stdout on `md encode` and `md descriptor --emit md1` (it wrote a file named `-`), and `md encode --json --out -` is refused, exit 64. Replacing an existing `--out` file prints `md: replaced <FILE>` on stderr. `md encode --in - --out F < F` now replaces F (it was refused, exit 8): stdin is never the same file as an `--out` path.
@@ -47,6 +57,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   same refusal and exit 64 as before. Flag change: the toolkit manual and the mnemonic-gui md schema mirror follow.
 
 ## md-codec [Unreleased]
+
+### Added
+
+- **`md_codec::authoring`** (derive feature): checked writers for new backups (`validate`, `encode_payload`, `encode_md1_string`, `split`, `pack_account_key`) and `AuthoringError`. They refuse a policy that fails the miniscript type check, a keyed card with a missing origin, and a zero-delay relative lock, which the ordinary writers still accept for re-emitting existing cards (MD-01, MD-02, MD-08). Writers of new cards should adopt `authoring::split`.
+- **`validate::recorded_origin`** and **`validate::zero_delay_warning`** (MD-02, MD-08).
+- Planned release: 0.49.2 (additive only).
 
 ## md-codec [0.49.1] — 2026-12-01
 

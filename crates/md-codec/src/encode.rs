@@ -124,6 +124,9 @@ impl Descriptor {
     }
 }
 
+/// Low-level compatibility writer. Use `crate::authoring::encode_payload`
+/// for new backups to check the policy, effective paths and relative waits.
+///
 /// Encode a [`Descriptor`] into the canonical payload bit stream and return
 /// `(bytes, total_bit_count)`. The bytes are zero-padded; `total_bit_count`
 /// is the exact unpadded length needed for round-trip decoding (see §3.7's
@@ -153,7 +156,7 @@ pub fn encode_payload(d: &Descriptor) -> Result<(Vec<u8>, usize), Error> {
 /// descriptor is allowed through.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Admission {
-    /// Minting a card: apply every rule.
+    /// Apply the existing wire-admission rules before the authoring checks.
     Enforce,
     /// Re-serialising a card that ALREADY EXISTS, to hash it. See
     /// [`encode_payload_for_identity`].
@@ -202,9 +205,8 @@ pub(crate) fn encode_payload_for_identity(d: &Descriptor) -> Result<(Vec<u8>, us
 /// comparison through [`encode_payload`] let a mint policy decide whether an
 /// engraved card could be CHECKED -- the same class as the 2026-09-19
 /// regression `encode_payload_for_identity` (crate-private) documents, one layer out. A
-/// caller that is about to write a card must use [`encode_payload`] (or
-/// [`encode_md1_string`]); a caller that only asks "are these the same
-/// bytes?" uses this.
+/// caller creating a new wallet backup should use `crate::authoring`.
+/// A caller asking whether the bytes match uses this.
 ///
 /// Re-emitting a card that already exists is not minting either (Refugium
 /// SPEC §9 Q17): printing the md1 card carried inside an existing `mr1` card
@@ -212,8 +214,8 @@ pub(crate) fn encode_payload_for_identity(d: &Descriptor) -> Result<(Vec<u8>, us
 /// single-string form is `codex32::wrap_payload` over this function's
 /// output; the chunked form is [`crate::chunk::split_unadmitted`]. Nothing in
 /// the signature can check that the card already exists, so the mint gate
-/// stays the caller's job: a tool that creates a new card must use
-/// [`encode_payload`], [`encode_md1_string`] or [`crate::chunk::split`].
+/// stays the caller's job. Use the checked writers in `crate::authoring`
+/// for new backups.
 pub fn encode_payload_unadmitted(d: &Descriptor) -> Result<(Vec<u8>, usize), Error> {
     encode_payload_inner(d, Admission::SkipPolicy, None)
 }
@@ -370,7 +372,8 @@ pub fn render_codex32_grouped(s: &str, group_size: usize) -> String {
 }
 
 /// Encode a Descriptor into a complete codex32 md1 string (HRP + payload + BCH checksum).
-/// Returns the canonical single-string form.
+/// Returns the canonical single-string form. For new wallet backups use
+/// `crate::authoring::encode_md1_string` to enforce all authoring checks.
 pub fn encode_md1_string(d: &Descriptor) -> Result<String, Error> {
     let (bytes, bit_len) = encode_payload(d)?;
     crate::codex32::wrap_payload(&bytes, bit_len)

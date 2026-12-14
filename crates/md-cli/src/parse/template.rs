@@ -183,6 +183,14 @@ fn placeholder_regex() -> &'static Regex {
     })
 }
 
+/// A legacy comparison assumes a range if the placeholder omitted its
+/// wildcard. Use the same token and wildcard grammar as the mint check.
+pub(crate) fn has_implied_range(template: &str) -> bool {
+    placeholder_regex()
+        .captures_iter(&desugar_double_wildcard(template))
+        .any(|c| c.get(4).is_none())
+}
+
 /// Bug hunt 2026-11-25 md#3 and r1 A2 (owner ruling 2026-11-25): REFUSE,
 /// when minting, a placeholder with no trailing wildcard. With a multipath
 /// group (`@0/<0;1>`) that is two FIXED keys; with no use-site tail at all

@@ -16,7 +16,14 @@
 //! except for a `tr()` whose internal key is Liana's unspendable key
 //! ([`tree::InternalKey::LianaUnspendable`]), which needs version 8's extra
 //! kind bit in the `tr()` body (see [`encode::Descriptor::wire_version`]).
+//!
+//! For **new wallet backups** enable `derive` and use
+//! `md_codec::authoring::{pack_account_key, encode_md1_string, split}`.
+//! The original low-level writers apply wire admission only and remain
+//! available without miniscript for compatibility with existing callers.
 
+#[cfg(feature = "derive")]
+pub mod authoring;
 pub mod bch;
 pub mod bch_decode;
 

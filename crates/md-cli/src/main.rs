@@ -160,7 +160,8 @@ enum Command {
         unspendable_key: Option<String>,
         /// Override the inferred origin path with a single shared path
         /// (flattens Divergent mode to Shared). Accepts named (bip44|48|49|84|86),
-        /// hex (0xNN), or literal (m/...) forms.
+        /// hex (0xNN), or literal (m/...) forms. Named forms use coin type 0' on
+        /// mainnet and 1' on testnet, signet and regtest.
         #[arg(long, value_name = "PATH")]
         path: Option<String>,
         /// Concrete xpub for placeholder `@i`. Repeatable.
@@ -245,7 +246,8 @@ enum Command {
         fingerprints: Vec<String>,
         /// Override the inferred origin path with a single shared path
         /// (flattens Divergent mode to Shared). Accepts named (bip44|48|49|84|86),
-        /// hex (0xNN), or literal (m/...) forms.
+        /// hex (0xNN), or literal (m/...) forms. Named forms use coin type 0' on
+        /// mainnet and 1' on testnet, signet and regtest.
         ///
         /// Mirrors `md encode --path`. Without it the non-canonical wrappers this
         /// flag exists for are unreachable here: they refuse with "non-canonical
@@ -734,7 +736,8 @@ enum Command {
         /// Shared origin path, applied PER SLOT to whichever @i the template
         /// gave no inline origin -- a slot's inline template origin always
         /// wins. Accepts named (bip44|48|49|84|86), hex (0xNN), or literal
-        /// (m/...) forms.
+        /// (m/...) forms. Named forms use coin type 0' on mainnet and 1' on
+        /// testnet, signet and regtest.
         ///
         /// Same VALUE grammar as `md encode --path` but NOT the same rule:
         /// `md encode --path` replaces the declaration wholesale, this fills

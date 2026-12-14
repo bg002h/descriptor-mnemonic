@@ -119,11 +119,15 @@ output is lost and the verb's own code is returned (0 for a clean run).
 ### Network selection
 
 `md encode`, `md verify`, `md address`, `md descriptor` and `md decompose`
-accept `--network mainnet|testnet|signet|regtest` (default `mainnet`). The wire
-format does not carry network — it's a CLI-side convenience for
-xpub/tpub validation and address rendering. `md decode`/`inspect`/`bytecode`
-are network-agnostic; pass `--network` to `md address` when rendering
-addresses from a phrase that was originally built with non-mainnet keys.
+accept `--network mainnet|testnet|signet|regtest` (default `mainnet`).
+An md1 card does not record its network. Select the intended network when
+rendering descriptors or addresses. Text output names the network on stderr.
+
+Named origin paths (`--path bip44`, `bip48`, `bip49`, `bip84`, `bip86`) select
+coin type `0'` on mainnet and `1'` on testnet, signet and regtest. A literal
+path keeps its original coin type. For older off-mainnet backups created with
+a named path, inspect the recorded origin and verify with that exact literal
+path. For example, a prior signet `bip84` card may require `--path "m/84'/0'/0'"`.
 
 ### `md repair` — BCH error correction (v0.6.0)
 

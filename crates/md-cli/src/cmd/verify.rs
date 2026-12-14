@@ -59,7 +59,7 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
     )?;
     // Mirrors `md encode --path`; see cmd/address.rs for why a verify without it
     // cannot reach a non-canonical wrapper at all.
-    apply_path_override(&mut expected, args.path)?;
+    apply_path_override(&mut expected, args.path, args.network)?;
     // md#1 (bug hunt 2026-11-25): `md encode` writes a keyed card's missing
     // canonical origin explicitly, so the template is expanded the same way
     // before comparing. A keyless template is unchanged.
@@ -74,7 +74,26 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
     // still surface: they come from the writers, not the policy.
     let (decoded_bytes, decoded_bits) = encode_payload_unadmitted(&decoded)?;
     let (expected_bytes, expected_bits) = encode_payload_unadmitted(&expected)?;
+    // A legacy interpretation must be visible even when the bytes match.
+    if crate::parse::template::has_implied_range(args.template) {
+        eprintln!(
+            "warning: verify used an implied trailing /* for each placeholder without a wildcard. \
+             A match compares the ranged wallet, not a fixed key."
+        );
+    }
+    crate::output_advisory::emit_missing_origin_warning(&decoded, &mut std::io::stderr());
     if decoded_bytes != expected_bytes || decoded_bits != expected_bits {
+        // --path replaces every slot. Never suggest clearing an existing origin.
+        if args.path.is_none()
+            && decoded.is_wallet_policy()
+            && crate::output_advisory::keyed_slots_without_origin(&decoded).len()
+                == usize::from(decoded.path_decl.n)
+        {
+            eprintln!(
+                "note: this keyed card records no origin paths. To compare the stored \
+                 representation, pass --path m to verify. A match does not recover the signing path."
+            );
+        }
         // F-582: the message named two numbers and no cause, and the most
         // common cause is a flag the operator simply did not repeat.
         // Fingerprints are PART OF THE PAYLOAD, so verifying a plate minted
@@ -123,8 +142,15 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
         } else {
             ""
         };
+        // N1 (MD-07): a named --path now follows the network, so a card made by an
+        // earlier md may hold the coin-0 path. Say so after the MISMATCH line.
+        let coin_note = args
+            .path
+            .and_then(|p| crate::parse::path::named_path_coin_note(p, args.network))
+            .map(|n| format!("\n{n}"))
+            .unwrap_or_default();
         return Err(CliError::Mismatch(format!(
-            "expected {expected_bits}-bit payload, got {decoded_bits}-bit ({} vs {} bytes){hint}",
+            "expected {expected_bits}-bit payload, got {decoded_bits}-bit ({} vs {} bytes){hint}{coin_note}",
             expected_bytes.len(),
             decoded_bytes.len()
         )));
