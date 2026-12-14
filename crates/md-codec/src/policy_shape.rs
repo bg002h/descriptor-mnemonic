@@ -545,6 +545,15 @@ fn walk_tap_tree(n: &Node, depth: u8, s: &mut PolicyShape) {
 /// place the type system puts a wrapped (`a:`) `thresh` at a path root.
 fn split_branches(n: &Node, depth: u8, or_b_second: bool) -> Option<Vec<Branch>> {
     match n.tag {
+        // `or_i(X,0)` and `andor(X,Y,0)` are conjunctions (the `0` arm is never
+        // satisfiable), exactly as `collect` reads them: one entry, not a split.
+        Tag::OrI | Tag::AndOr
+            if matches!(&n.body, Body::Children(c)
+                if (n.tag == Tag::OrI && c.iter().any(|x| x.tag == Tag::False))
+                    || (n.tag == Tag::AndOr && c.get(2).is_some_and(|x| x.tag == Tag::False))) =>
+        {
+            Some(vec![branch_of(n, depth, or_b_second)?])
+        }
         Tag::OrB | Tag::OrC | Tag::OrD | Tag::OrI => {
             let Body::Children(children) = &n.body else {
                 return None;

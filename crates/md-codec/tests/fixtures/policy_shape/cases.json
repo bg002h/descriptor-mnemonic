@@ -7699,7 +7699,7 @@
         "md1f75qmqqpqztvyyy4qqxpxf2yqwymp4evwxzhva"
       ],
       "md1_absent": null,
-      "name": "conditionless_or_i_zero",
+      "name": "condition_or_i_zero",
       "shape": {
         "branches": [
           {
@@ -7715,21 +7715,9 @@
               0
             ],
             "sorted": false
-          },
-          {
-            "any_of": null,
-            "depth": 0,
-            "hashlocks": 0,
-            "k": 0,
-            "key_path_entry": false,
-            "locks": [],
-            "min_keys": null,
-            "n": 0,
-            "slots": [],
-            "sorted": false
           }
         ],
-        "complete": false,
+        "complete": true,
         "key_path": "NotTaproot",
         "tap_depth": 0
       },
@@ -7772,7 +7760,7 @@
         "md1fx7geqqpq2tvyyy4qqxp9fg2csq80fjtczqeyvdf"
       ],
       "md1_absent": null,
-      "name": "conditionless_andor_zero",
+      "name": "condition_andor_zero",
       "shape": {
         "branches": [
           {
@@ -7789,21 +7777,9 @@
               1
             ],
             "sorted": false
-          },
-          {
-            "any_of": null,
-            "depth": 0,
-            "hashlocks": 0,
-            "k": 0,
-            "key_path_entry": false,
-            "locks": [],
-            "min_keys": null,
-            "n": 0,
-            "slots": [],
-            "sorted": false
           }
         ],
-        "complete": false,
+        "complete": true,
         "key_path": "NotTaproot",
         "tap_depth": 0
       },
@@ -8296,6 +8272,110 @@
                       "kind": "Hash256Body"
                     },
                     "tag": "Sha256"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1f8pjyqqpq2tvyyy4qqxpxpg49tsqqqqq23qstuuktzw4exr4"
+      ],
+      "md1_absent": null,
+      "name": "condition_or_d_and_n_older",
+      "shape": {
+        "branches": [
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              0
+            ],
+            "sorted": false
+          },
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [
+              {
+                "kind": "OlderBlocks",
+                "value": 10
+              }
+            ],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              1
+            ],
+            "sorted": false
+          }
+        ],
+        "complete": true,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        },
+                        {
+                          "body": {
+                            "data": 10,
+                            "kind": "Timelock"
+                          },
+                          "tag": "Older"
+                        },
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndOr"
                   }
                 ],
                 "kind": "Children"
