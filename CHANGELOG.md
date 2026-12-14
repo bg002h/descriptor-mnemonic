@@ -52,6 +52,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   --spend-path with ...`); `md gui-schema` names it `--spend-path`. Flag change: the toolkit manual and the
   mnemonic-gui md schema mirror follow.
 - **`cargo install md-cli` installs only `md`.** The `gen_ap2_grind` maintainer tool was auto-discovered as a second installed binary; it is now an example (`cargo run -p md-cli --example gen_ap2_grind --release`). The unused `anyhow` dependency is removed. No flag, output or exit code changes.
+- **`md descriptor`, `md compose` and `md shape-key` give no coordinator verdict or shape key for a policy with a spend path that has no key, lock or hashlock (MD-09).** A `0` or `1` alternative such as `wsh(or_d(pk(@0/<0;1>/*),0))` now makes the shape incomplete, so these commands print `no verdict` (or refuse, for `shape-key`) as for any incomplete shape. The refusal text names the new cause: `... it has a threshold or an or that md does not summarise, a fragment md does not know, or a spend path with no key, lock or hashlock (a `0` or `1` alternative); ...`.
 - **`md encode --force-long-code` is hidden.** The flag has only refused since v0.12.0 (md1 is regular-code-only);
   it no longer appears in `md encode --help`, `gen-man` or `gui-schema`. A script that still passes it gets the
   same refusal and exit 64 as before. Flag change: the toolkit manual and the mnemonic-gui md schema mirror follow.
