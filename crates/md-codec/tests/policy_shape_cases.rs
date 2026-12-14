@@ -340,6 +340,25 @@ fn hand_built() -> Vec<(&'static str, Node)> {
                 },
             )),
         ),
+        (
+            "conditionless_tr_leaf_one",
+            Node {
+                tag: Tag::Tr,
+                body: Body::Tr {
+                    internal_key: InternalKey::Slot(0),
+                    tree: Some(Box::new(Node {
+                        tag: Tag::TapTree,
+                        body: Body::Children(vec![
+                            pk(1),
+                            Node {
+                                tag: Tag::True,
+                                body: Body::Empty,
+                            },
+                        ]),
+                    })),
+                },
+            },
+        ),
     ]
 }
 
@@ -453,7 +472,7 @@ fn policy_shape_cases_json_is_fresh() {
 fn every_design_case_is_present_with_its_verdict() {
     let v: Value = serde_json::from_str(&generate()).unwrap();
     let cases = v["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 30 + 40 + 3 + 33 + 8);
+    assert_eq!(cases.len(), 30 + 40 + 3 + 33 + 9);
     for c in cases {
         let name = c["name"].as_str().unwrap();
         let complete = c["shape"]["complete"].as_bool().unwrap();

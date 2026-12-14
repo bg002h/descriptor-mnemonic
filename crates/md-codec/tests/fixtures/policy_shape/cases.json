@@ -8311,6 +8311,95 @@
     },
     {
       "md1": [
+        "md1fxu5lqqpq2tvyyy4qqxqj99vvteyjsdt28q28x"
+      ],
+      "md1_absent": null,
+      "name": "conditionless_tr_leaf_one",
+      "shape": {
+        "branches": [
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": true,
+            "locks": [],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              0
+            ],
+            "sorted": false
+          },
+          {
+            "any_of": null,
+            "depth": 1,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              1
+            ],
+            "sorted": false
+          },
+          {
+            "any_of": null,
+            "depth": 1,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [],
+            "min_keys": null,
+            "n": 0,
+            "slots": [],
+            "sorted": false
+          }
+        ],
+        "complete": false,
+        "key_path": "Xpub",
+        "tap_depth": 1
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": {
+            "is_nums": false,
+            "key_index": 0,
+            "tree": {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 1
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "kind": "Empty"
+                    },
+                    "tag": "True"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "TapTree"
+            }
+          },
+          "kind": "Tr"
+        },
+        "tag": "Tr"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
         "md1frsyzqqpq6tvyyy4qqxp93gdq3zjw9gu2cq3xe669tgp3q35"
       ],
       "md1_absent": null,
