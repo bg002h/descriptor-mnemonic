@@ -275,10 +275,9 @@ pub enum Error {
         id: u32,
     },
 
-    /// Chunk header missing chunked-flag. Per SPEC v0.30 §2.2: bit 0 of the
-    /// first 5-bit symbol of a chunked payload is the chunked-flag (followed
-    /// by the 4-bit version field); it MUST be 1 in every chunk header.
-    #[error("chunk header chunked-flag missing; per SPEC §2.2 bit 0 of the first symbol must be 1")]
+    /// Chunk header without the chunk flag: the bit after the 5-bit version
+    /// MUST be 1 in every chunk header.
+    #[error("the chunk flag is not set in this md1 chunk header")]
     ChunkHeaderChunkedFlagMissing,
 
     /// Encoding requires more chunks than the spec maximum (64).
@@ -503,9 +502,7 @@ pub enum Error {
 
     /// [`crate::to_miniscript::to_miniscript_descriptor`] /
     /// [`crate::to_miniscript::to_miniscript_descriptor_multipath`] (the
-    /// network-less entry points) were called on a descriptor whose
-    /// [`crate::encode::Descriptor::wire_version`] is
-    /// [`crate::header::Header::WF_UNSPENDABLE_VERSION`] — i.e. it carries a
+    /// network-less entry points) were called on a descriptor that carries a
     /// wire-kind-1 (Liana unspendable) taproot internal key somewhere in its
     /// tree. SPEC §2 step 5: the derived internal key's base58 prefix
     /// (`xpub`/`tpub`) is network-dependent, and the network-less entry

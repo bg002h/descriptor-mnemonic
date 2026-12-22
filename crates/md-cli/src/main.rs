@@ -914,7 +914,7 @@ enum Command {
     ///   20 -- a correction to a single string, which has no second check:
     ///         verify the card before trusting it
     ///   22 -- a corrected single string that still does not decode (for
-    ///         example a wire version this build cannot read); it is printed
+    ///         example a version this build does not read); it is printed
     ///   2  -- uncorrectable, or the strings are not a card (including a
     ///         chunk set with a repeated, stray or extra chunk); nothing is
     ///         printed and the failing chunk is named on stderr

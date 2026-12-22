@@ -148,6 +148,17 @@ mod tests {
                 );
             }
         }
+        // Version 1 with the flag clear: the refusal names no place.
+        let mut w = BitWriter::new();
+        w.write_bits(1, 5);
+        w.write_bits(0, 33);
+        let bytes = w.into_bytes();
+        assert_eq!(
+            ChunkHeader::read(&mut BitReader::new(&bytes))
+                .unwrap_err()
+                .to_string(),
+            "the chunk flag is not set in this md1 chunk header"
+        );
     }
 }
 

@@ -317,7 +317,7 @@ pub fn strip_display_separators(s: &str) -> String {
 /// ```
 /// #[allow(deprecated)]
 /// let g = md_codec::encode::render_codex32_grouped("md1pqqgqpsqw3qj3kpgceney", 4);
-/// assert_eq!(g, "md1y-qpqq-xqq8-xtwh-w4xw-n4qh");
+/// assert_eq!(g, "md1p-qqgq-psqw-3qj3-kpgc-eney");
 /// ```
 ///
 /// Calling it is a `deprecated` warning:
