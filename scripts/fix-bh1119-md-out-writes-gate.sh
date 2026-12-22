@@ -22,7 +22,7 @@ step() { local name=$1; shift; echo "=== $name"; "$@" || { echo "FAILED: $name";
 T='wpkh(@0/<0;1>/*)'
 P='pkh(@0/<0;1>/*)'
 W='wsh(pk(@0/<0;1>/*))'
-CARD=$'md1yqpqqxqq8xtwhw4xwn4qh'
+CARD=$'md1pqqgqpsqw3qj3kpgceney'
 NOTE='note: stdout is a keyless descriptor template (no keys)'
 CODEC='md: codec error: non-canonical wrapper requires explicit origin for @0, but none provided'
 

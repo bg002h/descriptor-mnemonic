@@ -4,7 +4,7 @@
 //! XOR cosigner slot 0..=31). Cards: the 2-of-2 signet bundle (cosigners 0, 1).
 use std::process::Command;
 
-const POLICY: &str = "md1yp80tcuyqqcy8ppgtcgu79mg9dcdzxlzhdgm3ludvwrqr";
+const POLICY: &str = "md1pqfm678pqqxppcg2z7z883w6ptwrg3hcss4y7przdne37u";
 const CARDS: &[&str] = &[
     "mk1qpmfampqqspd57an0td8hvm6w0za5zshqs6c0ncc9wvaf5dxxvd5nulu0wmuqswqfxhp60gu782rszqekjqawuq8w9cmualmr3dawx4g2xx5",
     "mk1qpmfamppu9asynaxppp0uslaga3fzup656vhfg3j96p47d7x4n20yt2tz5h32qumgluzlec8x6tcx52mqg6c",

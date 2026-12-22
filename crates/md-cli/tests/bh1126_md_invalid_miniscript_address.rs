@@ -24,22 +24,22 @@ fn run(args: &[&str]) -> (i32, String, String) {
 /// Hand-built (the parser refuses the text): `tr(NUMS,v:pk(@0))` with a
 /// pubkey. Its only leaf leaves an empty stack.
 const NON_B_LEAF: [&str; 2] = [
-    "md1fzsn0qs9qpcu49cqps8xjs4gy2329g4z52329g4z52329g4z52329g4z52329g4z52329gpszdz0l0uvdrg",
-    "md1fzsn0qs252329gqfx5kmx3xcgr9j5m62htnkgq4fx5tk02mq9vjs3nwnz9rfe9f5rkvqqwal30ddk2rurt",
+    "md1pcjn6sgq9q8rj5hqqxq6d9p2sg4z52329g4z52329g4z52329g4z52329g4z52329g4z52vevrhppegvyww",
+    "md1pcjn6sgx9g4z52sqjdfdkdzdssxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vcqj6zgmrmuhpard",
 ];
 /// Minted by the md before the r4 fold (`md encode
 /// 'tr(NUMS,and_v(v:pk(@0/<0;1>/*),0))' --key @0=… --path bip86`): no one
 /// can spend it.
 const DEAD_LEAF: [&str; 2] = [
-    "md1ferkvqspqpm66zzqqvp6v623p2sg4z52329g4z52329g4z52329g4z52329g4z52329g4ze6y2gmx0r9xpr",
-    "md1ferkvqs2329g4z52sqjdfdkdzdssxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vcrq7u7r9c0yhs2",
+    "md1ps9v3qgqyq80tgggqpsx5e54zz4q329g4z52329g4z52329g4z52329g4z52329g4z52329g7zyr300ctm6mf",
+    "md1ps9v3qgy4z52329gqfx5kmx3xcgr9j5m62htnkgq4fx5tk02mq9vjs3nwnz9rfe9f5rkvqegejsxlkn3kn6",
 ];
 /// Also pre-r4 (`--experimental`): a dead leaf beside `older(10)`, which
 /// anyone can spend 10 blocks after each coin confirms.
 const DEAD_LEAF_AND_NO_KEY: [&str; 3] = [
-    "md1fm0cjpqpqpm66zzqqvpc4xd9gnsqqqqq2z4q329g4z52329g4z52sx9mzfr7vlfutr",
-    "md1fm0cjpqg4z52329g4z52329g4z52329g4z52329g4z5qyn2tdngnq8g8fhdtw9j5mu",
-    "md1fm0cjpqkzqev4x7j46uajq92f4zan6kcpty5yvm5c3g6wf2dqanqqazn3pfcgnlw60",
+    "md1phyulssqyq80tgggqpsx32v6238qqqqqq592pz52329g4z52329gse8kgkk75kadqa",
+    "md1phyulssx329g4z52329g4z52329g4z52329g4z52329gqfx5kmx3qdn0qgyljj5qtu",
+    "md1phyulsstvypje2da9t4emyq25n29m84dszkfggehf3z35uj56pmxqvpks8exwvz93u",
 ];
 const FLAG: &str = "--allow-invalid-miniscript";
 const REFUSAL: &str = "this card's policy is not valid miniscript";

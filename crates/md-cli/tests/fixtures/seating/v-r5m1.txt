@@ -6,7 +6,7 @@
 #   md encode "tr(@2/48'/0'/0'/2'/<0;1>/*,{sortedmulti_a(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*),sortedmulti_a(1,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*)})"
 #   mk encode --xpub <KEY 1|5|9> --origin-fingerprint <its own> \
 #     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35
-md1yzfdsssj5qqczy2fppvfqpvy4ks602eg8u5v
+md1pqjtvyyy4qqxq3zjggtzgqtq7mtjas8waln8f
 mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2
 mk1qpd8cwpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlrp6yv6kc36tw
 mk1qpmm93pqqsq4kj90xkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5stuxqtzdn4uxkd

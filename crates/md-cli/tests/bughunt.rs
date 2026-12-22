@@ -89,7 +89,7 @@ fn bughunt_md_03_json_encode_chunks_large_policy() {
     // R-3: the `--force-chunked` JSON shape, chunks identical to the text path.
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     let expected = serde_json::json!({
-        "chunk_set_id": "0x95075",
+        "chunk_set_id": "0x74825",
         "chunks": keyed_cards(),
         "network": "mainnet",
         "schema": "md-cli/2",
@@ -267,7 +267,7 @@ fn bughunt_md_10_policy_id_fingerprint_not_on_stdout() {
         assert!(l.starts_with("md1"), "non-artifact line on stdout: {l:?}");
     }
     // R-10: the card alone on stdout; the unchanged line moves to stderr.
-    assert_eq!(stdout, "md1yqpqqxqq8xtwhw4xwn4qh\n");
+    assert_eq!(stdout, "md1pqqgqpsqw3qj3kpgceney\n");
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(
         err.lines()

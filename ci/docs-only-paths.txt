@@ -10,6 +10,8 @@
 + ^docs/
 + ^bip/
 + ^[^/]+\.md$
+# crates/md-cli/tests/versioning_cli.rs reads the BIP draft (versioning_md_bip_text).
+- ^bip/bip-mnemonic-descriptor\.mediawiki$
 # read by crates/md-codec/tests/display_grouping_conformance.rs; its .sha256 by ci.yml fmt
 - ^design/display-grouping-vectors\.tsv
 # crates/md-codec/src/readme_doctests.rs reads crates/md-codec/README.md as "../README.md";

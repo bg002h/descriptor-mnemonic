@@ -20,10 +20,10 @@ use std::process::{Command, Output, Stdio};
 
 const XPUB: &str = "xpub6BmeGmRo4LosAcU21HDaGcvtaQ7GrqQcY48nBkE22qM6KVwQUjRJ1BGzk84SFVHgLcd61Vcnhr8petHexjjn5WbQ9PriVrRhphw4oCp2z6a";
 const TEMPLATE: &str = "wpkh(@0/<0;1>/*)";
-const CARD: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const CARD: &str = "md1pqqgqpsqw3qj3kpgceney";
 /// `CARD` with its last character changed: repair corrects it and exits 20
 /// (REPAIRED + UNVERIFIED: a single string has no second check).
-const DAMAGED: &str = "md1yqpqqxqq8xtwhw4xwn4qx";
+const DAMAGED: &str = "md1pqqgqpsqw3qj3kpgcene4";
 const FULL: &str = "md: cannot write the output: No space left on device (os error 28)";
 
 fn md() -> Command {

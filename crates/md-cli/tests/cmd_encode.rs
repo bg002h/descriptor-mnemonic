@@ -19,7 +19,7 @@ fn encode_template_only_emits_a_phrase() {
 
 /// The canonical unbroken md1 for `wpkh(@0/<0;1>/*)` (wire canary; same value
 /// pinned in `smoke.rs`). Grouping is a display layer over this string.
-const WPKH_UNBROKEN: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const WPKH_UNBROKEN: &str = "md1pqqgqpsqw3qj3kpgceney";
 
 #[test]
 fn encode_group_size_5_groups_stdout_space_5() {
@@ -139,7 +139,7 @@ fn encode_still_accepts_whitespace_separators() {
             String::from_utf8_lossy(&out.stderr)
         );
         let stdout = String::from_utf8(out.stdout).unwrap();
-        assert_eq!(stdout, "md1yq pqqxq q8xtw hw4xw n4qh\n", "got {stdout:?}");
+        assert_eq!(stdout, "md1pq qgqps qw3qj 3kpgc eney\n", "got {stdout:?}");
     }
 }
 
@@ -1176,7 +1176,7 @@ fn grouping_flags_shape_stdout() {
     assert_eq!(run(&["--group-size", "0"]), format!("{WPKH_UNBROKEN}\n"));
     assert_eq!(
         run(&["--group-size", "4"]),
-        "md1y qpqq xqq8 xtwh w4xw n4qh\n"
+        "md1p qqgq psqw 3qj3 kpgc eney\n"
     );
 }
 

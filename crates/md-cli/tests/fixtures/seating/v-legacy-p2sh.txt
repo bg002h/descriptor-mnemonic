@@ -8,7 +8,7 @@
 #     --origin-path m/48'/0'/0'/2' --policy-id-stub 4e1848d5
 #   mk encode --xpub <KEY 2> --origin-fingerprint 73c5da0a \
 #     --origin-path m/48'/0'/1'/2' --policy-id-stub 4e1848d5
-md15pfdsssjjtvyyw2sqrqcuy9p0prnchdq4w0za5zs9vawr3p9eettr
+md1pg2tvyyy5jmpprj5qqcx8ppgtcgu79mg9tnchdq5lqcjzgfsetxyy
 mk1qp3cnapqqsq5uxzg64eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5a7nvh0jlmqr8eec
 mk1qp3cnapp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9x8z0k6uymgrff88g06yw
 mk1qpptl8zqqsq5uxzg64eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7hhl3vt6jc0pleay

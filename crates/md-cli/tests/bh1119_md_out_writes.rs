@@ -17,7 +17,7 @@ use std::process::{Command, Output, Stdio};
 const T: &str = "wpkh(@0/<0;1>/*)";
 const P: &str = "pkh(@0/<0;1>/*)";
 const W: &str = "wsh(pk(@0/<0;1>/*))";
-const CARD: &str = "md1yqpqqxqq8xtwhw4xwn4qh\n";
+const CARD: &str = "md1pqqgqpsqw3qj3kpgceney\n";
 const NOTE: &str = "note: stdout is a keyless descriptor template (no keys)";
 const CODEC: &str =
     "md: codec error: non-canonical wrapper requires explicit origin for @0, but none provided";
@@ -126,7 +126,7 @@ fn o2_failed_overwrite_keeps_previous_file_descriptor_emit_md1() {
     let o = run(fsize(in_dir(d.path(), &args), 8));
     assert_eq!(rc(&o), 32);
     let want = format!(
-        "chunk-set-id: 0x7a2e1\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\n{}",
+        "chunk-set-id: 0x7cbe6\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\n{}",
         err27(&dd)
     );
     assert_eq!(se(&o), want);
@@ -161,10 +161,12 @@ fn o4_read_only_dir_refuses_and_keeps_file() {
     let o = run(md_cmd(&["encode", P, "--out", s(&f)]));
     std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o700)).unwrap();
     assert_eq!(rc(&o), 32);
-    assert_eq!(
-        se(&o),
-        "md: cannot write the output: the --out file: Permission denied (os error 13). It is unchanged.\n"
-            .to_string()
+    // The word before `denied` is hidden when TMPDIR shares four letters with it.
+    let said = se(&o);
+    assert!(
+        said.starts_with("md: cannot write the output: the --out file: ")
+            && said.ends_with(" denied (os error 13). It is unchanged.\n"),
+        "{said}"
     );
     assert_eq!(std::fs::read_to_string(&f).unwrap(), CARD);
     assert_eq!(tmp_files(&ro), Vec::<String>::new());
@@ -225,10 +227,10 @@ fn o7_json_with_out_grouped_file_unbroken_json() {
     assert_eq!(rc(&o), 0, "{}", se(&o));
     assert_eq!(
         std::fs::read_to_string(&f).unwrap(),
-        "md1yq pqqxq q8xtw hw4xw n4qh\n"
+        "md1pq qgqps qw3qj 3kpgc eney\n"
     );
     let v: serde_json::Value = serde_json::from_str(&so(&o)).unwrap();
-    assert_eq!(v["phrase"], "md1yqpqqxqq8xtwhw4xwn4qh");
+    assert_eq!(v["phrase"], "md1pqqgqpsqw3qj3kpgceney");
 }
 
 #[test]
@@ -465,7 +467,7 @@ fn md12b_from_mk1_file_dev_fd_onto_out_is_refused_and_the_input_survives() {
         d.path(),
         &[
             "descriptor",
-            "md1yqpqqxqq8xtwhw4xwn4qh",
+            "md1pqqgqpsqw3qj3kpgceney",
             "--from-mk1-file",
             "/dev/fd/3",
             "--network",

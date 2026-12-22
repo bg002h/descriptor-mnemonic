@@ -5,7 +5,7 @@
 //! (TEST), and the same two keys minted as mainnet xpubs (MAIN).
 use std::process::Command;
 
-const POLICY: &str = "md1ypfds3cfwqqvzrss59uyw0za5zkux3r034tgl3mtwh2rwk";
+const POLICY: &str = "md1pq2tvywztsqrqsuy9p0prnchdq4hp5gmug33dtcpnanndjx";
 const TEST: &[&str] = &[
     "mk1qpw6lfzqqsq6458qupeutks2lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8e7avzjpe5atps4cfpcj6s2kca4q7gqqtqkhwt8yyclw5",
     "mk1qpw6lfzplesunlrnjptll5nqh65de99r8uezm0qrnv8x7mq3tu7rcgtc58kcfymtdkgfdkfztzyakqdlvrkhdmcg3gchvfk6vl67cxca96p3",
@@ -23,10 +23,10 @@ const MAIN: &[&str] = &[
     "mk1qp9ydqzzrgp3vszgqlatwzzzmc",
 ];
 const KEYED_MD1: &[&str] = &[
-    "md1fl2mxpspq2tvywz2sqrqsuy9p0prnchdq4hp5gmug4cyjn4vxzhpy8zt2p2mrk5re87v8y7eq5u75su40ql",
-    "md1fl2mxpstlrnjptll5nqh65de99r8uezm0qrnv8x7mq3tu7rcgtc58kcfymtdkgfdkfztzywjhph02drc0u7",
-    "md1fl2mxpsnkcphasw6ah0pz9rr2c7u94j8ljjlpjz9mta03asjwfp0qtp8l0eshc68gf45pwkpj5f5w3za8n5",
-    "md1fl2mxpsahz2hjqlvmhsarqfg0cxd7ee6qay03r67334dd5x6yc7xylzdfgmyrpzgwuq3gdq22spkga0g",
+    "md1phvarqcqypfds3cf2qqvzrss59uyw0za5zkux3r03zhqj2w4sc2uysufdg9tvw6s0ylesur0zv5snwdvvl3",
+    "md1phvarqcx0uwwg90l7jvzl23hy55vlnytduqwdsummvz90nc0pp0zs7mpynddkep9keyfvg5p852294x4mn9",
+    "md1phvarqc2wmqxlkpmtkauyg5vdtrmskkgl72tuxgghd0478kzfey9upvylalxzlrgapxks92g0pcqn4vg2xq",
+    "md1phvarqc0kuf27granw7r5vp9plqehm88gr537y0t6xx44ksmgnrccnuf49rvsvyfpmsvyhr35d4t34k2",
 ];
 
 #[derive(Clone, Copy, Debug)]

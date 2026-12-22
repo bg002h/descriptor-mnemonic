@@ -7,7 +7,7 @@
 #   for parent in 1 2 3 4: mk encode --privacy-preserving \
 #     --xpub $(mk derive --path m/0 <parent's card>) \
 #     --origin-path m/48'/0'/0'/2'/0 --policy-id-stub 5b48af35
-md1yrtdsssjsyqqcyerqs3rqsmxfpth662j7c76
+md1pq6mvyyy5pqqxpxgcyygcyxcs6kem57mztpqw
 mk1qpxsfgpqqqq4kj90xhlqtvyqszqq3qyqszqq3qyqszqq3q5qszqqsqqy3zepa27xx5mecpy0huj3hntcufjz5jdd5usw7qndc8wmg280eqsv
 mk1qpxsfgppxg2gtj973wnzqtprujgp4l54fcp4jflhej3k6kh0fxs0m7h3f2sr4n2dtpfa5qjhjpt42ld2y2ry2le5z2ywc4q0zwld5zd548r8
 mk1qp7lq6pqqqq4kj90xhlqtvyqszqq3qyqszqq3qyqszqq3q5qszqqsqqy3zeparuj9uhrxqdenrwmzhg0qqldja8ctgtwvlm7ematl43xqytz

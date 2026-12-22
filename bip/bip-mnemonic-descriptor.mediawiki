@@ -51,7 +51,7 @@ The following terms are used throughout this document:
 * '''Xpub Card''' — an MD-encoded backup of one foreign xpub with its origin information. Required only when the policy contains foreign xpubs (the standalone Xpub Card type is deferred to v1+).
 * '''Codex32''' — the BIP 93 encoding for hand-transcribed bitcoin secrets. MD reuses codex32's bech32 alphabet and BCH polynomials.
 * '''bech32 alphabet''' — the 32-character set defined in BIP 173: <code>qpzry9x8gf2tvdw0s3jn54khce6mua7l</code>.
-* '''Canonical bytecode''' — the deterministic byte sequence produced by encoding a given wallet policy under the MD bytecode rules. Round-trip identity: <code>decode(encode(policy)) == policy</code> in canonical form. Uniqueness is a consequence of the canonicalization rules stated normatively elsewhere in this document — ascending placeholder-index renumbering (§"Round-trip canonical form"), minimal-length LP4-ext varints (§"LP4-ext varint"), the shared-vs-divergent origin-path mode selection (§"Origin path declaration"), and ascending-tag ordering of TLV entries including preserved unknown TLVs (§"TLV section") — not an independent axiom.
+* '''Canonical bytecode''' — the deterministic byte sequence produced by encoding a given wallet policy under the MD bytecode rules. Round-trip identity: <code>decode(encode(policy)) == policy</code> in canonical form. Uniqueness is a consequence of the canonicalization rules stated normatively elsewhere in this document — ascending placeholder-index renumbering (§"Round-trip canonical form"), minimal-length LP4-ext varints (§"LP4-ext varint"), the shared-vs-divergent origin-path mode selection (§"Origin path declaration"), and ascending-tag ordering of TLV entries (§"TLV section") — not an independent axiom.
 * '''Chunk''' — one of one or more codex32-derived strings that together encode a single Template Card.
 
 Bytes are written in hexadecimal as <code>0xNN</code>. Byte sequences are concatenated left-to-right in the order written. The bytecode layer is a packed bit stream (see §"Bytecode layer / General structure"); fixed-width bit fields are MSB-first, and variable-length integer fields use the LP4-ext varint encoding defined in §"LP4-ext varint". All character positions in encoded strings are 0-indexed.
@@ -68,7 +68,7 @@ The v0.30 specification scope (this document) covers wallets where the user hold
 
 ''See §"Top-level descriptor scope" for the normative allow-list and §"Frequently Asked Questions" for design choices.''
 
-Forward compatibility is preserved: MD v0 readers MUST reject backups marked with newer version bytes (loud failure), and MD v1+ readers MUST accept v0 Template Cards (graceful upgrade). An encoder MUST NOT carry anything a wallet needs to derive its addresses or to spend in an unknown TLV entry: a reader that does not know the tag shows the card without it and exits successfully. Such data needs a new version.
+Each format version stands alone. A reader MUST refuse a version it does not read, older or newer, and MUST name it. A reader MUST refuse a card with a TLV tag it does not know. A program that only shows a card MAY print the known part, and then MUST say that it does not know the field and MUST NOT report success.
 
 ==Top-level descriptor scope==
 
@@ -295,20 +295,36 @@ The separator is the single character <code>1</code>, following BIP 173 bech32 c
 
 ====Header====
 
-Each MD card's data part begins with a header that identifies the card mode, version, and (for chunked cards) reassembly information. The header is bit-packed at the front of the data part. Single-payload and chunked layouts are discriminated '''in-band''': decoders auto-dispatch on bit 0 of the first 5-bit symbol (the <code>chunked</code> flag), with no caller hint. Single-payload headers carry <code>chunked = 0</code>; chunk headers carry <code>chunked = 1</code>. See §"Auto-dispatch and v0.x rejection" below for the discrimination trace.
+Each MD card's data part begins with a bit-packed header. <code>V</code> is the version, <code>c</code> the chunk flag; fields are most significant bit first.
 
-For '''single-string Template Cards''' (the common case for small wallets), the header is 5 bits (one bech32 character) and matches the bytecode-layer payload header described in §"Bytecode header":
+<pre>
+md1 single    | V:5 | c=0 | paths:1 | payload ...                                    header 7 bits
+md1 chunk     | V:5 | c=1 | set id:20 | count-1:6 | index:6 | piece of the content   header 38 bits
+md1 content   = the bytes of the md1 single form (its own V, c=0, paths, payload), cut into pieces
+</pre>
 
-* Bit 4: divergent-paths flag.
-* Bits 3–0: version (v0.30 = <code>0b0100</code> = 4). The 4-bit field absorbs the bit that v0.x reserved.
+* <code>md1</code> starts at version 1 and counts up; 0 is unassigned and is the last number to be given out, and until then a reader refuses it as any unknown version.
+* The first 5-bit character after <code>md1</code> is the version and nothing else, and the chunk flag is the first bit after the version in both forms.
 
-For '''chunked Template Cards''', the header is 37 bits. It is '''contiguous''' with the fragment that follows: the header does not pad up to a symbol boundary, so bits 37–39 of the eighth 5-bit symbol are already the first fragment bits (see §"Chunk fragment"). The 37 header bits are:
+For '''single-string Template Cards''' (the common case for small wallets) the header is the 7 bits described in §"Bytecode header".
 
-* Bits 36–33: version (v0.30 = <code>0b0100</code>). 4-bit field.
-* Bit 32: chunked flag, MUST be <code>1</code>. This is the bit-0 discriminator of the first 5-bit symbol; auto-dispatch sees it before any other field.
+For '''chunked Template Cards''' the header is 38 bits. It is '''contiguous''' with the fragment that follows: the header does not pad up to a symbol boundary (see §"Chunk fragment"). The 38 header bits are:
+
+* Bits 37–33: version, 5 bits.
+* Bit 32: chunk flag, MUST be <code>1</code>.
 * Bits 31–12: chunk-set identifier (CSI), 20 bits. A deterministic per-encoding identifier shared by all chunks of one Template Card, derived from the encoding's <code>Md1EncodingId</code> (defined immediately below). Used to detect chunks from different Template Cards being mixed during reassembly.
 * Bits 11–6: total chunk count, 6 bits, encoded as <code>count − 1</code>. Range <code>1..64</code>. The count is fixed by the normative sizing formula in §"Chunking" (<code>count = ⌈padded_payload_bits / 320⌉</code>); encoders MUST NOT vary it.
 * Bits 5–0: chunk index, 6 bits, 0-indexed. Range <code>0..(count − 1)</code>.
+
+A decoder reads the version and then the chunk flag, with no caller hint, and stops at the first failure, in this order:
+
+# Alphabet, length, checksum (with correction only where the command corrects).
+# The version of every string, in the order given; the first one that is not read is refused: <code><nowiki>md1 version <N> is not one this release reads (it reads 1)</nowiki></code>. This is before the chunk flag and before any field.
+# The chunk flag and the header length. A string too short for its header is refused as truncated.
+# The set: one version, one set id, one count, every index once.
+# The version of the joined content must be the version on the strings; otherwise <code><nowiki>md1: the strings say version <A> and their content says version <B></nowiki></code>. This is checked before the set id is recomputed.
+# The fields: an unknown TLV tag is refused.
+# The rules on the content.
 
 The chunk-set identifier is normatively bound to the canonical encoding. Define <code>Md1EncodingId</code> as the leading 16 bytes of <code>SHA-256</code> over the canonical bit-packed payload bytecode of the Template Card — the bytecode produced by the encoder for the assembled (single-string-equivalent) payload (see §"Payload" and §"Bytecode layer"). Encoders MUST derive <code>chunk_set_id</code> from <code>Md1EncodingId</code> by taking the leading 20 bits, MSB-first:
 
@@ -321,35 +337,6 @@ This deterministic binding makes md1 encoding bit-reproducible — any two confo
 <code>Md1EncodingId</code> is the hash of the '''raw bit-packed payload bytecode''' and serves solely as the chunk-set-identifier source. It is a '''distinct value''' from the engraved policy anchor <code>WalletPolicyId</code> (§"Policy identifier"), which is hashed over a different, canonical-expanded wallet-policy preimage (template tree bits plus per-<code>@N</code> origin / use-site / fingerprint / xpub records — '''not''' the raw payload). The two are computed over different preimages; neither is a truncation of the other. See §"Policy identifier" for the anchor's construction.
 
 '''Naming note:''' the field was called "wallet identifier" in MD versions ≤ 0.8.x. The v0.8 "wallet ID" → "Policy ID" rename mechanically renamed this chunk-header field to ''ChunkPolicyId'' as collateral, but on review for the sibling Mnemonic Key (MK) format that name was misleading: the chunk-header field is neither the policy anchor (§"Policy identifier") nor a per-instance identity — it identifies a chunk-set assembly and nothing more. v0.9 corrects the name to "chunk-set identifier" / <code>chunk_set_id</code>. Wire format and bit layout are unchanged across the v0.8 → v0.9 rename.
-
-=====Auto-dispatch and safe rejection=====
-
-Decoders dispatch between single-payload and chunked layouts by reading bit 0 of the first 5-bit symbol:
-
-* <code>bit 0 = 0</code> → single-payload mode; the first symbol is <code>[paths (bit 4)][v3 (bit 3)][v2 (bit 2)][v1 (bit 1)][v0 (bit 0)]</code> — bit 4 is the divergent-<code>paths</code> flag, bits 3..1 are the version's high bits (v3, v2, v1), and bit 0 is the version's low bit <code>v0 = 0</code>.
-* <code>bit 0 = 1</code> → chunked mode; treat bits 4..1 as the 4-bit version field, consume 32 more bits as chunk-header continuation.
-
-The 4-bit version field has 16 representable values but the auto-dispatch constrains the usable subset: redesigned wire-format versions MUST have <code>v0 = 0</code> (even values), because <code>v0 = 1</code> would be mis-classified as chunked. Additionally <code>version = 0</code> collides with v0.x single-payload, and <code>version = 2</code> collides with v0.x chunked (which a v0.30 decoder reads as single-payload with version=2 — see below). The usable v0.30-family WF-redesign version set is therefore '''{4, 8, 12}'''. v0.30 uses <code>version = 4</code>, and 12 is left as the format's last generation.
-
-'''Version 8 is in use.''' The reference implementation (md-codec 0.46.0 and later) decodes versions 4 and 8 and emits version 8 for exactly one case: a <code>tr()</code> whose internal key is Liana's unspendable key, derived from the tap-tree's own leaf keys rather than being the BIP-341 NUMS H-point (<code>md compose --unspendable liana</code>, or the <code>UNSPENDABLE(liana)</code> marker in a template passed to <code>md encode</code>). A version-8 payload differs from version 4 in one place only: in the <code>tr()</code> body, when <code>is_nums = 1</code>, one extra ''kind'' bit follows (<code>0</code> = NUMS H-point, <code>1</code> = Liana unspendable key), giving <code>Tag::Tr | is_nums(1) | [kind(1) iff is_nums and version = 8] | [key_index(kiw) iff !is_nums] | has_tree(1) | [tree]</code>. Every other card stays at version 4, byte-identical to earlier releases, and the reference encoder refuses to emit version 8 for a tree that does not need it. A decoder that accepts only version 4 rejects a version-8 card with <code>Error::WireVersionMismatch { got: 8 }</code>. This draft does not yet specify the Liana key recipe; its normative description is <code>design/SPEC_liana_unspendable_internal_key.md</code> in the sibling <code>mnemonic-engrave</code> repository, and the reference code is <code>crates/md-codec/src/nums.rs</code>.
-
-v0.x payloads are rejected cleanly without silent mis-decode. The auto-dispatch trace:
-
-{| class="wikitable"
-! Input !! First 5 bits !! Decoder verdict
-|-
-| v0.x single-payload (version=0) || <code>[paths][0][0][0][0]</code> || bit 0 = 0 → single-payload; version = 0 → <code>Error::WireVersionMismatch { got: 0 }</code>
-|-
-| v0.x chunked (version=0, chunked=1) || <code>[0][0][0][1][0]</code> || bit 0 = 0 → single-payload; version = 2 → <code>Error::WireVersionMismatch { got: 2 }</code>
-|-
-| v0.30 single-payload || <code>[paths][0][1][0][0]</code> || bit 0 = 0 → single-payload; version = 4 → accepted
-|-
-| v0.30 chunked || <code>[0][1][0][0][1]</code> || bit 0 = 1 → chunked; version = 4 → accepted
-|-
-| v0.30 chunked read WITHOUT dispatch (non-conforming decoder routes it through the single-payload header) || <code>[0][1][0][0][1]</code> || bits 3–0 read as a single-payload version = <code>1001</code> = 9 → <code>Error::WireVersionMismatch { got: 9 }</code> — the misleading mis-parse that auto-dispatch prevents
-|}
-
-In-band auto-dispatch is '''normative''' (Decoder requirements #3, §"Decoder requirements"): a conformant decoder MUST read bit 0 of the first 5-bit symbol before interpreting any other field, and dispatch single-payload vs chunked on it — never by caller role. A decoder that skips this step and feeds a chunked string to the single-payload header path surfaces the misleading <code>got 9</code> error in the last row above. The reference <code>md decode</code> performs the bit-0 dispatch and reads single-string and chunked cards through the same entry point.
 
 ====Payload====
 
@@ -402,13 +389,13 @@ This is the same 32-character set used by BIP 173 segwit addresses, BIP 350 bech
 
 A codex32 character is one 5-bit symbol from the bech32 alphabet. A Template Card string is the 3-character HRP-plus-separator prefix (<code>md1</code>) followed by the data part: payload symbols plus the 13-symbol BCH checksum. The 93-symbol codeword cap is on the '''data part''' and '''excludes''' the HRP prefix (BIP 93 accounting), so a single string is at most 96 characters (3 + 93).
 
-For a single-string Template Card, the payload is the canonical bit-packed bytecode (5-bit header + origin-path-decl + use-site-path-decl + tree + TLV section), MSB-first, with up to 4 bits of trailing zero padding to align with the 5-bit codex32 symbol grid.
+For a single-string Template Card, the payload is the canonical bit-packed bytecode (7-bit header + origin-path-decl + use-site-path-decl + tree + TLV section), MSB-first, with up to 4 bits of trailing zero padding to align with the 5-bit codex32 symbol grid.
 
 Maximum single-string payload: <code>(93 − 13) × 5 = 400 bits</code> (80 data symbols, ≈ 50 bytes). Payloads above 400 bits MUST be chunked.
 
-For a chunked Template Card, each chunk's data part is the 37-bit chunk header (§"Chunk header") '''immediately followed''' by the chunk's whole-byte fragment (§"Chunk fragment"), packed contiguously into 5-bit symbols (up to 4 bits of trailing zero padding), then the 13-symbol checksum. There is no inter-field slack between the header and the fragment.
+For a chunked Template Card, each chunk's data part is the 38-bit chunk header (§"Chunk header") '''immediately followed''' by the chunk's whole-byte fragment (§"Chunk fragment"), packed contiguously into 5-bit symbols (up to 4 bits of trailing zero padding), then the 13-symbol checksum. There is no inter-field slack between the header and the fragment.
 
-Maximum fragment per chunk: the 37-bit header plus the fragment must fit the 80-data-symbol (400-bit) regular-code budget, so at most <code>⌊(400 − 37) / 8⌋ = 45</code> whole bytes (360 bits) of fragment fit per chunk. The reference encoder uses a more conservative per-chunk budget of 320 bits (64 data symbols) to size the chunk count (§"Chunking"), leaving headroom for the 37-bit header. With up to 64 chunks, a Template Card can carry far more assembled payload than any practical wallet policy requires. The v0.30 wire format does NOT carry a separate cross-chunk hash field; cross-chunk integrity is derived from the assembled-payload SHA-256 (see §"Chunking").
+Maximum fragment per chunk: the 38-bit header plus the fragment must fit the 80-data-symbol (400-bit) regular-code budget, so at most <code>⌊(400 − 38) / 8⌋ = 45</code> whole bytes (360 bits) of fragment fit per chunk. The reference encoder uses a more conservative per-chunk budget of 320 bits (64 data symbols) to size the chunk count (§"Chunking"), leaving headroom for the 38-bit header. With up to 64 chunks, a Template Card can carry far more assembled payload than any practical wallet policy requires. The v0.30 wire format does NOT carry a separate cross-chunk hash field; cross-chunk integrity is derived from the assembled-payload SHA-256 (see §"Chunking").
 
 ===Bytecode layer===
 
@@ -426,28 +413,30 @@ A single-string Template Card carries the bytecode in this order:
 # Tree — variable, recursive.
 # TLV section — variable, may be empty.
 
-For chunked Template Cards, each chunk's bit stream begins with a 37-bit chunk header (carrying the chunk-set identifier, total chunk count, and this chunk's index) instead of the 5-bit payload header. The chunked and single-string layouts have distinguishable bit prefixes (see §"Header" and §"Chunking" for the full layouts); dispatch between them is '''in-band''' — a decoder reads bit 0 of the first 5-bit symbol (the chunked flag) and dispatches on it, with no caller hint (§"Auto-dispatch and safe rejection"). After all chunks in a set are reassembled, the joined bit stream begins with the same 5-bit payload header and follows the same five-section layout above. Cross-chunk integrity is via the 20-bit chunk-set identifier carried in every chunk header (derived from the assembled payload's <code>Md1EncodingId</code>); see §"Chunking".
+For chunked Template Cards, each chunk's bit stream begins with a 38-bit chunk header (carrying the chunk-set identifier, total chunk count, and this chunk's index) instead of the 7-bit payload header. The chunked and single-string layouts have distinguishable bit prefixes (see §"Header" and §"Chunking" for the full layouts); dispatch between them is '''in-band''' — a decoder reads the version and then the chunk flag, with no caller hint (§"Header"). After all chunks in a set are reassembled, the joined bit stream begins with the same 7-bit payload header and follows the same five-section layout above. Cross-chunk integrity is via the 20-bit chunk-set identifier carried in every chunk header (derived from the assembled payload's <code>Md1EncodingId</code>); see §"Chunking".
 
 ====Bytecode header====
 
-The first 5 bits of the bytecode are the single-payload header:
+The first 7 bits of the bytecode are the single-payload header:
 
 {| class="wikitable"
 ! Bit !! Field !! Notes
 |-
-| 4 || Divergent-paths flag || <code>0</code> = a single shared origin path applies to every <code>@N</code> placeholder; <code>1</code> = one origin path per <code>@N</code> follows in the path declaration.
+| 6–2 || Version || 5 bits, value 1. Decoders MUST refuse any other value with <code>Error::WireVersionMismatch { got }</code>.
 |-
-| 3–0 || Version || 4-bit version field. v0.30 = <code>0b0100</code> (= 4). The 4-bit width absorbs the bit that v0.x reserved. Bit 0 doubles as the auto-dispatch discriminator (must be <code>0</code> for single-payload; see §"Auto-dispatch and safe rejection"). Decoders MUST reject any other value with <code>Error::WireVersionMismatch { got }</code>; the future-usable WF-redesign set is <code>{4, 8, 12}</code> per the auto-dispatch constraint.
+| 1 || Chunk flag || <code>0</code> in a single-payload header.
+|-
+| 0 || Divergent-paths flag || <code>0</code> = a single shared origin path applies to every <code>@N</code> placeholder; <code>1</code> = one origin path per <code>@N</code> follows in the path declaration.
 |}
 
-The header occupies the first 5 bits of the bit stream MSB-first; the origin path declaration begins immediately at bit 5 with no padding.
+The header occupies the first 7 bits of the bit stream MSB-first; the origin path declaration begins immediately at bit 7 with no padding.
 
 ====Origin path declaration====
 
-The origin path declaration encodes the BIP 32 derivation path(s) that produce the xpubs referenced by each <code>@N</code> placeholder. The block dispatches on header bit 4:
+The origin path declaration encodes the BIP 32 derivation path(s) that produce the xpubs referenced by each <code>@N</code> placeholder. The block dispatches on the divergent-paths flag:
 
 {| class="wikitable"
-! Mode !! Header bit 4 !! Wire layout
+! Mode !! Paths flag !! Wire layout
 |-
 | Shared || <code>0</code> || <code>[n: 5 bits, encoded n−1] [origin-path-encoding]</code>
 |-
@@ -456,7 +445,7 @@ The origin path declaration encodes the BIP 32 derivation path(s) that produce t
 
 ''n'' is the descriptor's key count, range <code>1..32</code> (BIP 388 placeholder cap), encoded as <code>n−1</code> in 5 bits. Out-of-range values are rejected with <code>Error::KeyCountOutOfRange { n }</code>. In divergent mode the path encodings appear in placeholder-index order: the first encoding applies to <code>@0</code>, the second to <code>@1</code>, and so on; there is no per-entry index field — position in the list IS the index.
 
-Conforming encoders MUST examine the placeholder paths in placeholder-index order and emit shared mode (header bit 4 = 0) when all paths are equal, divergent mode (header bit 4 = 1) otherwise. This rule is a pure function of policy state; <code>encode(decode(encode(p)))</code> is bit-identical to <code>encode(p)</code>.
+Conforming encoders MUST examine the placeholder paths in placeholder-index order and emit shared mode (paths flag = 0) when all paths are equal, divergent mode (paths flag = 1) otherwise. This rule is a pure function of policy state; <code>encode(decode(encode(p)))</code> is bit-identical to <code>encode(p)</code>.
 
 =====origin-path-encoding=====
 
@@ -606,9 +595,9 @@ In <code>tr()</code> (primary tag <code>0x01</code>), the operator body carries 
 
 The wire shape is:
 
-  <code>Tag::Tr(6) | is_nums(1) | [key_index(kiw) iff !is_nums] | has_tree(1) | [tree iff has_tree]</code>
+  <code>Tag::Tr(6) | is_nums(1) | [kind(1) iff is_nums] | [key_index(kiw) iff !is_nums] | has_tree(1) | [tree iff has_tree]</code>
 
-(This is the version-4 layout. A version-8 card adds one kind bit after <code>is_nums = 1</code>; see §"Auto-dispatch and safe rejection".)
+The kind bit is always written, and always read, after <code>is_nums = 1</code>: <code>0</code> = the NUMS point, <code>1</code> = Liana's unspendable key, derived from the tap-tree's own leaf keys (<code>md compose --unspendable liana</code>, or the <code>UNSPENDABLE(liana)</code> marker in a template passed to <code>md encode</code>). <code>is_nums = 0</code> has no kind bit. This draft does not yet specify the Liana key recipe; its normative description is <code>design/SPEC_liana_unspendable_internal_key.md</code> in the sibling <code>mnemonic-engrave</code> repository, and the reference code is <code>crates/md-codec/src/nums.rs</code>.
 
 When <code>is_nums = 1</code>, <code>key_index</code> is suppressed on the wire entirely (no kiw-bit field follows). When <code>is_nums = 0</code>, a <code>key_index</code> field of width <code>kiw = ⌈log₂(n)⌉</code> follows; values <code>0..n−1</code> reference <code>@i</code> placeholders. Values <code>≥ n</code> are rejected with <code>Error::NUMSSentinelConflict</code> (the field name is historical; the rejection fires for <code>is_nums = 0 ∧ key_index ≥ n</code>).
 
@@ -658,7 +647,7 @@ Each TLV entry is:
 
   <code>[tag: 5 bits] [length: LP4-ext varint, in BITS] [payload: length bits]</code>
 
-The ''length'' field gives the payload size in '''bits''' (not bytes). Entries appear in strictly ascending tag-value order; duplicates and out-of-order entries are rejected. Unknown tags (those not allocated below) are '''preserved verbatim''': a decoder MUST buffer each unknown entry's payload bits unchanged and re-emit it on re-encode, in ascending tag-value order interleaved with the known entries. A decoder MUST NOT drop an unknown entry — dropping one changes the re-encoded bytecode and breaks the chunk-set-identifier check for any chunked card that carries a reserved-tag TLV (§"Chunking"). (This is a stricter contract than plain length-prefix skipping, which would silently discard the entry.)
+The ''length'' field gives the payload size in '''bits''' (not bytes). Entries appear in strictly ascending tag-value order; duplicates and out-of-order entries are rejected. A decoder MUST refuse a card with a tag that is not allocated below, and MUST NOT skip or drop the entry (<code>Error::UnknownTlv { tag }</code>); an encoder MUST NOT write one.
 
 =====TLV tag allocations=====
 
@@ -673,7 +662,7 @@ The ''length'' field gives the payload size in '''bits''' (not bytes). Entries a
 |-
 | <code>0x03</code> || <code>OriginPathOverrides</code> || Sparse <code>(idx: kiw bits, origin-path-encoding: per §"origin-path-encoding")</code> list. Overrides the canonical origin path for the listed <code>@N</code> when the wrapper origin is non-canonical or undefined.
 |-
-| <code>0x04</code>–<code>0x1F</code> || ''reserved'' || Reserved for future TLV allocations. Decoders MUST preserve unknown tags verbatim (buffer the payload via the length-prefix and re-emit in ascending tag order); they MUST NOT drop them.
+| <code>0x04</code>–<code>0x1F</code> || ''reserved'' || Reserved for future TLV allocations. Decoders MUST refuse a card with a tag they do not know (<code>Error::UnknownTlv { tag }</code>), and encoders MUST NOT write one. A program that only shows a card MAY print the known part, and then MUST say that it does not know the field and MUST NOT report success.
 |}
 
 ''kiw'' (key-index width) is <code>⌈log₂(n)⌉</code> per §"Key references", identical to the tree's <code>key_index</code> field width. Sparse-TLV invariants (uniform across all four sparse TLVs):
@@ -704,12 +693,12 @@ The 7-bit padding tolerance accommodates the symbol-aligned wire's worst-case tr
 
 =====Bit-layout example=====
 
-The bytecode for the policy <code>wsh(multi(2, @0/<0;1>/*, @1/<0;1>/*))</code> with the BIP 48 mainnet multisig P2WSH shared origin path <code>m/48'/0'/0'/2'</code> and no fingerprints is the 82-bit stream <code>2052d84212a00182182140</code> (11 bytes; 82 bits used, 6 bits trailing zero-padding from the last byte). Reproducible via the reference CLI: <code>md encode --path "m/48'/0'/0'/2'" 'wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*))'</code> followed by <code>md bytecode &lt;phrase&gt;</code>. Section breakdown (n = 2, kiw = ⌈log₂(2)⌉ = 1):
+The bytecode for the policy <code>wsh(multi(2, @0/<0;1>/*, @1/<0;1>/*))</code> with the BIP 48 mainnet multisig P2WSH shared origin path <code>m/48'/0'/0'/2'</code> and no fingerprints is the 84-bit stream <code>0814b61084a80060860850</code> (11 bytes; 84 bits used, 4 bits trailing zero-padding from the last byte). Reproducible via the reference CLI: <code>md encode --path "m/48'/0'/0'/2'" 'wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*))'</code> followed by <code>md bytecode &lt;phrase&gt;</code>. Section breakdown (n = 2, kiw = ⌈log₂(2)⌉ = 1):
 
 {| class="wikitable"
 ! Bits !! Section !! Decoded
 |-
-| 5 || Header || <code>00100</code> — paths flag <code>0</code>, version <code>0b0100</code> = 4
+| 7 || Header || <code>00001 0 0</code> — version 1, chunk flag <code>0</code>, paths flag <code>0</code>
 |-
 | 5 || Path-decl: <code>n−1</code> || <code>00001</code> — <code>n = 2</code> placeholders
 |-
@@ -740,9 +729,9 @@ The bytecode for the policy <code>wsh(multi(2, @0/<0;1>/*, @1/<0;1>/*))</code> w
 | 0 || TLV section || empty (no fingerprints, no overrides)
 |}
 
-Section sums: 5 (header) + 37 (path-decl: 5+4+11+5+5+7) + 16 (use-site) + 24 (tree: <code>wsh</code>(6) + <code>multi</code>(6) + <code>k−1</code>(5) + <code>n−1</code>(5) + 2 × idx(1)) + 0 (TLV) = 82 bits. Note the multi-family body packs raw kiw-bit indices directly (no per-child tags) per §"Operator children layout"; this is the key v0.30 multi-family packing change relative to v0.x's per-child <code>pk_k</code> framing.
+Section sums: 7 (header) + 37 (path-decl: 5+4+11+5+5+7) + 16 (use-site) + 24 (tree: <code>wsh</code>(6) + <code>multi</code>(6) + <code>k−1</code>(5) + <code>n−1</code>(5) + 2 × idx(1)) + 0 (TLV) = 84 bits. Note the multi-family body packs raw kiw-bit indices directly (no per-child tags) per §"Operator children layout"; this is the key v0.30 multi-family packing change relative to v0.x's per-child <code>pk_k</code> framing.
 
-The same policy with a <code>Fingerprints</code> TLV entry binding <code>@0</code> to <code>0xdeadbeef</code> and <code>@1</code> to <code>0xcafebabe</code> is the 164-bit stream <code>2052d84212a00182182142f09bd5b7ddfcafebabe0</code> (21 bytes; 164 bits used, 4 bits trailing zero-padding). The first 82 bits are identical to the no-fingerprints encoding above; the trailing 82 bits are the <code>Fingerprints</code> TLV entry:
+The same policy with a <code>Fingerprints</code> TLV entry binding <code>@0</code> to <code>0xdeadbeef</code> and <code>@1</code> to <code>0xcafebabe</code> is the 166-bit stream <code>0814b61084a80060860850bc26f56df77f2bfaeaf8</code> (21 bytes; 166 bits used, 2 bits trailing zero-padding). The first 84 bits are identical to the no-fingerprints encoding above; the trailing 82 bits are the <code>Fingerprints</code> TLV entry:
 
 {| class="wikitable"
 ! Bits !! Field !! Decoded
@@ -811,27 +800,27 @@ Implementations MAY provide opt-in signer-subset validators as a layered concern
 The four representative taproot shapes below are sourced from the reference implementation (verifiable via <code>md encode</code> + <code>md bytecode</code>). For each shape, the table walks the tree portion of the bit stream; the header, origin-path-decl, and use-site-path-decl bit-counts are summarized but not redrawn (they share the same shape as the §"Bit-layout example" walkthrough above, parameterized only by ''n'' and the chosen origin path).
 
 '''Key-path-only <code>tr(@0/<0;1>/*)</code>''' with origin path <code>m/86'/0'/0'</code>, ''n'' = 1, key-index width <code>kiw</code> = 0.
-* Phrase: <code>md1yq80tgggqpsyn7sts50y35ujk</code>
-* Bytecode: <code>200ef5a108006040</code> (8 bytes; 60 bits used)
-* Header (5) + path-decl (31) + use-site (16) + tree (8) = 60 bits
+* Phrase: <code>md1pqpm66zzqqvpqj0hpe5yccsvpa</code>
+* Bytecode: <code>0803bd6842001810</code> (8 bytes; 62 bits used)
+* Header (7) + path-decl (31) + use-site (16) + tree (8) = 62 bits
 * Tree (8 bits): <code>000001 0 0</code> — <code>tr</code> tag <code>0x01</code> (6 bits); <code>is_nums</code> = 0 (1 bit); <code>key_index</code> = (suppressed, kiw = 0); <code>has_tree</code> = 0 (no script tree)
 
 '''Single-leaf <code>tr(@0/<0;1>/*, pk(@1/<0;1>/*))</code>''' with origin path <code>m/48'/0'/0'/2'</code>, ''n'' = 2, ''kiw'' = 1.
-* Phrase: <code>md1ypfdsssj5qqczf2s3zwfsvk6dgpe</code>
-* Bytecode: <code>2052d84212a001812540</code> (10 bytes; 74 bits used)
-* Header (5) + path-decl (37) + use-site (16) + tree (16) = 74 bits
+* Phrase: <code>md1pq2tvyyy4qqxqj2sdw3thkf8g8zkt</code>
+* Bytecode: <code>0814b61084a800604950</code> (10 bytes; 76 bits used)
+* Header (7) + path-decl (37) + use-site (16) + tree (16) = 76 bits
 * Tree (16 bits): <code>000001 0 0 1 [001010 1]</code> — <code>tr</code> tag (6); <code>is_nums</code> = 0 (1); <code>key_index</code> = 0 (kiw = 1); <code>has_tree</code> = 1 (1); leaf <code>pk_k(@1)</code> as a bare <code>PkK</code> node (6-bit tag <code>0x0A</code> + 1-bit <code>key_index</code> = 1). Tap-leaves do NOT carry the <code>c:</code> wrapper around <code>pk_k</code> that wsh-context BIP 388 sugar emits — the BIP 388 <code>pk(K)</code> sugar expansion is context-aware, and tap-leaves emit <code>PkK</code> directly per §"Round-trip canonical form".
 
 '''Single-leaf <code>tr(@0/<0;1>/*, multi_a(2, @1/<0;1>/*, @2/<0;1>/*, @3/<0;1>/*))</code>''' with origin path <code>m/48'/0'/0'/2'</code>, ''n'' = 4, ''kiw'' = 2.
-* Phrase: <code>md1yrfdsssj5qqczyszymq8hhdwdr8038m</code>
-* Bytecode: <code>20d2d84212a00181120226c0</code> (12 bytes; 90 bits used)
-* Header (5) + path-decl (37) + use-site (16) + tree (32) = 90 bits
+* Phrase: <code>md1pq6tvyyy4qqxq3yq3xc5qysdajl5au9q</code>
+* Bytecode: <code>0834b61084a80060448089b0</code> (12 bytes; 92 bits used)
+* Header (7) + path-decl (37) + use-site (16) + tree (32) = 92 bits
 * Tree (32 bits): <code>000001 0 00 1 [001000 00001 00010 01 10 11]</code> — <code>tr</code> tag (6); <code>is_nums</code> = 0 (1); <code>key_index</code> = 0 (kiw = 2); <code>has_tree</code> = 1 (1); leaf <code>multi_a</code> (6-bit tag <code>0x08</code>) with <code>k − 1</code> = 1 (5 bits), <code>n − 1</code> = 2 (5 bits), then three raw kiw-bit indices = 1, 2, 3 (multi-family raw-index packing per §"Operator children layout"; no per-child tags).
 
 '''Two-leaf TapTree <code>tr(@0/<0;1>/*, {pk(@1/<0;1>/*), pk(@2/<0;1>/*)})</code>''' with origin path <code>m/48'/0'/0'/2'</code>, ''n'' = 3, ''kiw'' = 2.
-* Phrase: <code>md1yzfdsssj5qqczy22f2ad62s0r5ju6z9</code>
-* Bytecode: <code>2092d84212a00181114a4a80</code> (12 bytes; 90 bits used)
-* Header (5) + path-decl (37) + use-site (16) + tree (32) = 90 bits
+* Phrase: <code>md1pqjtvyyy4qqxq3zjj2s7v5zhempvehe2</code>
+* Bytecode: <code>0824b61084a80060445292a0</code> (12 bytes; 92 bits used)
+* Header (7) + path-decl (37) + use-site (16) + tree (32) = 92 bits
 * Tree (32 bits): <code>000001 0 00 1 [000101 [001010 01] [001010 10]]</code> — <code>tr</code> tag (6); <code>is_nums</code> = 0 (1); <code>key_index</code> = 0 (kiw = 2); <code>has_tree</code> = 1 (1); then <code>TapTree</code> inner node (6-bit tag <code>0x05</code>) with two child sub-trees: left = <code>pk_k(@1)</code> (6 + 2 = 8 bits), right = <code>pk_k(@2)</code> (6 + 2 = 8 bits). Deeper TapTree nesting recursively chains additional <code>0x05</code> framings up to the BIP 341 depth-128 ceiling (also enforced by the decoder via <code>MAX_DECODE_DEPTH = 128</code>).
 
 For the BIP-341 NUMS H-point key-path-only form (<code>tr(NUMS, ...)</code>), the body's leading <code>is_nums</code> bit is set and the <code>key_index</code> field is suppressed entirely on the wire. The descriptor's tree omits any internal-key placeholder. See §"<code>tr()</code> NUMS encoding" above for the canonicalization invariant; concrete worked NUMS examples can be regenerated via <code>md compile --context tap '...'</code> in the reference implementation when built with the <code>cli-compiler</code> feature.
@@ -853,18 +842,18 @@ Encoders MUST produce canonical form. Decoders MUST accept canonical form and SH
 
 When a Template Card's canonical bytecode exceeds the single-string regular-code cap (80 data symbols = 400 payload bits, §"Length envelope"), the encoding MUST be chunked. Encoders MAY also chunk a smaller bytecode for ergonomic reasons (e.g., to fit on physical media) but SHOULD prefer single-string encoding when the payload fits; the reference <code>md encode</code> CLI requires an explicit <code>--force-chunked</code> flag to chunk a payload that would fit in a single string.
 
-'''Chunk-count sizing and fragment split (normative — deterministic).''' The chunk count is fixed by a per-chunk budget of 320 payload bits (64 data symbols): <code>count = ⌈padded_payload_bits / 320⌉</code>, where <code>padded_payload_bits</code> is the assembled payload zero-padded to a whole byte. If <code>count > 64</code> the encoder MUST reject the payload (too large to chunk). This 320-bit budget is deliberately below the 360-bit theoretical per-chunk maximum (§"Length envelope") so the 37-bit chunk header always fits alongside the fragment inside one regular-code codeword. The assembled payload (byte length <code>plen</code>) is then split into exactly <code>count</code> whole-byte fragments with <code>bytes_per_chunk = ⌈plen / count⌉</code>: fragment <code>i</code> is the byte slice <code>[i · bytes_per_chunk, min((i+1) · bytes_per_chunk, plen))</code> — the leading fragments each carry <code>bytes_per_chunk</code> bytes and the final fragment carries the (possibly shorter) remainder. Because both the count and the split are fully determined by the assembled payload, any two conforming encoders emit '''identical''' chunk strings for the same policy.
+'''Chunk-count sizing and fragment split (normative — deterministic).''' The chunk count is fixed by a per-chunk budget of 320 payload bits (64 data symbols): <code>count = ⌈padded_payload_bits / 320⌉</code>, where <code>padded_payload_bits</code> is the assembled payload zero-padded to a whole byte. If <code>count > 64</code> the encoder MUST reject the payload (too large to chunk). This 320-bit budget is deliberately below the 360-bit theoretical per-chunk maximum (§"Length envelope") so the 38-bit chunk header always fits alongside the fragment inside one regular-code codeword. The assembled payload (byte length <code>plen</code>) is then split into exactly <code>count</code> whole-byte fragments with <code>bytes_per_chunk = ⌈plen / count⌉</code>: fragment <code>i</code> is the byte slice <code>[i · bytes_per_chunk, min((i+1) · bytes_per_chunk, plen))</code> — the leading fragments each carry <code>bytes_per_chunk</code> bytes and the final fragment carries the (possibly shorter) remainder. Because both the count and the split are fully determined by the assembled payload, any two conforming encoders emit '''identical''' chunk strings for the same policy.
 
-====Chunk header (37 bits)====
+====Chunk header (38 bits)====
 
-Each chunk is a complete codex32-derived string. In place of the 5-bit payload header used by single-string Template Cards (§"Bytecode header"), each chunk's bit stream begins with a 37-bit chunk header. The first 5-bit symbol carries the auto-dispatch discriminator at bit 0 (<code>chunked = 1</code>); see §"Auto-dispatch and safe rejection".
+Each chunk is a complete codex32-derived string. In place of the 7-bit payload header used by single-string Template Cards (§"Bytecode header"), each chunk's bit stream begins with a 38-bit chunk header. The first 5-bit symbol is the version and nothing else is in it; the bit after it, the first bit of the second symbol, is the chunk flag (<code>1</code> in a chunk).
 
 {| class="wikitable"
 ! Bits !! Field !! Notes
 |-
-| 36–33 || Version || 4-bit version. v0.30 = <code>0b0100</code> (= 4). Usable WF-redesign set is <code>{4, 8, 12}</code> per §"Auto-dispatch and safe rejection".
+| 37–33 || Version || 5 bits, value 1.
 |-
-| 32 || Chunked flag || MUST be <code>1</code> in chunk headers. This is bit 0 of the first 5-bit codex32 symbol; auto-dispatch reads it before any other field. The single-payload header carries <code>chunked = 0</code> at the same bit position (which is the low bit <code>v0</code> of its version field).
+| 32 || Chunk flag || MUST be <code>1</code> in chunk headers. It is the first bit after the version, in chunk and single headers alike.
 |-
 | 31–12 || Chunk-set identifier (CSI) || 20 bits. Derived from the assembled payload's <code>Md1EncodingId</code> (top 20 bits of <code>SHA-256</code> over the canonical bit-packed payload, MSB-first). Identical across all chunks in a set; functions as the cross-chunk integrity anchor.
 |-
@@ -875,7 +864,7 @@ Each chunk is a complete codex32-derived string. In place of the 5-bit payload h
 
 ====Chunk fragment====
 
-After the 37-bit chunk header, each chunk carries a '''whole-byte fragment''' of the assembled payload. The assembled payload — the same canonical bit-packed bytecode a single string would carry, zero-padded to a whole-byte boundary — is split into <code>count</code> near-equal whole-byte slices, one per chunk; slice ''i'' is written as its bytes (8 bits each) immediately after chunk ''i'''s 37-bit header. The header/fragment boundary is exactly bit 37, '''contiguous''' (no slack): the first fragment byte's high bits share the eighth 5-bit symbol with the last header bits. The division is therefore fixed deterministically by the near-equal whole-byte split — there is no encoder-chosen bit-boundary freedom — and a decoder recovers each slice as <code>⌊(symbol-aligned-bit-count − 37) / 8⌋</code> whole bytes (the ≤4 trailing symbol-padding bits per chunk are discarded).
+After the 38-bit chunk header, each chunk carries a '''whole-byte fragment''' of the assembled payload. The assembled payload — the same canonical bit-packed bytecode a single string would carry, zero-padded to a whole-byte boundary — is split into <code>count</code> near-equal whole-byte slices, one per chunk; slice ''i'' is written as its bytes (8 bits each) immediately after chunk ''i'''s 38-bit header. The header/fragment boundary is exactly bit 38, '''contiguous''' (no slack): the first fragment byte's high bits share the eighth 5-bit symbol with the last header bits. The division is therefore fixed deterministically by the near-equal whole-byte split — there is no encoder-chosen bit-boundary freedom — and a decoder recovers each slice as <code>⌊(symbol-aligned-bit-count − 38) / 8⌋</code> whole bytes (the ≤4 trailing symbol-padding bits per chunk are discarded).
 
 '''Note — do not cross-import mk1's framing.''' The sibling Mnemonic Key (MK / <code>mk1</code>) format chunks with a '''fixed 53-byte''' fragment per chunk (one xpub-sized record); md1 does '''not'''. An md1 chunk carries a variable, near-equal whole-byte slice sized from the payload and the 320-bit budget above. Implementers MUST NOT apply mk1's fixed-53-byte framing to md1 chunks.
 
@@ -891,7 +880,7 @@ Decoders reassemble a chunked Template Card by:
 # Sorting chunks by chunk index; reject if any index appears multiple times or is missing.
 # Verifying the highest index equals (count − 1); reject if not.
 # Concatenating each chunk's fragment '''bytes''' in index order to reconstruct the byte-padded canonical payload.
-# Decoding the assembled payload as a Template Card (5-bit header at bit offset 0, then the standard five-section layout).
+# Decoding the assembled payload as a Template Card (7-bit header at bit offset 0, then the standard five-section layout).
 # Computing <code>Md1EncodingId</code> from the canonical bit-packed re-encoding of the decoded Template Card and verifying that the chunk-headers' wire chunk-set identifier matches the value derived from <code>Md1EncodingId</code> per §"Chunk header"; reject on mismatch with an error specifically identifying the derivation check (the reference implementation surfaces this as <code>Error::ChunkSetIdMismatch</code>). This ratifies that the encoder followed the deterministic-CSI contract; a non-conforming encoder that drew a random value would produce a string unreadable by conforming decoders.
 
 ===Policy identifier===
@@ -933,11 +922,11 @@ Conformant MD decoders MUST:
 
 # Recognize the MD HRP and reject any other HRP.
 # Reject mixed-case strings.
-# Auto-dispatch single-payload vs chunked by reading bit 0 of the first 5-bit symbol (§"Auto-dispatch and safe rejection"); reject WF-version mismatch cleanly.
+# Read the version and refuse one it does not read; then read the chunk flag and dispatch single-payload vs chunked on it (§"Header").
 # Reject reserved-range tag values and structurally-invalid operator-context positions per the error taxonomy below.
 # Implement BCH substitution-error correction for the regular code per the polynomials specified above (up to 4 character substitutions).
 # Verify the chunk-set identifier on reassembled chunks (compute <code>Md1EncodingId</code> from the assembled payload and reject if its top 20 bits differ from the chunk headers' wire <code>chunk_set_id</code>).
-# Validate the bytecode against the tag table (reject reserved-range operator tags; preserve unknown TLV tags verbatim per §"TLV section") and enforce the decoder canonical-form validators (§"Decoder canonical-form validators").
+# Validate the bytecode against the tag table (reject reserved-range operator tags; refuse unknown TLV tags per §"TLV section") and enforce the decoder canonical-form validators (§"Decoder canonical-form validators").
 # Reject non-zero trailing padding (§"Payload").
 # Round-trip with BIP 388 canonical form.
 
@@ -955,7 +944,9 @@ Conformant decoders MUST distinguish the following structurally-defined error ca
 {| class="wikitable"
 ! Error !! Trigger
 |-
-| <code>WireVersionMismatch { got: u8 }</code> || Single-payload or chunked version field ≠ accepted v0.30 value (4 in this release). Per the auto-dispatch trace, v0.x payloads surface here cleanly.
+| <code>WireVersionMismatch { got: u8 }</code> || The version of a single-payload card or of a chunk is any value but 1.
+|-
+| <code>VersionDisagrees { outer: u8, inner: u8 }</code> || The strings of a chunked card say one version and their joined content says another.
 |-
 | <code>MalformedHeader { detail }</code> || Chunked-flag inconsistent with caller context; chunk-header fields out of range; chunk-header version mismatched with payload version.
 |-
@@ -978,6 +969,8 @@ Conformant decoders MUST distinguish the following structurally-defined error ca
 | <code>TlvOrderingViolation { prev, current }</code> || TLV entries in non-ascending tag order.
 |-
 | <code>TlvUnknownTagOutOfRange { tag }</code> || An unknown TLV entry's tag is outside the reserved range 0x04–0x1F (encoder refuses before writing).
+|-
+| <code>UnknownTlv { tag }</code> || md1 field 0x&lt;hh&gt; is not one this release reads
 |-
 | <code>ChunkSetIdMismatch { expected, derived }</code> || After reassembling a chunked payload, the chunk-set-id declared by the chunks doesn't match the SHA-256-derived id of the reassembled payload.
 |}
@@ -1180,13 +1173,14 @@ MD does not conflict with existing standards:
 * '''BIP 380 (output descriptors):''' BIP 380 descriptors do not contain the <code>@</code> character, so a BIP 380 descriptor cannot be confused with a BIP 388 wallet policy, and neither can be confused with MD-encoded bytecode (which is binary, not a descriptor string).
 * '''BIP 388 (wallet policies):''' MD ''encodes'' BIP 388 wallet policies. Round-trip with BIP 388 canonical form is a stated invariant.
 
-MD v0 readers MUST reject MD strings with newer format-version bytes (loud failure; recommend the user obtain a newer MD tool). v1+ readers MUST accept v0 strings (graceful upgrade).
+A reader MUST refuse a version it does not read, older or newer, and MUST name it. A reader MUST refuse a card with a TLV tag it does not know.
 
 '''Wire-format breaks on the v0.x evolution path.''' Three breaks shape the v0.30 wire format (historical context):
 
 * '''v0.x ≤ 0.9 → v0.10 (path-divergence support).''' v0.x ≤ 0.9 lossily flattened policies with divergent per-<code>@N</code> origin paths to a single shared path, so <code>decode(encode(p))</code> could differ from <code>p</code> for any policy where cosigners derived xpubs from different paths. v0.10 closed that bug by reclaiming bit 3 of the byte-aligned bytecode header as a divergent-paths flag and adding a per-<code>@N</code> path block. Pre-v0.10 decoders rejected v0.10 divergent-paths encodings cleanly via <code>Error::ReservedBitsSet</code>.
 * '''v0.x ≤ 0.10 → v0.11 (bit-packed wire-format reset).''' v0.11 replaced the byte-aligned bytecode framing (1-byte header, 1-byte path-decl tags, byte-aligned operator tags) with a packed 5-bit bit stream, eliminating per-section framing tags entirely; fingerprints, xpubs, and per-<code>@N</code> overrides moved into the §"TLV section". The path-divergence fix from v0.10 was preserved (signaled by header bit 4 directly, with no framing tag); see §"Origin path declaration". v0.x ≤ 0.10 decoders could not read v0.11 encodings, and vice versa; the change was a clean break with no compat layer.
-* '''v0.x → v0.30 (wire-format redesign).''' v0.30 widens the bytecode primary tag space from 5-bit to 6-bit (5 hash/literal operators promoted to primary), widens the header version field from 3-bit to 4-bit, relocates the chunked-flag to bit 0 of the first 5-bit symbol for in-band auto-dispatch, packs multi-family children as raw kiw-bit indices (no per-child tags), retires the <code>tr()</code> NUMS sentinel in favor of an explicit <code>is_nums</code> flag (restoring <code>kiw = ⌈log₂(n)⌉</code>), and refines the decoder error taxonomy. v0.x payloads fed to a v0.30 decoder raise <code>Error::WireVersionMismatch</code> cleanly per the auto-dispatch trace in §"Auto-dispatch and safe rejection". This is a clean break with no compat layer.
+* '''v0.x → v0.30 (wire-format redesign).''' v0.30 widens the bytecode primary tag space from 5-bit to 6-bit (5 hash/literal operators promoted to primary), widens the header version field from 3-bit to 4-bit, relocates the chunked-flag to bit 0 of the first 5-bit symbol for in-band auto-dispatch, packs multi-family children as raw kiw-bit indices (no per-child tags), retires the <code>tr()</code> NUMS sentinel in favor of an explicit <code>is_nums</code> flag (restoring <code>kiw = ⌈log₂(n)⌉</code>), and refines the decoder error taxonomy. v0.x payloads fed to a v0.30 decoder raise <code>Error::WireVersionMismatch</code> cleanly. This is a clean break with no compat layer.
+* '''Version 1 (2026-12).''' The version is 5 bits and is 1; the single-payload header is 7 bits and the chunk header 38 bits; the kind bit is always written after <code>is_nums = 1</code>; an unknown TLV tag is refused. The numbers 4 and 8 were used before publication and mean nothing now.
 
 Users who computed PolicyIds on divergent-path policies under v0.x ≤ 0.9 SHOULD re-engrave under v0.10+. Users who recovered policies from v0.x ≤ 0.29 Template Cards SHOULD re-engrave under v0.30; v0.30 decoders cannot read pre-v0.30 encodings.
 
@@ -1215,35 +1209,35 @@ The committed v0.30 corpus carries 15 vectors. Path-carrying (non-canonical) vec
 {| class="wikitable"
 ! Name !! Template (and explicit origin, if any) !! md1 string
 |-
-| <code>wpkh_basic</code> || <code>wpkh(@0/<0;1>/*)</code> || <code>md1yqpqqxqq8xtwhw4xwn4qh</code>
+| <code>wpkh_basic</code> || <code>wpkh(@0/<0;1>/*)</code> || <code>md1pqqgqpsqw3qj3kpgceney</code>
 |-
-| <code>pkh_basic</code> || <code>pkh(@0/<0;1>/*)</code> || <code>md1yqpqqxzq2qwfv8urt848e</code>
+| <code>pkh_basic</code> || <code>pkh(@0/<0;1>/*)</code> || <code>md1pqqgqpssfl2l33x0yhyr7</code>
 |-
-| <code>tr_keyonly</code> || <code>tr(@0/<0;1>/*)</code> || <code>md1yqpqqxqsqgprhfjpjaz6d</code>
+| <code>tr_keyonly</code> || <code>tr(@0/<0;1>/*)</code> || <code>md1pqqgqpsy3xkm3f7hlwgtk</code>
 |-
-| <code>sh_wsh_multi</code> || <code>sh(wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*)))</code> || <code>md1yppqqxpsscy96gddy0v67f8tp</code>
+| <code>sh_wsh_multi</code> || <code>sh(wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*)))</code> || <code>md1pqggqpsvyxppgq7zvtnska306s</code>
 |-
-| <code>wsh_multi_2of2</code> || <code>wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*))</code> || <code>md1yppqqxppsg2vlumagltz27le</code>
+| <code>wsh_multi_2of2</code> || <code>wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*))</code> || <code>md1pqggqpsgvzzsu2rgrgtmydl5x</code>
 |-
-| <code>wsh_multi_2of3</code> || <code>wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))</code> || <code>md1yzpqqxppsgsc8dua4tu0kekyl</code>
+| <code>wsh_multi_2of3</code> || <code>wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))</code> || <code>md1pqsgqpsgvzyxc8tgd7mjmuk3l</code>
 |-
-| <code>wsh_sortedmulti</code> || <code>wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))</code> || <code>md1yzpqqxppcgsc9kdmw6d5dp08f</code>
+| <code>wsh_sortedmulti</code> || <code>wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))</code> || <code>md1pqsgqpsgwzyxvl9a4s42r660w</code>
 |-
-| <code>wsh_with_fingerprints</code> || <code>wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*))</code> + Fingerprints TLV (<code>@0=deadbeef</code>, <code>@1=cafebabe</code>) || <code>md1yppqqxppsg2z7zdatd7aljh7h2lqp277wajaesknu</code>
+| <code>wsh_with_fingerprints</code> || <code>wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*))</code> + Fingerprints TLV (<code>@0=deadbeef</code>, <code>@1=cafebabe</code>) || <code>md1pqggqpsgvzzshsn02m0h0u4l46hck9je4d29wvqfn</code>
 |-
-| <code>wsh_divergent_paths</code> || <code>wsh(multi(2,@0/<0;1>/*,@1/<2;3>/*))</code> (per-<code>@N</code> use-site-path override via TLV 0x00) || <code>md1yppqqxppsg2qknq2zc2ktzhwekmddzh</code>
+| <code>wsh_divergent_paths</code> || <code>wsh(multi(2,@0/<0;1>/*,@1/<2;3>/*))</code> (per-<code>@N</code> use-site-path override via TLV 0x00) || <code>md1pqggqpsgvzzs95czsk9asumhypvtmyx</code>
 |-
-| <code>wsh_multi_chunked</code> || <code>wsh(multi(3,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))</code> (<code>force_chunked</code>; chunk-set-of-one) || chunk-set-id <code>0x157ae</code>; <code>md1fz4awqqpqsgqpsgvyyxqql8saf74dwdyqv</code>
+| <code>wsh_multi_chunked</code> || <code>wsh(multi(3,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))</code> (<code>force_chunked</code>; chunk-set-of-one) || chunk-set-id <code>0x157ae</code>; <code>md1p64a3qqqyzpqqxppssscqxx0z3hpk9cqn7</code>
 |-
-| <code>sh_wpkh</code> || <code>sh(wpkh(@0/<0;1>/*))</code> (elided origin; canonical <code>m/49'/0'/0'</code> resolved via <code>canonical_origin</code>) || <code>md1yqpqqxpsq258xsks3kh0ye</code>
+| <code>sh_wpkh</code> || <code>sh(wpkh(@0/<0;1>/*))</code> (elided origin; canonical <code>m/49'/0'/0'</code> resolved via <code>canonical_origin</code>) || <code>md1pqqgqpsvqcfxah9lunmga3</code>
 |-
-| <code>tr_with_leaf</code> || <code>tr(@0/<0;1>/*,pk(@1/<0;1>/*))</code> — non-canonical <code>tr()</code>+leaf; explicit origin <code>--path m/48'/0'/0'/2'</code> (<code>path_decl = Shared(m/48'/0'/0'/2')</code>) || <code>md1ypfdsssj5qqczf2s3zwfsvk6dgpe</code>
+| <code>tr_with_leaf</code> || <code>tr(@0/<0;1>/*,pk(@1/<0;1>/*))</code> — non-canonical <code>tr()</code>+leaf; explicit origin <code>--path m/48'/0'/0'/2'</code> (<code>path_decl = Shared(m/48'/0'/0'/2')</code>) || <code>md1pq2tvyyy4qqxqj2sdw3thkf8g8zkt</code>
 |-
-| <code>nums_taproot</code> || <code>tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,multi_a(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))</code> — internal key = BIP-341 NUMS H-point (<code>is_nums = 1</code> wire flag, script-path-only); explicit origin <code>--path m/48'/0'/0'/2'</code> || <code>md1yzfdsssj5qqcrjqgscr0d2p5nx48qxf</code>
+| <code>nums_taproot</code> || <code>tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,multi_a(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))</code> — internal key = BIP-341 NUMS H-point (<code>is_nums = 1</code> wire flag, script-path-only); explicit origin <code>--path m/48'/0'/0'/2'</code> || <code>md1pqjtvyyy4qqxq6gpzrqk5z7qz8rkmq5v</code>
 |-
-| <code>wsh_sortedmulti_2chunk</code> || <code>wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*,@3/<0;1>/*,@4/<0;1>/*,@5/<0;1>/*,@6/<0;1>/*,@7/<0;1>/*))</code> + Fingerprints TLV on all 8 keys (<code>@0=01020304</code>, <code>@1=02030405</code>, <code>@2=03040506</code>, <code>@3=04050607</code>, <code>@4=05060708</code>, <code>@5=06070809</code>, <code>@6=0708090a</code>, <code>@7=08090a0b</code>); genuine 2-member chunk set — <code>force_chunked</code> (the 47-byte / 376-bit payload FITS a single string, below the 400-bit regular-code cap; <code>--force-chunked</code> routes it through <code>split</code>, whose 320-bit per-chunk sizing budget then yields 2 chunks) || chunk-set-id <code>0xe492f</code>; <code>md1fujf0qsppcgqpsgwzwpfewuxvvqqgzqvzzqsrqsz5qcyq5srf0tn67rd3va</code>, <code>md1fujf0qsgvcyq5rq0q9qcrs3gxquyqns8pqys4cgpy9qkqt2cxjz4rtdyjk</code>
+| <code>wsh_sortedmulti_2chunk</code> || <code>wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*,@3/<0;1>/*,@4/<0;1>/*,@5/<0;1>/*,@6/<0;1>/*,@7/<0;1>/*))</code> + Fingerprints TLV on all 8 keys (<code>@0=01020304</code>, <code>@1=02030405</code>, <code>@2=03040506</code>, <code>@3=04050607</code>, <code>@4=05060708</code>, <code>@5=06070809</code>, <code>@6=0708090a</code>, <code>@7=08090a0b</code>); genuine 2-member chunk set — <code>force_chunked</code> (the 47-byte / 376-bit payload FITS a single string, below the 400-bit regular-code cap; <code>--force-chunked</code> routes it through <code>split</code>, whose 320-bit per-chunk sizing budget then yields 2 chunks) || chunk-set-id <code>0xe492f</code>; <code>md1pk3umsgqy8pqqxppcfc989mse3sqpqgpsggzqvzq2srqszmar4frj5dg7eg</code>, <code>md1pk3umsgxpnqszsvpuq5rqwz9qcrsszwquyqjzhpqys5zcmql8nw8ljyvf3</code>
 |-
-| <code>single_string_boundary</code> || <code>wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*,@3/<0;1>/*,@4/<0;1>/*,@5/<0;1>/*,@6/<0;1>/*,@7/<0;1>/*,@8/<0;1>/*))</code> + Fingerprints TLV on 8 of 9 keys (<code>@0=01020304</code> … <code>@7=08090a0b</code>; <code>@8</code> none) — single-string regular-code boundary: 79 of the 80 max data symbols, '''95 chars''' (<code>md1</code> + 79 data + 13 checksum), NOT chunked, NOT long-code || <code>md1ygpqqxppc2qpydzk0qxvsqqypqxpqsyqcyq5srqszsvvzq2ps8gpgxquy9qcrssztqwzqfpfcgpy9qk3s85sn9eadh98</code>
+| <code>single_string_boundary</code> || <code>wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*,@3/<0;1>/*,@4/<0;1>/*,@5/<0;1>/*,@6/<0;1>/*,@7/<0;1>/*,@8/<0;1>/*))</code> + Fingerprints TLV on 8 of 9 keys (<code>@0=01020304</code> … <code>@7=08090a0b</code>; <code>@8</code> none) — single-string regular-code boundary: 79 of the 80 max data symbols, '''95 chars''' (<code>md1</code> + 79 data + 13 checksum), NOT chunked, NOT long-code || <code>md1pzqgqpsgwzsqfrg4ncpnyqqpqgpsgypqxpq9yqcyq5rrqszsvp6q2ps8ppgxquyqjcrsszg2wzqfpg9se9e3tpyg02wjv</code>
 |}
 
 The corpus exercises all top-level descriptor types in MD's admit set, multi-family operators (multi, sortedmulti, multi_a), the Fingerprints TLV, divergent use-site-path overrides, elided-origin canonical resolution (<code>sh_wpkh</code> → <code>m/49'/0'/0'</code>), explicit-origin non-canonical <code>tr()</code>+tree shapes (<code>tr_with_leaf</code>, <code>nums_taproot</code>), the NUMS-taproot <code>is_nums</code> wire flag, the single-string regular-code boundary at 79/80 data symbols (<code>single_string_boundary</code>, 95 chars, un-chunked), and both the chunk-set-of-one (<code>wsh_multi_chunked</code>) and a genuine ≥2-chunk split (<code>wsh_sortedmulti_2chunk</code>). Negative-vector coverage lives in unit tests (<code>crates/md-codec/src/*</code>) and integration tests (<code>crates/md-codec/tests/*</code>) rather than the file-tuple corpus.

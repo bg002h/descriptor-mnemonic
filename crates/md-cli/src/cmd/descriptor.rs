@@ -469,14 +469,23 @@ fn check_emit_md1_input_mode(
         // that does not decode gets the keyed text; the decode error follows
         // on the next run.
         let ph = crate::cmd::strip_md1_inputs(phrases);
-        let keyless = match ph.as_slice() {
+        let decoded = match ph.as_slice() {
             [one] => md_codec::decode::decode_md1_string(one).map(|d| !d.is_wallet_policy()),
             many => {
                 let refs: Vec<&str> = many.iter().map(String::as_str).collect();
                 md_codec::chunk::reassemble(&refs).map(|d| !d.is_wallet_policy())
             }
+        };
+        // A card this release does not read is refused as every command does.
+        if let Err(
+            e @ (md_codec::Error::WireVersionMismatch { .. }
+            | md_codec::Error::VersionDisagrees { .. }
+            | md_codec::Error::UnknownTlv { .. }),
+        ) = decoded
+        {
+            return Err(e.into());
         }
-        .unwrap_or(false);
+        let keyless = decoded.unwrap_or(false);
         let tail = if keyless {
             "This card is keyless: add its mk1 key cards with --from-mk1 or --from-mk1-file."
         } else {

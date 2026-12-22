@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 
 const ROWS: &str = include_str!("../../../design/FIX_stdio_contract.rows.tsv");
 
-const CARD: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const CARD: &str = "md1pqqgqpsqw3qj3kpgceney";
 const NOTE: &str = "note: stdout is a keyless descriptor template (no keys)\n";
 const J2P12: &str = "md: the first positional and the second positional both read stdin, and stdin can be read once. Give `-` once.\n";
 const J2P23: &str = "md: the second positional and the third positional both read stdin, and stdin can be read once. Give `-` once.\n";
@@ -473,7 +473,7 @@ fn stdio_r67_replaced_line_after_chunk_set_id() {
     assert_stdout_is(
         "R67",
         0,
-        "chunk-set-id: 0xb3a1c\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\nmd: replaced o.txt\n",
+        "chunk-set-id: 0x3859d\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\nmd: replaced o.txt\n",
     );
 }
 

@@ -238,11 +238,11 @@ jobs:
           # --from-policy needs the cli-compiler feature; the manual documents it,
           # so a release binary without it is a regression (F-676).
           POL="$("$BIN" encode --from-policy 'or(pk(@0),and(pk(@1),older(144)))' --context segwitv0 --group-size 0 | grep '^md1' | head -1)"
-          [ "$POL" = "md1yppqqxpxpgnxj4cqqqqzgq2x0uunlr8zfkk" ] || { echo "::error::--from-policy failed: $POL"; exit 1; }
+          [ "$POL" = "md1pqggqpsfs2ye54wqqqqqjqpp0s52ud9m0e4" ] || { echo "::error::--from-policy failed: $POL"; exit 1; }
 
           # BCH repair: four damaged characters, named and corrected
-          BADMD1=md1yqfdsqsjuqqpr5e55uzqqgqqqrqqvf4d7h59r2
-          GOODMD1=md1yqfdsssjuqqcr5e55uqqqgqqq6qqvf4d7h59r2
+          BADMD1=md1pqztv5yyhqqlq6nxjnjqqpqqq2yfzqatddeuk6
+          GOODMD1=md1pqztvyyyhqqxq6nxjnsqqpqqqnyfzqatddeuk6
           if "$BIN" decode "$BADMD1" >/dev/null 2>&1; then
             echo "::error::the damaged string decoded; BCH detection is broken here"; exit 1
           fi
@@ -252,8 +252,8 @@ jobs:
 
           # cross-implementation identity: must match what the DEVICE shows
           ID="$("$BIN" inspect "$GOODMD1" | grep 'wallet-descriptor-template-id:' | awk '{print $2}')"
-          [ "$ID" = "73c33a5dea17b45376a6246995df0cbb" ] || {
-            echo "::error::Template-ID is $ID on this platform, not 73c33a5d... -- the"
+          [ "$ID" = "00dccddc0c8ffaeb57107786e95c5612" ] || {
+            echo "::error::Template-ID is $ID on this platform, not 00dccddc... -- the"
             echo "::error::identity hash is not platform-independent, which breaks the"
             echo "::error::whole point of a template id"; exit 1; }
           echo "acceptance ok on this platform: $MD1 / $ID"

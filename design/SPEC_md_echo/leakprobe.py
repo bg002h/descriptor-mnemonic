@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 MD = os.path.abspath(sys.argv[1])
 RUN = tempfile.mkdtemp()
 ENV = {k: v for k, v in os.environ.items() if k not in ('DISPLAY', 'WAYLAND_DISPLAY')}
-C = 'md1yqfdsssj5qqcy2ctmqgv8a5xq40'
+C = 'md1pqztvyyy4qqxpzsdllwl0fk9k6rx'
 src = sorted(glob.glob(os.path.expanduser('~/.cargo/registry/src/*/bip39-2.2.2/src/language/')))[0]
 langs = {}
 for f in sorted(os.listdir(src)):

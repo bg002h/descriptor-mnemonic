@@ -1,4 +1,6 @@
-use crate::cmd::partial::{ORIGIN_UNSPECIFIED_MARKER, emit_partial_stderr_note};
+use crate::cmd::partial::{
+    ORIGIN_UNSPECIFIED_MARKER, emit_partial_stderr_note, print_unknown_fields, unless_unknown_field,
+};
 use crate::error::CliError;
 use crate::format::text;
 use md_codec::chunk::reassemble_with_opts;
@@ -17,7 +19,10 @@ pub fn run(
     // None` dead shape with no explicit origin now decodes (instead of
     // hard-rejecting `MissingExplicitOrigin`); `unresolved_origin_indices()`
     // below tells us whether that happened.
-    let opts = DecodeOpts::partial();
+    let mut opts = DecodeOpts::partial();
+    // A showing command: a field this release does not know is printed and
+    // then refused (exit 2).
+    opts.allow_unknown_fields = true;
     let descriptor = if strings.len() == 1 {
         decode_md1_string_with_opts(&strings[0], opts)?
     } else {
@@ -66,11 +71,14 @@ pub fn run(
         if partial {
             emit_partial_stderr_note(&unres, &mut std::io::stderr());
         }
-        return Ok(if partial {
-            crate::exit::UNVERIFIED
-        } else {
-            crate::exit::OK
-        });
+        return unless_unknown_field(
+            &descriptor,
+            if partial {
+                crate::exit::UNVERIFIED
+            } else {
+                crate::exit::OK
+            },
+        );
     }
     let _ = json;
 
@@ -79,6 +87,8 @@ pub fn run(
     if partial {
         println!("{ORIGIN_UNSPECIFIED_MARKER}");
     }
+
+    print_unknown_fields(&descriptor);
 
     // F-610: `md encode --experimental` shouts "THE PLATE IS BEARER ACCESS" at
     // the person who MINTS. `md decode` is the verb the RESTORER runs --
@@ -137,11 +147,14 @@ pub fn run(
     if partial {
         emit_partial_stderr_note(&unres, &mut std::io::stderr());
     }
-    Ok(if partial {
-        crate::exit::UNVERIFIED
-    } else {
-        crate::exit::OK
-    })
+    unless_unknown_field(
+        &descriptor,
+        if partial {
+            crate::exit::UNVERIFIED
+        } else {
+            crate::exit::OK
+        },
+    )
 }
 
 /// Write the per-`@N` key origins the card carries, one per line, to `w`.
@@ -224,7 +237,9 @@ fn emit_origins_stderr(d: &md_codec::encode::Descriptor, w: &mut impl std::io::W
     // keyless canonical wrapper (the verbs resolve it themselves) or not on a
     // keyed card at all (and md does not guess it).
     let empty_origin = expanded[0].origin_path.components.is_empty();
-    if one_origin && !empty_origin {
+    // A card with an unknown field gets no command to run: it would be of
+    // another wallet than the card's.
+    if one_origin && !empty_origin && d.tlv.unknown.is_empty() {
         let mut path = String::from("m");
         for c in &expanded[0].origin_path.components {
             let _ = write!(path, "/{}{}", c.value, if c.hardened { "'" } else { "" });

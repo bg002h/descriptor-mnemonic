@@ -141,7 +141,7 @@ fn a2_bare_placeholder_refused_by_descriptor_verb() {
 /// and re-encodes to the same string.
 #[test]
 fn a2_existing_bare_card_still_decodes_and_reemits() {
-    let card = "md1yqqqq2wy43c0uqcl29";
+    let card = "md1pqqqq2kx22k0uf9mf3";
     let (code, out, err) = run(&["decode", card]);
     assert_eq!(code, 0, "stderr: {err}");
     assert!(out.contains("wpkh(@0/*)"), "stdout: {out}");
@@ -180,7 +180,7 @@ fn md4_check_over_key_still_mints() {
 #[test]
 fn md4_existing_card_still_decodes() {
     // Minted by md before the fix (bug hunt reproduction).
-    let (code, out, err) = run(&["decode", "md1ypfdsssj5qqcyvvjs495khr3xmjp6j6"]);
+    let (code, out, err) = run(&["decode", "md1pq2tvyyy4qqxprry59g8r5dkr346vwgg"]);
     assert_eq!(code, 0, "stderr: {err}");
     assert!(out.contains("c:or_i("), "stdout: {out}");
 }
@@ -315,11 +315,11 @@ fn r4_satisfiable_tap_leaves_still_mint() {
 // second with `--key @0=… --path bip86`): one dead leaf, and one leaf anyone
 // can spend after 10 blocks. Reading them must still warn about the latter.
 
-const DEAD_LEAF_KEYLESS: &str = "md1yqfdsssj5qqcr32v6238qqqqqq587m7pw4u7l9p3";
+const DEAD_LEAF_KEYLESS: &str = "md1pqztvyyy4qqxq69fnf2yuqqqqqzs93e8ar0j8up4k";
 const DEAD_LEAF_WALLET: [&str; 3] = [
-    "md1fm0cjpqpqpm66zzqqvpc4xd9gnsqqqqq2z4q329g4z52329g4z52sx9mzfr7vlfutr",
-    "md1fm0cjpqg4z52329g4z52329g4z52329g4z52329g4z5qyn2tdngnq8g8fhdtw9j5mu",
-    "md1fm0cjpqkzqev4x7j46uajq92f4zan6kcpty5yvm5c3g6wf2dqanqqazn3pfcgnlw60",
+    "md1phyulssqyq80tgggqpsx32v6238qqqqqq592pz52329g4z52329gse8kgkk75kadqa",
+    "md1phyulssx329g4z52329g4z52329g4z52329g4z52329gqfx5kmx3qdn0qgyljj5qtu",
+    "md1phyulsstvypje2da9t4emyq25n29m84dszkfggehf3z35uj56pmxqvpks8exwvz93u",
 ];
 const NO_KEY: &str = "warning: this card can be spent with NO key when: older(10)";
 
@@ -404,7 +404,7 @@ fn refuse_new_zero_wait_and_explain_the_recorded_value_on_read() {
     );
     // Recorded with md 8c325bd8 before tightening admission.
     for verb in ["decode", "inspect"] {
-        let (code, out, err) = run(&[verb, "md1yqfdsssj5qqcynxjnsqyqqqqgr7yg824kkqf5"]);
+        let (code, out, err) = run(&[verb, "md1pqztvyyy4qqxpye55uqpqqqqqqnhn6dk2hwcnu"]);
         assert_eq!(code, 0, "{err}");
         assert!(!out.is_empty());
         assert!(err.contains("no waiting time"), "{err}");

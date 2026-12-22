@@ -11,7 +11,7 @@
 # P1's e2e row 1 asserts this control's seating is byte-identical to
 # v-ap-canonical.txt's (descriptor, address, WalletPolicyId) once the
 # pinned pair is auto-partitioned apart.
-md1ypfdsssj5qqcy8ppgz3sm00zqft5cf
+md1pq2tvyyy4qqxppcg23qkds9yj5sykm
 mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2
 mk1qpd8cwpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlrp6yv6kc36tw
 mk1qpc5qapqqsq4kj90x4eutks2q5zg3vs78m0n74uevrz28llsnr4qya3jx00arhdt3p75feg52qpln6pv7sunhq8kxupyjkclrt8gxq40kvxd

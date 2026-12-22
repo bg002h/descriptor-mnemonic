@@ -55,14 +55,14 @@ expression: body
     }
   },
   "md1_encoding_id": {
-    "hex": "69de33e513f1014463a34ae2614c9ea9"
+    "hex": "5e5cf2a77da0cecf3083b17b7d95a7e2"
   },
   "schema": "md-cli/2",
   "wallet_descriptor_template_id": {
-    "hex": "585422bf5c61f4da1649bca061c43334"
+    "hex": "2d01da74985528286ff747f47c10f923"
   },
   "wallet_policy_id": {
-    "fingerprint": "0xcddaf3ce",
-    "hex": "cddaf3cef3b60f96201cdb41e52a6215"
+    "fingerprint": "0x941ba793",
+    "hex": "941ba793f250bff5d8246a893d43b08f"
   }
 }

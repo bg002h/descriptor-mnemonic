@@ -114,7 +114,7 @@ struct Cli {
 enum Command {
     /// Encode a wallet policy into MD backup string(s).
     #[command(
-        after_long_help = "EXAMPLES:\n  $ md encode 'wpkh(@0/<0;1>/*)' --group-size 0\n  md1yqpqqxqq8xtwhw4xwn4qh"
+        after_long_help = "EXAMPLES:\n  $ md encode 'wpkh(@0/<0;1>/*)' --group-size 0\n  md1pqqgqpsqw3qj3kpgceney"
     )]
     Encode {
         /// BIP 388 template, e.g. `wsh(multi(2,@0/<0;1>/*,@1/<0;1>/*))`.
@@ -214,7 +214,7 @@ enum Command {
     },
     /// Decode one or more MD backup strings into a wallet policy template.
     #[command(
-        after_long_help = "EXAMPLES:\n  $ md decode md1yqpqqxqq8xtwhw4xwn4qh\n  wpkh(@0/<0;1>/*)"
+        after_long_help = "EXAMPLES:\n  $ md decode md1pqqgqpsqw3qj3kpgceney\n  wpkh(@0/<0;1>/*)"
     )]
     #[command(group = clap::ArgGroup::new("decode_source").required(true).args(["strings", "in_file"]))]
     Decode {
@@ -400,7 +400,7 @@ enum Command {
     // the two are meant to be supplied TOGETHER on the S row. `template`
     // stays mutually exclusive with both via its own `conflicts_with`
     // attributes, unaffected by this group's `multiple` setting.
-    #[command(after_long_help = "EXAMPLES:\n  $ md descriptor md1fwkhxpqpqztvyyy4qqxqqks883w6pg25z9m5rru59s2su80aw2q4qg9e343jwu6tsn md1fwkhxpq0yxs7s5yl6smtcxjz9m806prlsm794tkxqs6806lhaeh6qwafumf4dq3lcd md1fwkhxpq3umfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjqdxqaazpst259n\n  wpkh([73c5da0a/48'/0'/0'/2']xpub6DXuQW1Q2JpZxsEnFKrPvDuiRMmQgU4fzHU1wsvM5EqgGAWRJ3cmwbtS8u1HQjrEHg3YFb7XGnFovPydJ8qpaGNNd2hSEPoheWd27EABdGH/<0;1>/*)#78r8grf2",
+    #[command(after_long_help = "EXAMPLES:\n  $ md descriptor md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj\n  wpkh([73c5da0a/48'/0'/0'/2']xpub6DXuQW1Q2JpZxsEnFKrPvDuiRMmQgU4fzHU1wsvM5EqgGAWRJ3cmwbtS8u1HQjrEHg3YFb7XGnFovPydJ8qpaGNNd2hSEPoheWd27EABdGH/<0;1>/*)#78r8grf2",
               group = clap::ArgGroup::new("descriptor_input").required(true).multiple(true).args(["phrases", "template", "from_mk1"]))]
     Descriptor {
         /// One or more md1 phrases. Mutually exclusive with --template.
@@ -660,7 +660,7 @@ enum Command {
 
     /// Derive bitcoin addresses from a wallet-policy-mode descriptor.
     // R9 — see the identical comment on `descriptor_input` above.
-    #[command(after_long_help = "EXAMPLES:\n  $ md address md1fwkhxpqpqztvyyy4qqxqqks883w6pg25z9m5rru59s2su80aw2q4qg9e343jwu6tsn md1fwkhxpq0yxs7s5yl6smtcxjz9m806prlsm794tkxqs6806lhaeh6qwafumf4dq3lcd md1fwkhxpq3umfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjqdxqaazpst259n\n  bc1qtncy45g8qy8laah6jvxn6ppvj0s9rluxj5uxf6",
+    #[command(after_long_help = "EXAMPLES:\n  $ md address md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj\n  bc1qtncy45g8qy8laah6jvxn6ppvj0s9rluxj5uxf6",
               group = clap::ArgGroup::new("address_input").required(true).multiple(true).args(["phrases", "template", "from_mk1"]))]
     Address {
         /// One or more md1 phrases. Mutually exclusive with --template.
@@ -913,8 +913,8 @@ enum Command {
     ///         be when the rest of an incomplete chunk set is reassembled
     ///   20 -- a correction to a single string, which has no second check:
     ///         verify the card before trusting it
-    ///   22 -- a corrected single string that still does not decode (for
-    ///         example a wire version this build cannot read); it is printed
+    ///   22 -- a corrected string, or set, that this release does not read; it is
+    ///         printed
     ///   2  -- uncorrectable, or the strings are not a card (including a
     ///         chunk set with a repeated, stray or extra chunk); nothing is
     ///         printed and the failing chunk is named on stderr
@@ -923,7 +923,7 @@ enum Command {
     ///   64 -- a bad command line
     #[command(
         hide = true,
-        after_long_help = "ATOMIC SEMANTICS (multi-chunk):\n  When more than one md1 chunk is supplied, the call is atomic per plan\n  §1 D28: if ANY chunk fails BCH error-correction capacity (> 4 errors),\n  the WHOLE call exits 2 with the failing chunk index named on stderr.\n  NO partial corrected chunks are emitted on stdout.\n  An INCOMPLETE set (or one chunk of a larger set) is corrected chunk\n  by chunk and printed: exit 16 if a correction was applied, 0 if every\n  chunk was clean.\n\nINPUT FORMAT:\n  Accepts BOTH chunked-form md1 strings (those bearing a chunk header, as\n  emitted by `md encode --force-chunked` or by automatic chunking when the\n  payload exceeds 320 bits) AND non-chunked single-string md1 (those\n  emitted by plain `md encode` for small payloads). Since md-codec v0.35.0,\n  single-string md1 are repaired directly — no need to fall back to\n  `md decode`.\n\nEXAMPLES:\n  $ md repair md1yq802ggqqpsqwgtua24e7ssf3\n  $ md repair md1fwkhxpqpqztvyyy4qqxqqks883w6pg25z9m5rru59s2su80aw2q4qg9e343jwu6tsn md1fwkhxpq0yxs7q5yl6smtcxjz9m806prlsm794tkxqs6806lhaeh6qwafumf4dq3lcd md1fwkhxpq3umfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjqdxqaazpst259n\n  $ md repair --json md1yq802ggqqpsqwgtua24e7ssf3"
+        after_long_help = "ATOMIC SEMANTICS (multi-chunk):\n  When more than one md1 chunk is supplied, the call is atomic per plan\n  §1 D28: if ANY chunk fails BCH error-correction capacity (> 4 errors),\n  the WHOLE call exits 2 with the failing chunk index named on stderr.\n  NO partial corrected chunks are emitted on stdout.\n  An INCOMPLETE set (or one chunk of a larger set) is corrected chunk\n  by chunk and printed: exit 16 if a correction was applied, 0 if every\n  chunk was clean.\n\nINPUT FORMAT:\n  Accepts BOTH chunked-form md1 strings (those bearing a chunk header, as\n  emitted by `md encode --force-chunked` or by automatic chunking when the\n  payload exceeds 320 bits) AND non-chunked single-string md1 (those\n  emitted by plain `md encode` for small payloads). Since md-codec v0.35.0,\n  single-string md1 are repaired directly — no need to fall back to\n  `md decode`.\n\nEXAMPLES:\n  $ md repair md1pqpm6jz2qqvqlqvrt6fr6t3wd\n  $ md repair md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r md1psgcyqsxus6r2zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj\n  $ md repair --json md1pqpm6jz2qqvqlqvrt6fr6t3wd"
     )]
     Repair(cmd::repair::RepairArgs),
     /// Generate roff man pages for the whole `md` CLI tree into a directory.

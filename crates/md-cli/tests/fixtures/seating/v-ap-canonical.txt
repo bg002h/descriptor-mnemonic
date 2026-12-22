@@ -8,7 +8,7 @@
 #     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35 --chunk-set-id 0xA1001
 #   mk encode --xpub <KEY 1> --origin-fingerprint <KEY 1's fp> \
 #     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35 --chunk-set-id 0xA1001
-md1ypfdsssj5qqcy8ppgz3sm00zqft5cf
+md1pq2tvyyy4qqxppcg23qkds9yj5sykm
 mk1qp5yqppqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5cgx9nxx06frx8dg
 mk1qp5yqppp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zl39dy2sclh9z5
 mk1qp5yqppqqsq4kj90x4eutks2q5zg3vs78m0n74uevrz28llsnr4qya3jx00arhdt3p75feg52qpln6pv7sunhq8kxupyjyp97mmcl78f6wxq
