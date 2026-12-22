@@ -229,7 +229,73 @@ fn versioning_md_bip_text() {
         "{4, 8, 12}",
         "MUST accept v0",
         "MUST NOT carry anything a wallet needs",
+        "37-bit",
+        "preserved verbatim",
+        "Auto-dispatch",
     ] {
         assert!(!bip.contains(old), "the draft still says: {old}");
+    }
+}
+
+/// R29: an unread string does not turn off the check of a complete set beside
+/// it. `WRONG` is `KEYED[1]` with one data symbol changed and its checksum made
+/// again: what a wrong correction leaves.
+#[test]
+fn versioning_repair_complete_group_still_checked() {
+    const WRONG: &str =
+        "md1pud2ksg8mrq8rzqwugura78ajxxdld3w7qcremsslu7lf938j7ezz82nnyqgp84zgtg36ez8unkm9juu";
+    let (unread, fixed) = (vector("md1-repair-6", 3), vector("md1-repair-6", 5));
+    let misfit = "md: repair: invalid xpub bytes for @0: pubkey field is not a \
+                  valid secp256k1 point";
+
+    let alone = md(&["repair", KEYED[0], &damage(WRONG)]);
+    let near_end = md(&["repair", KEYED[0], &damage(WRONG), &unread]);
+    let near_start = md(&["repair", &unread, KEYED[0], &damage(WRONG), "--json"]);
+    for out in [alone, near_end, near_start] {
+        let (stdout, stderr) = (text(&out.stdout), text(&out.stderr));
+        assert_eq!(out.status.code(), Some(2), "{stdout}{stderr}");
+        assert_eq!(stdout, "");
+        assert!(stderr.lines().any(|l| l == misfit), "{stderr}");
+    }
+
+    // The same with the wrong symbol in the chunk header (the set id).
+    const WRONG_ID: &str =
+        "md1pudtksg8mrq8rzqwugura78ajxxdldjw7qcremsslu7lf938j7ezz82nnyqgp84zgtgd87eh5n9eh5lj";
+    let out = md(&["repair", &unread, KEYED[0], &damage(WRONG_ID)]);
+    assert_eq!(out.status.code(), Some(2), "{}", text(&out.stderr));
+    assert!(out.stdout.is_empty());
+    let misfit = "md: repair: chunks in the set disagree on version, chunk-set-id, or count";
+    assert!(text(&out.stderr).lines().any(|l| l == misfit));
+
+    assert_corrected_but(
+        &[&unread, KEYED[0], &damage(KEYED[1])],
+        &[&fixed, KEYED[0], KEYED[1]],
+        "md1 version 6 is not one this release reads (it reads 1)",
+    );
+}
+
+/// The refusal of a card this release does not read comes before the advice on
+/// `--emit md1`, which such a card cannot follow.
+#[test]
+fn versioning_md_emit_md1_refused_by_name() {
+    let unread = vector("md1-repair-6", 5);
+    let t1 = "md1 version 6 is not one this release reads (it reads 1)";
+    for (cards, sentence) in [
+        (&[unread.as_str()][..], t1),
+        (&[UNKNOWN][..], T3),
+        (&KEYED_UNKNOWN[..], T3),
+    ] {
+        let mut args = vec!["descriptor", "--emit", "md1"];
+        args.extend_from_slice(cards);
+        let out = md(&args);
+        let stderr = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{stderr}");
+        assert!(out.stdout.is_empty());
+        assert!(
+            stderr
+                .lines()
+                .any(|l| l == format!("md: codec error: {sentence}")),
+            "{stderr}"
+        );
     }
 }

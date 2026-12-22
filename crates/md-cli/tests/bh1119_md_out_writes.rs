@@ -161,10 +161,12 @@ fn o4_read_only_dir_refuses_and_keeps_file() {
     let o = run(md_cmd(&["encode", P, "--out", s(&f)]));
     std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o700)).unwrap();
     assert_eq!(rc(&o), 32);
-    assert_eq!(
-        se(&o),
-        "md: cannot write the output: the --out file: (not echoed) denied (os error 13). It is unchanged.\n"
-            .to_string()
+    // The word before `denied` is hidden when TMPDIR shares four letters with it.
+    let said = se(&o);
+    assert!(
+        said.starts_with("md: cannot write the output: the --out file: ")
+            && said.ends_with(" denied (os error 13). It is unchanged.\n"),
+        "{said}"
     );
     assert_eq!(std::fs::read_to_string(&f).unwrap(), CARD);
     assert_eq!(tmp_files(&ro), Vec::<String>::new());

@@ -51,7 +51,7 @@ The following terms are used throughout this document:
 * '''Xpub Card''' — an MD-encoded backup of one foreign xpub with its origin information. Required only when the policy contains foreign xpubs (the standalone Xpub Card type is deferred to v1+).
 * '''Codex32''' — the BIP 93 encoding for hand-transcribed bitcoin secrets. MD reuses codex32's bech32 alphabet and BCH polynomials.
 * '''bech32 alphabet''' — the 32-character set defined in BIP 173: <code>qpzry9x8gf2tvdw0s3jn54khce6mua7l</code>.
-* '''Canonical bytecode''' — the deterministic byte sequence produced by encoding a given wallet policy under the MD bytecode rules. Round-trip identity: <code>decode(encode(policy)) == policy</code> in canonical form. Uniqueness is a consequence of the canonicalization rules stated normatively elsewhere in this document — ascending placeholder-index renumbering (§"Round-trip canonical form"), minimal-length LP4-ext varints (§"LP4-ext varint"), the shared-vs-divergent origin-path mode selection (§"Origin path declaration"), and ascending-tag ordering of TLV entries including preserved unknown TLVs (§"TLV section") — not an independent axiom.
+* '''Canonical bytecode''' — the deterministic byte sequence produced by encoding a given wallet policy under the MD bytecode rules. Round-trip identity: <code>decode(encode(policy)) == policy</code> in canonical form. Uniqueness is a consequence of the canonicalization rules stated normatively elsewhere in this document — ascending placeholder-index renumbering (§"Round-trip canonical form"), minimal-length LP4-ext varints (§"LP4-ext varint"), the shared-vs-divergent origin-path mode selection (§"Origin path declaration"), and ascending-tag ordering of TLV entries (§"TLV section") — not an independent axiom.
 * '''Chunk''' — one of one or more codex32-derived strings that together encode a single Template Card.
 
 Bytes are written in hexadecimal as <code>0xNN</code>. Byte sequences are concatenated left-to-right in the order written. The bytecode layer is a packed bit stream (see §"Bytecode layer / General structure"); fixed-width bit fields are MSB-first, and variable-length integer fields use the LP4-ext varint encoding defined in §"LP4-ext varint". All character positions in encoded strings are 0-indexed.
@@ -647,7 +647,7 @@ Each TLV entry is:
 
   <code>[tag: 5 bits] [length: LP4-ext varint, in BITS] [payload: length bits]</code>
 
-The ''length'' field gives the payload size in '''bits''' (not bytes). Entries appear in strictly ascending tag-value order; duplicates and out-of-order entries are rejected. Unknown tags (those not allocated below) are '''preserved verbatim''': a decoder MUST buffer each unknown entry's payload bits unchanged and re-emit it on re-encode, in ascending tag-value order interleaved with the known entries. A decoder MUST NOT drop an unknown entry — dropping one changes the re-encoded bytecode and breaks the chunk-set-identifier check for any chunked card that carries a reserved-tag TLV (§"Chunking"). (This is a stricter contract than plain length-prefix skipping, which would silently discard the entry.)
+The ''length'' field gives the payload size in '''bits''' (not bytes). Entries appear in strictly ascending tag-value order; duplicates and out-of-order entries are rejected. A decoder MUST refuse a card with a tag that is not allocated below, and MUST NOT skip or drop the entry (<code>Error::UnknownTlv { tag }</code>); an encoder MUST NOT write one.
 
 =====TLV tag allocations=====
 
@@ -846,7 +846,7 @@ When a Template Card's canonical bytecode exceeds the single-string regular-code
 
 ====Chunk header (38 bits)====
 
-Each chunk is a complete codex32-derived string. In place of the 7-bit payload header used by single-string Template Cards (§"Bytecode header"), each chunk's bit stream begins with a 38-bit chunk header. The first 5-bit symbol carries the auto-dispatch discriminator at bit 0 (<code>chunked = 1</code>); see §"Auto-dispatch and safe rejection".
+Each chunk is a complete codex32-derived string. In place of the 7-bit payload header used by single-string Template Cards (§"Bytecode header"), each chunk's bit stream begins with a 38-bit chunk header. The first 5-bit symbol is the version and nothing else is in it; the bit after it, the first bit of the second symbol, is the chunk flag (<code>1</code> in a chunk).
 
 {| class="wikitable"
 ! Bits !! Field !! Notes
@@ -864,7 +864,7 @@ Each chunk is a complete codex32-derived string. In place of the 7-bit payload h
 
 ====Chunk fragment====
 
-After the 38-bit chunk header, each chunk carries a '''whole-byte fragment''' of the assembled payload. The assembled payload — the same canonical bit-packed bytecode a single string would carry, zero-padded to a whole-byte boundary — is split into <code>count</code> near-equal whole-byte slices, one per chunk; slice ''i'' is written as its bytes (8 bits each) immediately after chunk ''i'''s 37-bit header. The header/fragment boundary is exactly bit 37, '''contiguous''' (no slack): the first fragment byte's high bits share the eighth 5-bit symbol with the last header bits. The division is therefore fixed deterministically by the near-equal whole-byte split — there is no encoder-chosen bit-boundary freedom — and a decoder recovers each slice as <code>⌊(symbol-aligned-bit-count − 37) / 8⌋</code> whole bytes (the ≤4 trailing symbol-padding bits per chunk are discarded).
+After the 38-bit chunk header, each chunk carries a '''whole-byte fragment''' of the assembled payload. The assembled payload — the same canonical bit-packed bytecode a single string would carry, zero-padded to a whole-byte boundary — is split into <code>count</code> near-equal whole-byte slices, one per chunk; slice ''i'' is written as its bytes (8 bits each) immediately after chunk ''i'''s 38-bit header. The header/fragment boundary is exactly bit 38, '''contiguous''' (no slack): the first fragment byte's high bits share the eighth 5-bit symbol with the last header bits. The division is therefore fixed deterministically by the near-equal whole-byte split — there is no encoder-chosen bit-boundary freedom — and a decoder recovers each slice as <code>⌊(symbol-aligned-bit-count − 38) / 8⌋</code> whole bytes (the ≤4 trailing symbol-padding bits per chunk are discarded).
 
 '''Note — do not cross-import mk1's framing.''' The sibling Mnemonic Key (MK / <code>mk1</code>) format chunks with a '''fixed 53-byte''' fragment per chunk (one xpub-sized record); md1 does '''not'''. An md1 chunk carries a variable, near-equal whole-byte slice sized from the payload and the 320-bit budget above. Implementers MUST NOT apply mk1's fixed-53-byte framing to md1 chunks.
 

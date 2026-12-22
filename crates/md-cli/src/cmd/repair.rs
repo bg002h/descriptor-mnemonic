@@ -187,6 +187,12 @@ pub fn run(args: RepairArgs) -> Result<u8, CliError> {
                 eprintln!("md: repair: {e}");
                 return Ok(INVALID);
             }
+            // R29: the read chunks beside an unread string are still put
+            // together, and refused as they are alone.
+            if let Some(why) = misfit_of_the_read_chunks(&corrected) {
+                eprintln!("md: repair: {}", crate::no_echo::shown(&why));
+                return Ok(INVALID);
+            }
             emit(
                 &corrected_chunks,
                 &reports,
@@ -258,6 +264,37 @@ fn short_set_of_distinct_chunks(
         }
     }
     Ok(())
+}
+
+/// Why the chunks of a read version among `strings` are not one set, if they
+/// are not: they are refused as they are without the strings beside them.
+/// Strings of another version and single strings are passed over, and so is a
+/// set that only lacks a chunk; T2 and T3 are not a misfit.
+fn misfit_of_the_read_chunks(strings: &[String]) -> Option<String> {
+    use md_codec::Error as E;
+    let read: Vec<String> = strings
+        .iter()
+        .filter(|s| {
+            md_codec::codex32::unwrap_string(s).is_ok_and(|(bytes, bits)| {
+                let mut r = md_codec::bitstream::BitReader::with_bit_limit(&bytes, bits);
+                md_codec::chunk::ChunkHeader::read(&mut r).is_ok()
+            })
+        })
+        .cloned()
+        .collect();
+    if read.is_empty() {
+        return None;
+    }
+    let refs: Vec<&str> = read.iter().map(String::as_str).collect();
+    match md_codec::chunk::reassemble(&refs) {
+        Ok(_) | Err(E::VersionDisagrees { .. } | E::UnknownTlv { .. }) => None,
+        Err(e @ E::ChunkSetIncomplete { got, expected }) => {
+            short_set_of_distinct_chunks(&read, got, expected)
+                .err()
+                .map(|_| e.to_string())
+        }
+        Err(e) => Some(e.to_string()),
+    }
 }
 
 /// The chunked flag: bit 4 of the second data symbol (after the 5-bit
