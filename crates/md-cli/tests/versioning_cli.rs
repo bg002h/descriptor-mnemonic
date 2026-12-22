@@ -222,6 +222,8 @@ fn versioning_md_bip_text() {
         // R62
         "Version 1 (2026-12)",
         "VersionDisagrees",
+        // The error table's row for a field not read (T3).
+        "<code>UnknownTlv { tag }</code> || md1 field 0x&lt;hh&gt; is not one this release reads",
     ] {
         assert!(bip.contains(sentence), "the draft lacks: {sentence}");
     }
@@ -272,6 +274,27 @@ fn versioning_repair_complete_group_still_checked() {
         &[&fixed, KEYED[0], KEYED[1]],
         "md1 version 6 is not one this release reads (it reads 1)",
     );
+
+    // A repeated or extra chunk is refused with the text it gets alone.
+    for (set, why) in [
+        (
+            [&damage(KEYED[0]), KEYED[1], KEYED[1]],
+            "md: repair: 3 chunks were given, but the set holds 2; the set does not reassemble",
+        ),
+        (
+            [&damage(KEYED[1]), KEYED[0], KEYED[0]],
+            "md: repair: 3 chunks were given, but the set holds 2; the set does not reassemble",
+        ),
+    ] {
+        let alone = md(&["repair", set[0], set[1], set[2]]);
+        let beside = md(&["repair", &unread, set[0], set[1], set[2]]);
+        for out in [alone, beside] {
+            let stderr = text(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "{stderr}");
+            assert!(out.stdout.is_empty());
+            assert!(stderr.lines().any(|l| l == why), "{stderr}");
+        }
+    }
 }
 
 /// The refusal of a card this release does not read comes before the advice on

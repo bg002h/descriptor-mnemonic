@@ -156,8 +156,8 @@ printf '%s\n%s\n' "$BAD_C0" "$BAD_C1" | md repair -
 | `0` | nothing to correct; inputs echoed unchanged (a complete card, or an incomplete chunk set whose chunks are all clean). |
 | `16` | REPAIRED: a correction was applied and is verified by reassembly (a chunk set's content id), or will be when the rest of an incomplete set is reassembled. An incomplete set, or one chunk of a larger set, is corrected chunk by chunk and printed. |
 | `20` | REPAIRED + UNVERIFIED (16 + 4): a correction to a single string that is not chunked; nothing checks it a second time, so verify the card before trusting it. |
-| `22` | REPAIRED + UNVERIFIED + INVALID (16 + 4 + 2): a corrected single string that still does not decode, for example a version this build does not read (stderr names the version and the accepted set). The corrected string is printed. |
-| `2` | INVALID, nothing printed: ANY chunk exceeding BCH `t=4` capacity aborts the whole call (plan §1 D28; the failing chunk index is named on stderr), and so do a wrong HRP, a clean string that does not decode, a complete set that does not reassemble, a chunk set with a repeated, stray or extra chunk, and several strings at an unsupported wire version. |
+| `22` | REPAIRED + UNVERIFIED + INVALID (16 + 4 + 2): a corrected string, or set, that this release does not read (stderr names the version and the accepted set). The corrected string is printed. |
+| `2` | INVALID, nothing printed: ANY chunk exceeding BCH `t=4` capacity aborts the whole call (plan §1 D28; the failing chunk index is named on stderr), and so do a wrong HRP, a clean string that does not decode, a complete set that does not reassemble, a chunk set with a repeated, stray or extra chunk, and strings of an unread version that needed no correction. |
 | `32` | IO: an input file that cannot be read, or stdout that cannot take the output (added to the code above). |
 | `64` | a bad command line. |
 

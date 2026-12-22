@@ -302,10 +302,8 @@ fn misfit_of_the_read_chunks(strings: &[String]) -> Option<String> {
     let refs: Vec<&str> = read.iter().map(String::as_str).collect();
     match md_codec::chunk::reassemble(&refs) {
         Ok(_) | Err(E::VersionDisagrees { .. } | E::UnknownTlv { .. }) => None,
-        Err(e @ E::ChunkSetIncomplete { got, expected }) => {
-            short_set_of_distinct_chunks(&read, got, expected)
-                .err()
-                .map(|_| e.to_string())
+        Err(E::ChunkSetIncomplete { got, expected }) => {
+            short_set_of_distinct_chunks(&read, got, expected).err()
         }
         Err(e) => Some(e.to_string()),
     }
