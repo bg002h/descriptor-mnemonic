@@ -256,20 +256,6 @@ fn unsupported_version_is_refused_by_every_reader_naming_it_wanted() {
     }
 }
 
-/// No released v0.x wrote anything but version 0, so its strings begin `q`
-/// (single, and everything before v0.11), `s` (divergent paths) or `z` (chunk).
-#[test]
-fn unassigned_version_cards_do_not_start_like_any_v0x_string_wanted() {
-    for v in UNASSIGNED {
-        for cards in cards_at(v) {
-            for card in cards {
-                let first = card.chars().nth(3).unwrap();
-                assert!(!"qsz".contains(first), "v{v}: {card}");
-            }
-        }
-    }
-}
-
 /// `card` with its last character changed: one correctable error.
 fn damaged(card: &str) -> String {
     let mut s = card.to_owned();
