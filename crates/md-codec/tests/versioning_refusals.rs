@@ -45,6 +45,15 @@ fn versioning_md_encoder_refuses_unknown_field() {
         Err(T3.to_string())
     );
     assert_eq!(refused(split(&d).map(|_| ())), Err(T3.to_string()));
+    // The re-emitting writers skip the admission checks, not this one.
+    assert_eq!(
+        refused(md_codec::encode_payload_unadmitted(&d).map(|_| ())),
+        Err(T3.to_string())
+    );
+    assert_eq!(
+        refused(md_codec::chunk::split_unadmitted(&d).map(|_| ())),
+        Err(T3.to_string())
+    );
 }
 
 proptest! {
@@ -67,17 +76,27 @@ proptest! {
         prop_assert_eq!(ChunkHeader::read(&mut BitReader::new(&bytes)).unwrap(), c);
     }
 
-    /// One flipped bit in the version symbol of a string is an unread version
-    /// or a failed checksum, never a card.
+    /// One flipped bit in the version is T1 behind a right checksum, and a
+    /// failed checksum without one.
     #[test]
     fn versioning_md_flipped_version_bit_is_refused(bit in 0u8..5) {
+        use md_codec::codex32::{unwrap_string, wrap_payload};
         const SYMBOLS: &str = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
         let card = vector("md1-ok-pkh");
+        let (mut bytes, bits) = unwrap_string(&card).unwrap();
+        bytes[0] ^= 1 << (3 + bit);
+        let remade = wrap_payload(&bytes, bits).unwrap();
+        let got = decode_md1_string(&remade).map(|_| ()).map_err(|e| e.to_string());
+        let want = format!(
+            "md1 version {} is not one this release reads (it reads 1)",
+            1u8 ^ (1 << bit)
+        );
+        prop_assert_eq!(got, Err(want), "{}", remade);
+
         let mut chars: Vec<char> = card.chars().collect();
         let v = SYMBOLS.find(chars[3]).unwrap();
         chars[3] = SYMBOLS.as_bytes()[v ^ (1 << bit)] as char;
         let flipped: String = chars.iter().collect();
-        let got = decode_md1_string(&flipped);
-        prop_assert!(got.is_err(), "{flipped}");
+        prop_assert!(decode_md1_string(&flipped).is_err(), "{}", flipped);
     }
 }
