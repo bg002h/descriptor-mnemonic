@@ -15,19 +15,19 @@ mod repair_note;
 
 use std::process::Command;
 
-const S_DAMAGED: &str = "MD12QPQQXQQ8XTWHW4XWN4QH";
-const S_CLEAN: &str = "MD1YQPQQXQQ8XTWHW4XWN4QH";
+const S_DAMAGED: &str = "MD12QQGQPSQW3QJ3KPGCENEY";
+const S_CLEAN: &str = "MD1PQQGQPSQW3QJ3KPGCENEY";
 const C0: &str =
-    "MD1F0C9LQSPZ6TVYYY4QQXPPC2CPYDZK0ZDTPNKQQQQQQQZYQQQQQZYQQQQQPNQQQQQPZQCJG0YYNDM69P4";
+    "MD1PHVFFQGQYTFDSSSJ5QQCY8PTQY352EUF4VXWCQQQQQQQGSQQQQQGSQQQQQXVQQQQQYGT4ZNYK4X8CGRL";
 const C1_CLEAN: &str =
-    "MD1F0C9LQSGQQQQP2SQQQQQESQQQQQWUQQQQQGSQQQQQYEQQQQQZ4QQQQQPWCQQQQQCQ7H9LLL0W28FY4";
-const V12_DAMAGED: &str = "MD12ZFDSSSJJTVYYW2FDSSJ54QQXPPCGSCU5E7M9JGAWLHG";
-const V12_UPPER: &str = "MD1UZFDSSSJJTVYYW2FDSSJ54QQXPPCGSCU5E7M9JGAWLHG";
+    "MD1PHVFFQGYQQQQQ92QQQQQRXQQQQQPMSQQQQPZQQQQQQNYQQQQQ25QQQQQ9MQQQQQRQQE0RSUM274ANS4";
+const V12_DAMAGED: &str = "MD12GJTVYYY5JMPPRJJTVYY49GQPSGWZYXHDMF46V9DQFMJ";
+const V12_UPPER: &str = "MD1VGJTVYYY5JMPPRJJTVYY49GQPSGWZYXHDMF46V9DQFMJ";
 
-/// `C1_CLEAN` with data position 7 (`G`) replaced by `7`.
+/// `C1_CLEAN` with data position 7 (`Y`) replaced by `7`.
 fn c1_damaged() -> String {
     let mut s: Vec<char> = C1_CLEAN.chars().collect();
-    assert_eq!(s[3 + 7], 'G', "fixture moved");
+    assert_eq!(s[3 + 7], 'Y', "fixture moved");
     s[3 + 7] = '7';
     s.into_iter().collect()
 }
@@ -58,7 +58,7 @@ fn i3_r1_repair_upper_digit_damage_text_emits_upper_card() {
     assert_eq!(
         out,
         format!(
-            "# Repair report\n#   md1 chunk 0: 1 correction at position 0: '2' -> 'y'\n{S_CLEAN}\n"
+            "# Repair report\n#   md1 chunk 0: 1 correction at position 0: '2' -> 'p'\n{S_CLEAN}\n"
         )
     );
     let (dcode, dout, _) = md(&["decode", S_CLEAN]);
@@ -77,7 +77,7 @@ fn i3_r2_repair_upper_digit_damage_json_emits_upper_card() {
     assert_eq!(p.as_array().expect("array").len(), 1);
     assert_eq!(p[0]["position"], 0);
     assert_eq!(p[0]["was"], "2");
-    assert_eq!(p[0]["now"], "y");
+    assert_eq!(p[0]["now"], "p");
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn i3_r3_repair_upper_chunked_digit_damage_text_emits_upper_set() {
     assert_eq!(
         out,
         format!(
-            "# Repair report\n#   md1 chunk 1: 1 correction at position 7: '7' -> 'g'\n{C0}\n{C1_CLEAN}\n"
+            "# Repair report\n#   md1 chunk 1: 1 correction at position 7: '7' -> 'y'\n{C0}\n{C1_CLEAN}\n"
         )
     );
     assert_eq!(md(&["decode", C0, C1_CLEAN]).0, 0);
@@ -125,12 +125,12 @@ fn i3_r6_repair_upper_unsupported_version_emits_upper_card() {
     assert_eq!(
         out,
         format!(
-            "# Repair report\n#   md1 chunk 0: 1 correction at position 0: '2' -> 'u'\n{V12_UPPER}\n"
+            "# Repair report\n#   md1 chunk 0: 1 correction at position 0: '2' -> 'v'\n{V12_UPPER}\n"
         )
     );
     assert!(
         err.contains(
-            "md: repair: corrected, but this build cannot read wire version 12 (accepted: 4, 8)"
+            "md: repair: corrected, but md1 version 12 is not one this release reads (it reads 1)"
         ),
         "stderr={err}"
     );
@@ -138,21 +138,21 @@ fn i3_r6_repair_upper_unsupported_version_emits_upper_card() {
 
 #[test]
 fn i3_c1_repair_upper_letter_damage_unchanged() {
-    let (code, out, _) = md(&["repair", "MD1ZQPQQXQQ8XTWHW4XWN4QH"]);
+    let (code, out, _) = md(&["repair", "MD1ZQQGQPSQW3QJ3KPGCENEY"]);
     assert_eq!(code, 20);
     assert_eq!(out.lines().nth(2), Some(S_CLEAN));
 }
 
 #[test]
 fn i3_c2_repair_lower_digit_damage_unchanged() {
-    let (code, out, _) = md(&["repair", "md12qpqqxqq8xtwhw4xwn4qh"]);
+    let (code, out, _) = md(&["repair", "md10qqgqpsqw3qj3kpgceney"]);
     assert_eq!(code, 20);
-    assert_eq!(out.lines().nth(2), Some("md1yqpqqxqq8xtwhw4xwn4qh"));
+    assert_eq!(out.lines().nth(2), Some("md1pqqgqpsqw3qj3kpgceney"));
 }
 
 #[test]
 fn i3_c3_repair_mixed_case_input_refused_unchanged() {
-    let (code, out, err) = md(&["repair", "Md12qpqqxqq8xtwhw4xwn4qh"]);
+    let (code, out, err) = md(&["repair", "Md12qqgqpsqw3qj3kpgceney"]);
     assert_eq!(code, 2);
     assert_eq!(out, "");
     assert_eq!(

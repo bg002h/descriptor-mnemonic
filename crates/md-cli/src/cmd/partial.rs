@@ -33,3 +33,26 @@ pub(crate) fn emit_partial_stderr_note<W: std::io::Write>(unres: &[u8], w: &mut 
          the intended path out-of-band before restoring funds from this backup"
     );
 }
+
+/// The showing commands (`md decode`, `md inspect`) after the known part: one
+/// stdout line for each field this release does not know.
+pub(crate) fn print_unknown_fields(d: &md_codec::encode::Descriptor) {
+    for (tag, payload, bits) in &d.tlv.unknown {
+        println!(
+            "unknown field 0x{tag:02x}: {bits} bits, {}",
+            crate::format::text::hex(payload)
+        );
+    }
+}
+
+/// The status of a showing command: the codec's own refusal (exit 2) when the
+/// card has a field this release does not know, else `code`.
+pub(crate) fn unless_unknown_field(
+    d: &md_codec::encode::Descriptor,
+    code: u8,
+) -> Result<u8, crate::error::CliError> {
+    match d.tlv.unknown.first() {
+        Some((tag, _, _)) => Err(md_codec::Error::UnknownTlv { tag: *tag }.into()),
+        None => Ok(code),
+    }
+}

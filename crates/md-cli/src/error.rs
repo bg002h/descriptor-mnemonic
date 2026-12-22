@@ -228,6 +228,8 @@ pub(crate) fn codec_class(e: &md_codec::Error) -> u8 {
         }
         E::BitStreamTruncated { .. }
         | E::WireVersionMismatch { .. }
+        | E::VersionDisagrees { .. }
+        | E::UnknownTlv { .. }
         | E::MalformedHeader { .. }
         | E::PathDepthExceeded { .. }
         | E::KeyCountOutOfRange { .. }
@@ -281,8 +283,7 @@ pub(crate) fn codec_class(e: &md_codec::Error) -> u8 {
         | E::MalformedPayloadPadding { .. }
         | E::UnspendableWithSortedMultiA
         | E::UnspendableUseSiteNotCanonical { .. }
-        | E::UnspendableNotRootTr
-        | E::NonMinimalWireVersion { .. } => crate::exit::INVALID,
+        | E::UnspendableNotRootTr => crate::exit::INVALID,
     }
 }
 

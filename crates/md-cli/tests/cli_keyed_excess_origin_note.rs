@@ -103,8 +103,8 @@ fn excess_unhardened_suffix_under_a_depth3_key_fires() {
     // stdout is BYTE-IDENTICAL to the pre-note binary's output.
     assert_eq!(
         stdout,
-        "md1f3cfxqspqzt6jzqqqp2sg8kjtcxg2y6qpz8f3lt0aeyzl9flkeemudugfjxg3dujn6sed8nhuja7e2ff\n\
-         md1f3cfxqsf5g5seqdm5eyg0eurl495gd6nefux4etke4l3sk39c8alzzwae9ycw0h6t6qv0qnr7vdt9l8a\n"
+        "md1p4fm8sgqyqf02ggqqq92pq76f0qepgngqygax8adlhystu487m8803h3pxgez9hj202tutm3l094ap77\n\
+         md1p4fm8sgyx3zjryphwny3pl8s075k3ph2098s6h9wmxh7xz6yhqlhugfmhy5npe7lf0grskgdftf7vepg\n"
     );
 }
 
@@ -127,8 +127,8 @@ fn the_clause_is_not_hardcoded_to_depth_three() {
     );
     assert_eq!(
         stdout,
-        "md1f2aecqspqzmvyyy5pqqxppsqq4gythgx8egtq4pcwl6u5p2us6r6zsnl2rd0q6gghvalgyp4qsrh3qg2wnd\n\
-         md1f2aecqsflcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjvk8xuss4gqmme\n"
+        "md1plckgqgqyqtdsssjsyqqcyxqqz4q3waqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3uyk3e5dv0f46nl\n\
+         md1plckgqg8cdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjqv3sv6jjuw5l3j\n"
     );
 }
 
@@ -152,10 +152,10 @@ fn only_the_deeper_slot_is_named() {
     );
     assert_eq!(
         stdout,
-        "md1f8hlzps9q2t6jzqp9kzzz2sqrqscy9zhqjrmf9ury9zdqq3r5cl4h7ujp0j5lmvua7yyvn8ruaupa650\n\
-         md1f8hlzpsdugfjxg3dujn6s6y2gvsxa6vjy8u7pl6j6yxafu57r2u4mv6lcctgjur7l3qnxmqrye92d3ej\n\
-         md1f8hlzpsjwae9ycw0h6tmhwsv0jskp2rsal4egz4ep5859p875x67p5s3wem7sgluxls4ehwsr65xy5ml\n\
-         md1f8hlzps664mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjfqrlyl2akgw4a\n"
+        "md1psl4vqcq9pf02ggqykcggf2qqvzrqs52uzg0dyhsvs5f5qzywnr7klmjg972nldnnhcn2zsvjp4nhcrz\n\
+         md1psl4vqc9h3pxgez9hj202rg3fpjqmhfjgslnc8l2tgsm48jncdtjhdntlrpdzts0m7yfngts34qktw4z\n\
+         md1psl4vqcgfmhy5npe7lf0wa6p372zc9gwrh7h9q2hyxs7s5yl6smtcxjz9m806prlsm7j5x4gl29eujtw\n\
+         md1psl4vqcvt2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gq2ud4u0p7e950z\n"
     );
 }
 
@@ -215,8 +215,8 @@ fn json_branch_emits_the_note_too() {
     // pre-note binary printed on the text branch above — so this is a
     // cross-branch check, not a golden restating itself.
     for chunk in [
-        "md1f3cfxqspqzt6jzqqqp2sg8kjtcxg2y6qpz8f3lt0aeyzl9flkeemudugfjxg3dujn6sed8nhuja7e2ff",
-        "md1f3cfxqsf5g5seqdm5eyg0eurl495gd6nefux4etke4l3sk39c8alzzwae9ycw0h6t6qv0qnr7vdt9l8a",
+        "md1p4fm8sgqyqf02ggqqq92pq76f0qepgngqygax8adlhystu487m8803h3pxgez9hj202tutm3l094ap77",
+        "md1p4fm8sgyx3zjryphwny3pl8s075k3ph2098s6h9wmxh7xz6yhqlhugfmhy5npe7lf0grskgdftf7vepg",
     ] {
         assert!(stdout.contains(chunk), "json artifact changed: {stdout}");
     }
@@ -237,8 +237,8 @@ fn matching_depth_origin_is_silent() {
     );
     assert_eq!(
         stdout,
-        "md1ftl2gqspqpm6jzzqqvqz4qs0dyhsvs5f5qzywnr7klmjg972nldnnhcmcsnyv3zme984qfn0j0qnz9cyfq\n\
-         md1ftl2gqsg6y2gvsxa6vjy8u7pl6j6yxafu57r2u4mv6lcctgjur7l3p8wujjv88ma9aqzeyjq30dq4hzv\n"
+        "md1pn6rtqgqyq802gggqpsq25zpa5j7pjz3xsqg36v06mlwfqhe20akwwlr0zzv3jyt0y57spsc4laxfv8ufn\n\
+         md1pn6rtqgxrg3fpjqmhfjgslnc8l2tgsm48jncdtjhdntlrpdzts0m7yyamj2fsul05h5he5h24swwgvd4\n"
     );
 }
 
@@ -270,7 +270,7 @@ fn the_same_template_with_no_key_is_silent() {
         !stderr.contains(NARROW),
         "the keyless note is narrow — a hardened component silences it: {stderr}"
     );
-    assert_eq!(stdout, "md1yqf02ggqqq8s2g74h4s3yj2\n");
+    assert_eq!(stdout, "md1pqzt6jzqqqqtvyv4la7nsaue\n");
 }
 
 #[test]

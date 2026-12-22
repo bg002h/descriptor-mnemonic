@@ -50,7 +50,7 @@ expression: body
     }
   },
   "md1_encoding_id": {
-    "hex": "2b646679402a088c8e5cfe4703fc1e5b"
+    "hex": "61845a32f4eb59aaf706f966188b00dd"
   },
   "schema": "md-cli/2",
   "wallet_descriptor_template_id": {

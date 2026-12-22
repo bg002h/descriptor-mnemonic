@@ -34,7 +34,7 @@
 # keys, same fingerprints, same path, same stub -- natural, non-colliding
 # ids 69f0e/decb1 instead of a pinned a1099); the P1 e2e row-1 test compares
 # THIS pinned pair's seating against THAT already-committed control.
-md1ypfdsssj5qqcy8ppgz3sm00zqft5cf
+md1pq2tvyyy4qqxppcg23qkds9yj5sykm
 mk1qp5yyepqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5gss57dx27rm9ff8
 mk1qp5yyepp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zy82m5nzulmvdl
 mk1qp5yyepqqsq4kj90xkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjs04qfwrfnfezykm

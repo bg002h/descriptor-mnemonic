@@ -1,4 +1,6 @@
-use crate::cmd::partial::{ORIGIN_UNSPECIFIED_MARKER, emit_partial_stderr_note};
+use crate::cmd::partial::{
+    ORIGIN_UNSPECIFIED_MARKER, emit_partial_stderr_note, print_unknown_fields, unless_unknown_field,
+};
 use crate::error::CliError;
 use crate::format::text;
 
@@ -18,7 +20,10 @@ pub fn run(
     let strings = crate::cmd::read_md1_inputs(strings, in_file, "--in")?;
     // P1.1: decode via the partial-allowing entry (see `cmd::decode` for the
     // full contract).
-    let opts = DecodeOpts::partial();
+    let mut opts = DecodeOpts::partial();
+    // A showing command: a field this release does not know is printed and
+    // then refused (exit 2).
+    opts.allow_unknown_fields = true;
     let descriptor = if strings.len() == 1 {
         decode_md1_string_with_opts(&strings[0], opts)?
     } else {
@@ -37,14 +42,23 @@ pub fn run(
     let unres = descriptor.unresolved_origin_indices();
     let partial = !unres.is_empty();
 
-    let md1 = compute_md1_encoding_id(&descriptor)?;
-    let tpl = compute_wallet_descriptor_template_id(&descriptor)?;
+    // With an unknown field no id is printed: it would be of another wallet
+    // than the card's.
+    let known = descriptor.tlv.unknown.is_empty();
+    let ids = if known {
+        Some((
+            compute_md1_encoding_id(&descriptor)?,
+            compute_wallet_descriptor_template_id(&descriptor)?,
+        ))
+    } else {
+        None
+    };
     // M-2 (funds-relevant): gate the COMPUTATION, not just the output.
     // `compute_wallet_policy_id` calls `expand_per_at_n` internally, which
     // stays strict/fail-closed and would raise `MissingExplicitOrigin` on a
     // partial descriptor — branch BEFORE calling it, never call it under
     // partial.
-    let pid: Option<WalletPolicyId> = if partial {
+    let pid: Option<WalletPolicyId> = if partial || !known {
         None
     } else {
         Some(compute_wallet_policy_id(&descriptor)?)
@@ -59,14 +73,16 @@ pub fn run(
             "descriptor".into(),
             serde_json::to_value(JsonDescriptor::from(&descriptor)).unwrap(),
         );
-        obj.insert(
-            "md1_encoding_id".into(),
-            serde_json::to_value(JsonHash::from(&md1)).unwrap(),
-        );
-        obj.insert(
-            "wallet_descriptor_template_id".into(),
-            serde_json::to_value(JsonHash::from(&tpl)).unwrap(),
-        );
+        if let Some((md1, tpl)) = &ids {
+            obj.insert(
+                "md1_encoding_id".into(),
+                serde_json::to_value(JsonHash::from(md1)).unwrap(),
+            );
+            obj.insert(
+                "wallet_descriptor_template_id".into(),
+                serde_json::to_value(JsonHash::from(tpl)).unwrap(),
+            );
+        }
         if let Some(pid) = &pid {
             obj.insert(
                 "wallet_policy_id".into(),
@@ -93,11 +109,14 @@ pub fn run(
         if partial {
             emit_partial_stderr_note(&unres, &mut std::io::stderr());
         }
-        return Ok(if partial {
-            crate::exit::UNVERIFIED
-        } else {
-            crate::exit::OK
-        });
+        return unless_unknown_field(
+            &descriptor,
+            if partial {
+                crate::exit::UNVERIFIED
+            } else {
+                crate::exit::OK
+            },
+        );
     }
     let _ = json;
 
@@ -107,11 +126,13 @@ pub fn run(
     }
     println!("n: {}", descriptor.n);
     println!("wallet-policy-mode: {}", descriptor.is_wallet_policy());
-    println!("md1-encoding-id: {}", text::fmt_md1_id(&md1));
-    println!(
-        "wallet-descriptor-template-id: {}",
-        text::fmt_template_id(&tpl)
-    );
+    if let Some((md1, tpl)) = &ids {
+        println!("md1-encoding-id: {}", text::fmt_md1_id(md1));
+        println!(
+            "wallet-descriptor-template-id: {}",
+            text::fmt_template_id(tpl)
+        );
+    }
     // THE ORIGINS, IN THE TEXT OUTPUT (F-219).
     //
     // `--json` has carried these all along, as `path_decl`; the text output —
@@ -166,6 +187,7 @@ pub fn run(
             text::fmt_policy_id_fingerprint(pid)
         );
     }
+    print_unknown_fields(&descriptor);
     crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_fingerprint_privacy_note(
@@ -176,11 +198,14 @@ pub fn run(
     if partial {
         emit_partial_stderr_note(&unres, &mut std::io::stderr());
     }
-    Ok(if partial {
-        crate::exit::UNVERIFIED
-    } else {
-        crate::exit::OK
-    })
+    unless_unknown_field(
+        &descriptor,
+        if partial {
+            crate::exit::UNVERIFIED
+        } else {
+            crate::exit::OK
+        },
+    )
 }
 
 /// Render an `OriginPath` in `m/...` notation.

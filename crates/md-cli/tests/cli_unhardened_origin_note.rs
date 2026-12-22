@@ -66,7 +66,7 @@ fn unhardened_origin_emits_the_note() {
         "the note must name the slot and the path it is about: {stderr}"
     );
     // stdout is BYTE-IDENTICAL to the pre-note binary's output.
-    assert_eq!(stdout, "md1yqzqqqtk8nf99an9vzl\n");
+    assert_eq!(stdout, "md1pqqsqqm8h0950gxdyqd\n");
 }
 
 #[test]
@@ -78,7 +78,7 @@ fn multi_component_unhardened_origin_emits_the_note() {
         stderr.contains("/0/1"),
         "the note must echo the caller's OWN path: {stderr}"
     );
-    assert_eq!(stdout, "md1yqyqrqqk0kh8ld3y8dp6\n");
+    assert_eq!(stdout, "md1pqpqqcqzfxc4zahdvhdl\n");
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn hardened_origin_is_silent() {
         !stderr.contains(NEEDLE),
         "a hardened origin must be SILENT: {stderr}"
     );
-    assert_eq!(stdout, "md1yq802gggqpsqwgtua24e7ssf3\n");
+    assert_eq!(stdout, "md1pqpm6jzzqqvqlqvrt6fr6t3wd\n");
 }
 
 #[test]
@@ -105,7 +105,7 @@ fn no_origin_at_all_is_silent() {
         !stderr.contains(NEEDLE),
         "a pathless placeholder must be SILENT: {stderr}"
     );
-    assert_eq!(stdout, "md1yqqqq2wy43c0uqcl29\n");
+    assert_eq!(stdout, "md1pqqqq2kx22k0uf9mf3\n");
 }
 
 #[test]
@@ -124,7 +124,7 @@ fn only_the_affected_slot_is_named() {
         !note.contains("@1"),
         "must NOT name the hardened slot @1: {note}"
     );
-    assert_eq!(stdout, "md15pzqjmppp9gqpsgvzzshrwxrtzllpy97\n");
+    assert_eq!(stdout, "md1pggsykcggf2qqvzrqs5dgfwv809djwsu\n");
 }
 
 /// Two firing DECLARATIONS collapse into ONE line here — the tier-1 note joins

@@ -19,7 +19,7 @@ os.makedirs(RUN, exist_ok=True)
 ENV = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
 X = "xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc"
 # Keyless card of `md encode 'wsh(pk(@0/<0;1>/*))' --path bip48` (base f3d27df4).
-C = "md1yqfdsssj5qqcy2ctmqgv8a5xq40"
+C = "md1pqztvyyy4qqxpzsdllwl0fk9k6rx"
 
 ARGV_SLOTS = [
     "{T}", "help {T}", "--{T}", "encode --{T}", "encode {T}", "encode wsh(pk(@0/<0;1>/*),{T})",

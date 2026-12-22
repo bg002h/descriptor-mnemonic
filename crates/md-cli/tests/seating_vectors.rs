@@ -253,7 +253,7 @@ fn v_sflag_the_file_channel_refuses_identically() {
 /// NOT the `# @@ policy-card` line that shares the file. Keyed cards carry the
 /// `md1f0v5` prefix; the keyless policy card is `md15`.
 fn v_d_rt_keyed_card() -> Vec<String> {
-    lines(V_D_RT_KEYED, "md1f0v5")
+    lines(V_D_RT_KEYED, "md1p4xkf")
 }
 
 /// THE PRE-EXISTING HALF, closed by the same declaration. A KEYED md1 card
@@ -946,7 +946,7 @@ fn row1_canonical_collision_reaches_the_command_byte_identical_to_the_unpinned_c
 /// these three rows only need SOME valid keyless policy to get past `md`'s
 /// "no md1 policy phrase" refusal; none of arm 1/2/3 ever reaches policy
 /// matching.
-const V_ARM_THROWAWAY_POLICY: &str = "md1yqfdss5n9gqpsg5n2ysa4r774vcg";
+const V_ARM_THROWAWAY_POLICY: &str = "md1pqztvy9ye2qqvz9qdyy8txcryz9ql";
 
 /// Arm 1 (merged, fail-closed via SPEC §2's engine reporting NoPartition):
 /// `v-ap-incomplete.txt`'s one complete 2-chunk class + one 3-chunk class
@@ -1049,7 +1049,7 @@ fn arm3_terminal_reaches_the_command() {
 /// `0'/2'`/`1'/2'`), so BOTH seated collided cards become leftover
 /// together and their ordinal labels (`12345#1`/`12345#2`) both appear in
 /// ONE message. Minted with `md encode "wsh(pk(@0/48'/0'/9'/2'/<0;1>/*))"`.
-const V_AP_SURPLUS_B_POLICY: &str = "md1yqfdss5n9gqpsg5n2ysa4r774vcg";
+const V_AP_SURPLUS_B_POLICY: &str = "md1pqztvy9ye2qqvz9qdyy8txcryz9ql";
 
 #[test]
 fn v_collide_surplus_variant_b_seats_then_refuses_leftover_with_distinguishable_labels() {

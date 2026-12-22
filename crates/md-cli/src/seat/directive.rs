@@ -426,7 +426,7 @@ mod tests {
     /// reaches the `matches.is_empty()` branch.
     #[test]
     fn v_seat_unk_no_such_card_refusal_lists_ordinal_labels_when_collided_cards_exist_m1() {
-        const POLICY: &str = "md1yqfdss5n9gqpsg5n2ysa4r774vcg";
+        const POLICY: &str = "md1pqztvy9ye2qqvz9qdyy8txcryz9ql";
         const COLLIDE_MK1: &str = include_str!("../../tests/fixtures/seating/v-collide.txt");
         let combined = format!("{POLICY}\n{COLLIDE_MK1}");
         let c = case(&combined);

@@ -8,8 +8,8 @@
 #     --xpub $(mk derive --path m/0 <parent's card>) --origin-path m/48'/0'/0'/2'/0 ...
 #   for parent in 1..6: mk encode --privacy-preserving \
 #     --xpub $(mk derive --path m/1 <parent's card>) --origin-path m/48'/0'/1'/2'/1 ...
-md1fr3mlqs9z6mvyyy5qkmppp9q9kcggfgpdkzzz2qtdsssjszmvyyy5qkmpprjsddkzszgnfzjdsrhd3
-md1fr3mlqsg3egxkmpprjsddkzz89q6mvyyw2p4kcggu5rsqrqnyvy2qfrg5vy2euf4vymg96txkf4jq9
+md1phm2jqgq9ttdsssjszmvyyy5qkmppp9q9kcggfgpdkzzz2qtdsssjszmvyyw2p4kcqxsw74wcqk4ddm
+md1phm2jqgxz89q6mvyyw2p4kcggu5rtdss3egxkmpprjswqqvzv3s3gpydz3s3t83x4syt2szxrvc3dau
 mk1qpxsfgpqqqq4kj90xhlqtvyqszqq3qyqszqq3qyqszqq3q5qszqqsqqy3zepa27xx5mecpy0huj3hntcufjz5jdd5usw7qndc8wmg280eqsv
 mk1qpxsfgppxg2gtj973wnzqtprujgp4l54fcp4jflhej3k6kh0fxs0m7h3f2sr4n2dtpfa5qjhjpt42ld2y2ry2le5z2ywc4q0zwld5zd548r8
 mk1qp7lq6pqqqq4kj90xhlqtvyqszqq3qyqszqq3qyqszqq3q5qszqqsqqy3zeparuj9uhrxqdenrwmzhg0qqldja8ctgtwvlm7ematl43xqytz

@@ -820,7 +820,7 @@ mod tests {
     fn a_key_among_a_secrets_numbers_does_not_split_them() {
         let keys = [
             "xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc",
-            "md1yqfdsssj5qqcy2ctmqgv8a5xq40",
+            "md1pqztvyyy4qqxpzsdllwl0fk9k6rx",
             "mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2",
             "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
         ];
@@ -959,7 +959,7 @@ mod tests {
         ] {
             let a = argv(&[
                 "descriptor",
-                "md1yqfdsssj5qqcy2ctmqgv8a5xq40",
+                "md1pqztvyyy4qqxpzsdllwl0fk9k6rx",
                 "--from-mk1",
                 p,
             ]);
@@ -986,8 +986,8 @@ mod tests {
             assert_eq!(scrub(&m, &a), "unrecognized name '(not echoed)'", "{w}");
         }
         for w in [
-            "md1yqfdsssj5qqcy2ctmqgv8a5xq40",
-            "MD1YQFDSSSJ5QQCY2CTMQGV8A5XQ40",
+            "md1pqztvyyy4qqxpzsdllwl0fk9k6rx",
+            "MD1PQZTVYYY4QQXPZSDLLWL0FK9K6RX",
             "mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2",
         ] {
             let a = argv(&["decompose", w]);

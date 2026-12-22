@@ -253,7 +253,7 @@ fn a_same_size_mismatch_names_the_first_differing_byte() {
 /// `tests/mint_policy_does_not_reach_decode.rs`). A card like this exists
 /// wherever a writer did not apply the rule: another implementation, a Go
 /// port, a hand-crafted plate.
-const KIND1_SORTEDMULTI_A_CARD: &str = "md1gzfdsssjuqqcreyygvauszq6hnnx9up";
+const KIND1_SORTEDMULTI_A_CARD: &str = "md1pqjtvyyyhqqxq7fpzrq90270ztcelu8x";
 
 #[test]
 fn verify_checks_a_mint_refused_card_instead_of_refusing_it() {

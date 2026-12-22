@@ -60,7 +60,7 @@ expression: body
     }
   },
   "md1_encoding_id": {
-    "hex": "41b6ce602a7f05fcea2c1af38937a2af"
+    "hex": "315e3eeb0db457234b8eb66c8fd680a7"
   },
   "schema": "md-cli/2",
   "wallet_descriptor_template_id": {

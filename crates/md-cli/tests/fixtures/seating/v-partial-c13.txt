@@ -12,7 +12,7 @@
 #   mk encode --xpub <KEY 10> --origin-fingerprint 28645006 \
 #     --origin-path m/48'/0'/1'/2' --policy-id-stub b02b4403
 # KEY 10 is the HOST-minted completion card for the unseated slot.
-md15zfdsssjjtvyyy5jmpprj5qqcy8pzrqh3qu79mg9xux3r0397mllqxtrk7mw
+md1pgjtvyyy5jmppp9ykcggu4qqxppcgsc9ug883w6pfhp5gmug0fzrn2yp7az7z
 mk1qpqv4jpqqsqmq26yqdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5vqqsdp25fj9xlme
 mk1qpqv4jpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9ypjktgjsuw7s6l99kxgm
 mk1qpknjspqqsqmq26yqwux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjq8r02q6kff2mvex

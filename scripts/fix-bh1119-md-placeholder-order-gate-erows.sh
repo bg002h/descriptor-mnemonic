@@ -20,11 +20,11 @@ erow() { # $1 row, $2 template, $3 expected card
   "$MD" decode $c > /dev/null 2> dec.err; local drc=$?
   if [ $rc -eq 0 ] && [ $drc -eq 0 ] && [ "$c" = "$3" ]; then pass "$1"; else fail "$1" "enc=$rc card=$c decode=$drc $(head -1 dec.err)"; fi
 }
-erow e1_c2_two_slots 'wsh(multi(2,@1/<2;3>/*,@0/<0;1>/*))' md1yppq2zcyxppgzcuqqcr8qpnypdll2zu
-erow e3_c2_three_slots 'wsh(multi(2,@1/<2;3>/*,@2/<2;3>/*,@0/<0;1>/*))' md1yzpq2zcyxpzrq9j5qqcsv998hnqcexfa
-erow e4_c2_baseline_moves 'wsh(multi(2,@1/<0;1>/*,@0/<2;3>/*))' md1yppqqxppsg2qknq2zc2ktzhwekmddzh
-erow e9_control_canonical 'wsh(multi(2,@0/<2;3>/*,@1/<0;1>/*))' md1yppq2zcyxppgzcuqqcr8qpnypdll2zu
-erow e10_control_noncanonical_same_use_site 'wsh(multi(2,@1/<0;1>/*,@0/<0;1>/*))' md1yppqqxppsg2vlumagltz27le
+erow e1_c2_two_slots 'wsh(multi(2,@1/<2;3>/*,@0/<0;1>/*))' md1pqggzskppsg2qk8qqxd8mprcu2rr2m5
+erow e3_c2_three_slots 'wsh(multi(2,@1/<2;3>/*,@2/<2;3>/*,@0/<0;1>/*))' md1pqsgzskppsgscpv4qqx5g9pxfvfr552c
+erow e4_c2_baseline_moves 'wsh(multi(2,@1/<0;1>/*,@0/<2;3>/*))' md1pqggqpsgvzzs95czsk9asumhypvtmyx
+erow e9_control_canonical 'wsh(multi(2,@0/<2;3>/*,@1/<0;1>/*))' md1pqggzskppsg2qk8qqxd8mprcu2rr2m5
+erow e10_control_noncanonical_same_use_site 'wsh(multi(2,@1/<0;1>/*,@0/<0;1>/*))' md1pqggqpsgvzzsu2rgrgtmydl5x
 # E2: --force-chunked, compared with the first-occurrence spelling's chunks.
 a=$("$MD" encode --force-chunked 'wsh(multi(2,@1/<2;3>/*,@0/<0;1>/*))' 2>/dev/null)
 b=$("$MD" encode --force-chunked 'wsh(multi(2,@0/<2;3>/*,@1/<0;1>/*))' 2>/dev/null)

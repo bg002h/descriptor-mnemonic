@@ -13,7 +13,7 @@ const WATCH_ONLY_LINE: &str = "note: stdout is watch-only \u{2014} public keys o
 const TEMPLATE_LINE: &str = "note: stdout is a keyless descriptor template (no keys)";
 
 /// Canonical v0.30 md1 (decodes clean, text + json) — smoke.rs:19.
-const MD1_FIXTURE: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const MD1_FIXTURE: &str = "md1pqqgqpsqw3qj3kpgceney";
 
 /// Codex32 alphabet — mirrors md_codec::chunk::CODEX32_ALPHABET (module-private).
 /// Needed for the repair test's corrupt_at helper.

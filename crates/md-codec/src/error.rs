@@ -27,14 +27,30 @@ pub enum Error {
         available: usize,
     },
 
-    /// Wire-format version field is outside the accepted set (`{4, 8}`).
-    /// Returned when a payload or chunk-header is read with a version value
-    /// outside that set. Per SPEC v0.30 §2.4 + §2.5 + §11.1 and stage 1b's
-    /// SPEC §6a row (the accepted set grew from `{4}` to `{4, 8}`).
-    #[error("wire-format version mismatch: got {got}; accepted versions: 4, 8")]
+    /// The version of a string or payload is not one this release reads.
+    #[error(
+        "md1 version {got} is not one this release reads (it reads {})",
+        crate::header::Header::VERSION
+    )]
     WireVersionMismatch {
         /// Version value parsed from the wire.
         got: u8,
+    },
+
+    /// The content of a chunk set has another version than its strings.
+    #[error("md1: the strings say version {outer} and their content says version {inner}")]
+    VersionDisagrees {
+        /// Version in the chunk headers.
+        outer: u8,
+        /// Version at the start of the joined content.
+        inner: u8,
+    },
+
+    /// A TLV field with a tag this release does not know.
+    #[error("md1 field 0x{tag:02x} is not one this release reads")]
+    UnknownTlv {
+        /// The 5-bit TLV tag.
+        tag: u8,
     },
 
     /// Header malformed in a way other than version mismatch — e.g., chunked-
@@ -691,30 +707,6 @@ pub enum Error {
          root tr(); found nested under an outer wrapper, where it has no meaning"
     )]
     UnspendableNotRootTr,
-
-    /// SPEC §6 row 6 (the minimum-version rule): the wire version about to
-    /// be written is [`crate::header::Header::WF_UNSPENDABLE_VERSION`] (8),
-    /// but no node in the tree needs it — i.e.
-    /// [`crate::encode::Descriptor::wire_version`] computes a lower minimal
-    /// version for the same tree. Enforced at ENCODE only, never at decode
-    /// (old payloads must keep decoding even if a future encoder becomes
-    /// stricter): a non-minimal version would otherwise admit a second,
-    /// distinct on-wire encoding of a kind-0 wallet with a different
-    /// `WalletDescriptorTemplateId` than its minimal encoding produces. Not
-    /// reachable through any public encoder — `encode_payload_inner` always
-    /// derives its version from `Descriptor::wire_version()`, which is
-    /// minimal by construction; only a test helper that forces a version can
-    /// hit this.
-    #[error(
-        "wire version {got} was requested but the tree needs only version {minimal}: write the \
-         minimal version a tree needs, never a higher one"
-    )]
-    NonMinimalWireVersion {
-        /// The version actually requested for this encode.
-        got: u8,
-        /// The minimal version `Descriptor::wire_version()` computes for the tree.
-        minimal: u8,
-    },
 }
 
 /// `Error::UnspendableUseSiteNotCanonical`'s locator (F-638): empty for the

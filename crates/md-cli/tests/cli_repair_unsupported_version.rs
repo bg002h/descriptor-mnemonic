@@ -27,12 +27,12 @@ fn md(args: &[&str]) -> (String, String, i32) {
 }
 
 /// Version 12, one correctable error at data position 0.
-const V12_ONE_ERROR: &str = "md1qzfdsssjjtvyyw2fdssj54qqxppcgscu5e7m9jgawlhg";
+const V12_ONE_ERROR: &str = "md1qgjtvyyy5jmpprjjtvyy49gqpsgwzyxhdmf46v9dqfmj";
 /// The same card, corrected: BCH-valid, zero errors, version 12.
-const V12_CLEAN: &str = "md1uzfdsssjjtvyyw2fdssj54qqxppcgscu5e7m9jgawlhg";
-/// Version 4, the same payload, five errors: beyond t = 4.
-fn v4_uncorrectable() -> String {
-    let mut s: Vec<char> = "md1qzfdsssjjtvyyw2fdssj54qqxppcgsc276kwwfnzntuh"
+const V12_CLEAN: &str = "md1vgjtvyyy5jmpprjjtvyy49gqpsgwzyxhdmf46v9dqfmj";
+/// Version 1, the same payload, five errors: beyond t = 4.
+fn v1_uncorrectable() -> String {
+    let mut s: Vec<char> = "md1qgjtvyyy5jmpprjjtvyy49gqpsgwzyxkfzydwzt34p0w"
         .chars()
         .collect();
     for (i, pos) in [5usize, 9, 14, 20, 27].iter().enumerate() {
@@ -66,16 +66,18 @@ fn a_correction_on_an_unsupported_version_is_kept_and_exits_22() {
         out.lines().any(|l| l == V12_CLEAN),
         "the corrected card must reach stdout: {out}"
     );
-    assert!(out.contains("position 0: 'q' -> 'u'"), "the report: {out}");
+    assert!(out.contains("position 0: 'q' -> 'v'"), "the report: {out}");
     // 2. exit 22 (REPAIRED + UNVERIFIED + INVALID), distinct from the
     //    atomic-fail 2.
     assert_eq!(code, 22, "stderr: {err}");
-    // 3. stderr names the version AND the accepted set.
+    // 3. stderr names the version AND the one version read.
     assert!(
-        err.contains("wire version 12") && err.contains("accepted: 4, 8"),
+        err.contains(
+            "md: repair: corrected, but md1 version 12 is not one this release reads (it reads 1)"
+        ),
         "{err}"
     );
-    assert!(err.contains("newer md"), "v12 is even and above 8: {err}");
+    assert!(!err.contains("newer md"), "{err}");
     // No output-class advisory: there is no descriptor to classify (R3 M-4).
     assert!(!err.contains("note: stdout is"), "{err}");
 }
@@ -100,7 +102,7 @@ fn the_json_report_keeps_the_d27_shape() {
 #[test]
 fn an_uncorrectable_v4_control_still_exits_2_with_empty_stdout() {
     // 4.
-    let bad = v4_uncorrectable();
+    let bad = v1_uncorrectable();
     let (out, err, code) = md(&["repair", &bad]);
     assert_eq!(code, 2, "{err}");
     assert!(
@@ -117,7 +119,10 @@ fn a_clean_v12_card_exits_2_with_empty_stdout() {
     let (out, err, code) = md(&["repair", V12_CLEAN]);
     assert_eq!(code, 2, "{err}");
     assert!(out.is_empty(), "{out}");
-    assert!(err.contains("got 12"), "{err}");
+    assert!(
+        err.contains("md: repair: md1 version 12 is not one this release reads (it reads 1)"),
+        "{err}"
+    );
 }
 
 #[test]
@@ -128,12 +133,13 @@ fn a_legacy_card_is_corrected_without_the_newer_md_advice() {
     assert_eq!(code, 22, "{err}");
     assert!(out.contains("position 7: 'q' -> 'x'"), "{out}");
     assert!(out.lines().any(|l| l == LEGACY_CLEAN), "{out}");
-    assert!(err.contains("wire version 0"), "{err}");
     assert!(
-        !err.contains("newer md"),
-        "version 0 is not from the future: {err}"
+        err.contains(
+            "md: repair: corrected, but md1 version 0 is not one this release reads (it reads 1)"
+        ),
+        "{err}"
     );
-    assert!(err.contains("pre-v0.30"), "{err}");
+    assert!(!err.contains("newer md"), "{err}");
     assert!(!out.is_empty(), "the corrected card: {out}");
 }
 
@@ -160,8 +166,8 @@ fn a_mixed_set_of_single_string_cards_is_not_an_unsupported_version() {
     // "tr(UNSPENDABLE(liana),{pk(@0/<0;1>/*),pk(@1/<0;1>/*)})"`. Both decode alone.
     let (out, err, code) = md(&[
         "repair",
-        "md15pfdsssjjvvyyw2sqrqscy9zsn0mkdw0fzr7",
-        "md1gppqqxq799p20d5hxuzu2c9la",
+        "md1pg2tvyyy5qmpprj5qqcyxppgudhh4e2u6kzf7",
+        "md1pqggqps83fg2sc6ddj7chd3980",
     ]);
     assert_eq!(
         code, 2,
@@ -173,47 +179,54 @@ fn a_mixed_set_of_single_string_cards_is_not_an_unsupported_version() {
         "no card here has version 10: {err}"
     );
 
-    // A chunked string first does not change that (the chunked v9 card from
-    // md-codec's `correct_chunks.rs`, followed by single-string B).
+    // A chunked string of an unread version with one wrong character, then
+    // single-string B: both strings come back, one line says why.
     let (out, err, code) = md(&[
         "repair",
-        "md1q4frpqq9q2tvyyy5jmpprj5qqcyxppgqwcudeey7atgd5",
-        "md1gppqqxq799p20d5hxuzu2c9la",
+        "md1qkrk7qqq9pfdsssjjtvyyw2sqrqscy9qwadk7kvmkmvsg",
+        "md1pqggqps83fg2sc6ddj7chd3980",
     ]);
-    assert_eq!(code, 2, "a set with a single-string card in it: {err}");
-    assert!(out.is_empty(), "{out}");
+    assert_eq!(code, 22, "{err}");
+    for want in [
+        "md1fkrk7qqq9pfdsssjjtvyyw2sqrqscy9qwadk7kvmkmvsg",
+        "md1pqggqps83fg2sc6ddj7chd3980",
+    ] {
+        assert!(out.lines().any(|l| l == want), "{out}");
+    }
+    assert_eq!(err.matches("corrected, but ").count(), 1, "{err}");
+    assert!(
+        err.contains(
+            "md: repair: corrected, but md1 version 9 is not one this release reads (it reads 1)"
+        ),
+        "{err}"
+    );
 }
 
-/// RULING 7 (re-review NEW-1): the corrected-but-unsupported branch is
-/// SINGLE-STRING only. A genuine multi-chunk set at an unsupported version
-/// (all three chunk headers rewritten to 12, BCH re-wrapped; one correctable
-/// error in chunk 1) exits 2 with empty stdout, as in 0.18.0: a build cannot
-/// read the chunk-header layout of a version it does not support, so it
-/// cannot tell this set from unrelated chunks. The stated limitation.
+/// R29: a multi-chunk set at an unsupported version (three chunks made at
+/// version 12, one correctable error in chunk 1) gives every corrected string
+/// on stdout, one refusal line, exit 22.
 #[test]
-fn a_multi_chunk_set_at_an_unsupported_version_exits_2() {
-    // `md encode` of an 8-key wsh multi with 8 fingerprints: three v4 chunks.
-    let v4 = [
-        "md1fsyk8pq9p6tvyyy5jmpprjjtvyy49ykcgfw2fdssnj2fdssnk2gh20njr9zxysyn",
-        "md1fsyk8pq2mpp855jmpp8u4qqxppsfc989mse3sq3zyg3zfzyg3zywcpgwuu5knxhy",
-        "md1fsyk8pq3rxvenxd5g3zygj924242kkvenxvm8wamhwlc3zyg3qqlprv3746tu2us",
+fn a_multi_chunk_set_at_an_unsupported_version_exits_22() {
+    // `md encode` of an 8-key wsh multi with 8 fingerprints: three chunks,
+    // made again at version 12.
+    let clean = [
+        "md1vmphyssps5a9kzzz2fdss3ef9kzz2jjtvyyh9ykcgfe9ykcgfmyyf3p354x66unx",
+        "md1vmphyssxedssn62fdssn72sqrqscyuznjacvccqg3zyg3y3zygs7hqvvvgg37mdl",
+        "md1vmphyss2y3nxvenx6yg3zyfz42424ttxvenxdnhwamh0ug3zygsdnkjgv0a8ljf8",
     ];
-    let mut damaged: Vec<String> = v4
-        .iter()
-        .map(|c| {
-            let (mut bytes, bits) = md_codec::codex32::unwrap_string(c).unwrap();
-            bytes[0] = (12 << 4) | (bytes[0] & 0x0f);
-            md_codec::codex32::wrap_payload(&bytes, bits).unwrap()
-        })
-        .collect();
-    let mut chars: Vec<char> = damaged[1].chars().collect();
-    chars[10] = if chars[10] == 'q' { 'p' } else { 'q' };
-    damaged[1] = chars.into_iter().collect();
-    let mut args = vec!["repair"];
-    args.extend(damaged.iter().map(String::as_str));
-    let (out, err, code) = md(&args);
-    assert_eq!(code, 2, "{err}");
-    assert!(out.is_empty(), "{out}");
+    let damaged = "md1vmphyssqedssn62fdssn72sqrqscyuznjacvccqg3zyg3y3zygs7hqvvvgg37mdl";
+    let (out, err, code) = md(&["repair", clean[0], damaged, clean[2]]);
+    assert_eq!(code, 22, "{err}");
+    for want in clean {
+        assert!(out.lines().any(|l| l == want), "{out}");
+    }
+    assert_eq!(err.matches("corrected, but ").count(), 1, "{err}");
+    assert!(
+        err.contains(
+            "md: repair: corrected, but md1 version 12 is not one this release reads (it reads 1)"
+        ),
+        "{err}"
+    );
     assert!(!err.contains("newer md"), "{err}");
 }
 
@@ -228,29 +241,44 @@ fn a_multi_chunk_set_at_an_unsupported_version_exits_2() {
 fn two_unrelated_chunks_are_not_an_unsupported_version() {
     let (out, err, code) = md(&[
         "repair",
-        "md1ep5e0pqpqztvyyy4qqxpzs7j5uasr0kygh6",
-        "md1f8v7jqqpqztvywjv4qqxpzsqa49qwd4lpae92",
+        "md1vkpafqqpyqfdsssj5qqcy29m24k7t6m7xmk",
+        "md1pup2ssqqyqfds36fj5qqcy2qdvucmgwnjg9cd",
     ]);
-    assert_eq!(code, 2, "{err}");
-    assert!(out.is_empty(), "D28: nothing on stdout: {out}");
+    assert_eq!(code, 22, "{err}");
+    for want in [
+        "md1vkpafqqqyqfdsssj5qqcy29m24k7t6m7xmk",
+        "md1pup2ssqqyqfds36fj5qqcy2qdvucmgwnjg9cd",
+    ] {
+        assert!(out.lines().any(|l| l == want), "{out}");
+    }
+    assert_eq!(err.matches("corrected, but ").count(), 1, "{err}");
+    assert!(
+        err.contains(
+            "md: repair: corrected, but md1 version 12 is not one this release reads (it reads 1)"
+        ),
+        "{err}"
+    );
     assert!(!err.contains("newer md"), "{err}");
 }
 
-/// M-1: the PARITY half of the advice. A chunked card whose header version
-/// reads 9 (odd, above 8) must NOT be sent to "a newer md": no release uses
-/// an odd version. Fixtures from md-codec's `tests/correct_chunks.rs`.
+/// A chunked card whose version reads 9. Fixtures from md-codec's
+/// `tests/correct_chunks.rs`.
 #[test]
 fn an_odd_version_above_8_is_not_sent_to_a_newer_md() {
-    let (out, err, code) = md(&["repair", "md1q4frpqq9q2tvyyy5jmpprj5qqcyxppgqwcudeey7atgd5"]);
+    let (out, err, code) = md(&["repair", "md1qkrk7qqq9pfdsssjjtvyyw2sqrqscy9qwadk7kvmkmvsg"]);
     assert_eq!(code, 22, "{err}");
     assert!(
         out.lines()
-            .any(|l| l == "md1n4frpqq9q2tvyyy5jmpprj5qqcyxppgqwcudeey7atgd5"),
+            .any(|l| l == "md1fkrk7qqq9pfdsssjjtvyyw2sqrqscy9qwadk7kvmkmvsg"),
         "{out}"
     );
-    assert!(err.contains("wire version 9"), "{err}");
-    assert!(!err.contains("newer md"), "9 is odd: {err}");
-    assert!(err.contains("pre-v0.30 or misread"), "{err}");
+    assert!(
+        err.contains(
+            "md: repair: corrected, but md1 version 9 is not one this release reads (it reads 1)"
+        ),
+        "{err}"
+    );
+    assert!(!err.contains("newer md"), "{err}");
 }
 
 /// M-9: an all-uppercase card (QR alphanumeric form) is corrected in its own
@@ -259,10 +287,10 @@ fn an_odd_version_above_8_is_not_sent_to_a_newer_md() {
 /// exit-5 path shares `apply_corrections`.
 #[test]
 fn an_uppercase_card_is_corrected_in_uppercase_and_still_reads() {
-    let (out, err, code) = md(&["repair", "MD15PFDSSSJJVVYYW2SQRQSCY9ZSN0MKDW0FZR7"]);
+    let (out, err, code) = md(&["repair", "MD1PG2TVYYY5QMPPRJ5QQCYXPPGUDHH4E2U6KZF7"]);
     assert_eq!(code, 20, "{err}");
     let fixed = out.lines().last().expect("corrected card");
-    assert_eq!(fixed, "MD15PFDSSSJJTVYYW2SQRQSCY9ZSN0MKDW0FZR7");
+    assert_eq!(fixed, "MD1PG2TVYYY5JMPPRJ5QQCYXPPGUDHH4E2U6KZF7");
     let (_, err, code) = md(&["decode", fixed]);
     assert_eq!(code, 0, "the corrected card must decode: {err}");
 

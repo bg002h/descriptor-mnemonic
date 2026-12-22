@@ -11,7 +11,7 @@ MD=$(realpath "$1")
 D=$(realpath -m "$2")
 mkdir -p "$D"
 X=xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc
-C=md1yqfdsssj5qqcy2ctmqgv8a5xq40 # md encode 'wsh(pk(@0/<0;1>/*))' --path bip48
+C=md1pqztvyyy4qqxpzsdllwl0fk9k6rx # md encode 'wsh(pk(@0/<0;1>/*))' --path bip48
 P="abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 JA="あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あいこくしん　あおぞら"
 ES="ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ÁBACO ABIERTO"
@@ -56,7 +56,7 @@ row a15 - decompose 'abandon.abandon.abandon.7.7.7'
 row a16 - decompose about
 row a17 - compose --wrapper wsh --scheme kofn-recovery,2of3,older=soonish
 # MDE-W5 chunk-set ids are public (I4); joined quotes (C1); numbers (I3).
-row a18 - descriptor md1ypfdsssj5qqcy8ppgz6vpgtqalk0p3c4wjw32 --from-mk1 mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2 --from-mk1 mk1qpd8cwpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlrp6yv6kc36tw --from-mk1 mk1qpmm93pqqsq4kj90xkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5stuxqtzdn4uxkd --from-mk1 mk1qpmm93ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl0vk8mlv7lzva7w6nage --seat '@0=69f0e#1'
+row a18 - descriptor md1pq2tvyyy4qqxppcg2qknq2zch3gh8kq9sffn3 --from-mk1 mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2 --from-mk1 mk1qpd8cwpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlrp6yv6kc36tw --from-mk1 mk1qpmm93pqqsq4kj90xkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5stuxqtzdn4uxkd --from-mk1 mk1qpmm93ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl0vk8mlv7lzva7w6nage --seat '@0=69f0e#1'
 row c1 - descriptor "$C" --from-mk1 "$ZH"
 row c2 - descriptor "$C" --from-mk1 '1 1 1 1 1 1 1 1 1 1 1 4'
 row d1 - decompose '0 0 0 0 0 0 0 0 0 0 0 3'

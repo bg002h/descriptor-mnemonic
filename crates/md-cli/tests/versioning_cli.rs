@@ -1,0 +1,235 @@
+//! SPEC_versioning v0.1: what `md` does with a version or a field it does not
+//! read. The strings are made by `scripts/gen-version-vectors.py`'s packing and
+//! checksum code, never by the encoder under test.
+
+use assert_cmd::Command;
+use std::process::Output;
+
+/// `wpkh(@0/<0;1>/*)`, no key, with a field of the reserved tag 0x04.
+const UNKNOWN: &str = "md1pqpm6j8pqqxqz9sg2vsrdu5ptfqxpqw8";
+/// The same template with a public key and the same field, two chunks.
+/// The same keyed wallet with no unknown field.
+const KEYED: [&str; 2] = [
+    "md1pud2ksgqyq802guyqqcq92pq7gcgphaexpvgw6p56gmdg3vdcf5c3dp55r3h0xmpqec5g8jav59yw0j75d",
+    "md1pud2ksg8mrq8rzqwugura78ajxxdldjw7qcremsslu7lf938j7ezz82nnyqgp84zgtgadc45le7u6uxr",
+];
+const KEYED_UNKNOWN: [&str; 2] = [
+    "md1pe8v2sgqyq802guyqqcq92pq7gcgphaexpvgw6p56gmdg3vdcf5c3dp55r3h0xmpqec50kxqnnaa0ydrt6f5l",
+    "md1pe8v2sgywxyqac3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysks3vzznymddwr6pj03e28",
+];
+
+const LINE: &str = "unknown field 0x04: 16 bits, 4299";
+const T3: &str = "md1 field 0x04 is not one this release reads";
+
+fn md(args: &[&str]) -> Output {
+    Command::cargo_bin("md")
+        .unwrap()
+        .args(args)
+        .output()
+        .unwrap()
+}
+
+fn text(bytes: &[u8]) -> String {
+    String::from_utf8(bytes.to_vec()).unwrap()
+}
+
+fn vector(id: &str, column: usize) -> String {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/version-rule.tsv"
+    );
+    let rows = std::fs::read_to_string(path).unwrap();
+    let row = rows.lines().find(|l| l.split('\t').next() == Some(id));
+    row.unwrap().split('\t').nth(column).unwrap().to_string()
+}
+
+/// A single string with one wrong data symbol.
+fn damage(card: &str) -> String {
+    const SYMBOLS: &str = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+    let mut chars: Vec<char> = card.chars().collect();
+    let i = chars.len() - 16;
+    let v = SYMBOLS.find(chars[i]).unwrap();
+    chars[i] = SYMBOLS.as_bytes()[v ^ 1] as char;
+    chars.iter().collect()
+}
+
+fn showing(cmd: &str, cards: &[&str], json: bool) -> Output {
+    let mut args = vec![cmd];
+    args.extend_from_slice(cards);
+    if json {
+        args.push("--json");
+    }
+    md(&args)
+}
+
+#[test]
+fn versioning_md_unknown_field_shown_exit_2() {
+    for cards in [&[UNKNOWN][..], &KEYED_UNKNOWN[..]] {
+        for cmd in ["decode", "inspect"] {
+            let out = showing(cmd, cards, false);
+            let (stdout, stderr) = (text(&out.stdout), text(&out.stderr));
+            assert_eq!(out.status.code(), Some(2), "{cmd}: {stderr}");
+            assert!(stdout.contains("wpkh(@0/<0;1>/*)"), "{cmd}: {stdout}");
+            assert!(stdout.lines().any(|l| l == LINE), "{cmd}: {stdout}");
+            assert!(
+                stderr
+                    .lines()
+                    .any(|l| l == format!("md: codec error: {T3}")),
+                "{cmd}: {stderr}"
+            );
+            for word in ["encoding-id", "template-id", "policy-id", "fingerprint:"] {
+                assert!(!stdout.contains(word), "{cmd} printed an id: {stdout}");
+            }
+            for out_text in [&stdout, &stderr] {
+                assert!(!out_text.contains("md address"), "{cmd}: {out_text}");
+            }
+        }
+    }
+}
+
+#[test]
+fn versioning_md_unknown_field_json() {
+    for cards in [&[UNKNOWN][..], &KEYED_UNKNOWN[..]] {
+        for cmd in ["decode", "inspect"] {
+            let out = showing(cmd, cards, true);
+            let stdout = text(&out.stdout);
+            assert_eq!(out.status.code(), Some(2), "{cmd}");
+            let compact: String = stdout.split_whitespace().collect();
+            assert!(compact.contains(r#""unknown":[[4,"4299",16]]"#), "{stdout}");
+            for member in [
+                "md1_encoding_id",
+                "wallet_descriptor_template_id",
+                "wallet_policy_id",
+            ] {
+                assert!(!stdout.contains(member), "{cmd} printed {member}: {stdout}");
+            }
+        }
+    }
+}
+
+#[test]
+fn versioning_md_unknown_field_refused_elsewhere() {
+    let template = "wpkh(@0/<0;1>/*)";
+    let mut wrong = Vec::new();
+    for cards in [&[UNKNOWN][..], &KEYED_UNKNOWN[..]] {
+        let mut runs: Vec<Vec<&str>> = vec![
+            vec!["address"],
+            vec!["descriptor"],
+            vec!["bytecode"],
+            vec!["verify", "--template", template],
+            vec!["shape-key"],
+            vec!["repair"],
+        ];
+        for run in &mut runs {
+            run.extend_from_slice(cards);
+        }
+        // `descriptor --verify-against` reads a card too; it is one string.
+        if cards.len() == 1 {
+            let mut run = vec!["descriptor"];
+            run.extend_from_slice(&KEYED);
+            run.extend_from_slice(&["--verify-against", cards[0]]);
+            runs.push(run);
+        }
+        for run in runs {
+            let out = md(&run);
+            let stderr = text(&out.stderr);
+            if out.status.code() != Some(2) || !out.stdout.is_empty() || !stderr.contains(T3) {
+                wrong.push(format!(
+                    "{} ({} strings): {:?} stdout={:?} stderr={stderr:?}",
+                    run[0],
+                    cards.len(),
+                    out.status.code(),
+                    text(&out.stdout)
+                ));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// `md repair` of a damaged card it then does not read: the report and every
+/// corrected string on stdout, one line on stderr, exit 22.
+fn assert_corrected_but(given: &[&str], corrected: &[&str], sentence: &str) {
+    let mut args = vec!["repair"];
+    args.extend_from_slice(given);
+    let out = md(&args);
+    let (stdout, stderr) = (text(&out.stdout), text(&out.stderr));
+    assert_eq!(out.status.code(), Some(22), "{stdout}{stderr}");
+    for s in corrected {
+        assert!(stdout.lines().any(|l| l == *s), "{stdout}");
+    }
+    let lines: Vec<&str> = stderr
+        .lines()
+        .filter(|l| l.starts_with("md: repair"))
+        .collect();
+    assert_eq!(
+        lines,
+        [format!("md: repair: corrected, but {sentence}")],
+        "{stderr}"
+    );
+    for old in ["passed its checksum", "newer md", "even", "odd"] {
+        assert!(!stderr.contains(old), "{stderr}");
+    }
+}
+
+#[test]
+fn versioning_md_repair_unread() {
+    let sentence = "md1 version 6 is not one this release reads (it reads 1)";
+    let (given, fixed) = (vector("md1-repair-6", 3), vector("md1-repair-6", 5));
+    assert_corrected_but(&[&given], &[&fixed], sentence);
+}
+
+#[test]
+fn versioning_md_repair_unknown_field() {
+    assert_corrected_but(&[&damage(UNKNOWN)], &[UNKNOWN], T3);
+    assert_corrected_but(
+        &[&damage(KEYED_UNKNOWN[0]), KEYED_UNKNOWN[1]],
+        &KEYED_UNKNOWN,
+        T3,
+    );
+}
+
+#[test]
+fn versioning_md_clean_unread_repair() {
+    let out = md(&["repair", &vector("md1-repair-6", 5)]);
+    assert_eq!(out.status.code(), Some(2));
+    assert_eq!(text(&out.stdout), "");
+    let stderr = text(&out.stderr);
+    let lines: Vec<&str> = stderr
+        .lines()
+        .filter(|l| l.starts_with("md: repair"))
+        .collect();
+    assert_eq!(
+        lines,
+        ["md: repair: md1 version 6 is not one this release reads (it reads 1)"],
+        "{stderr}"
+    );
+}
+
+#[test]
+fn versioning_md_bip_text() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../bip/bip-mnemonic-descriptor.mediawiki"
+    );
+    let bip = std::fs::read_to_string(path).unwrap();
+    for sentence in [
+        // R60
+        "Each format version stands alone. A reader MUST refuse a version it does not read, older or newer, and MUST name it. A reader MUST refuse a card with a TLV tag it does not know. A program that only shows a card MAY print the known part, and then MUST say that it does not know the field and MUST NOT report success.",
+        // R61
+        "md1 version <N> is not one this release reads (it reads 1)",
+        "md1: the strings say version <A> and their content says version <B>",
+        // R62
+        "Version 1 (2026-12)",
+        "VersionDisagrees",
+    ] {
+        assert!(bip.contains(sentence), "the draft lacks: {sentence}");
+    }
+    for old in [
+        "{4, 8, 12}",
+        "MUST accept v0",
+        "MUST NOT carry anything a wallet needs",
+    ] {
+        assert!(!bip.contains(old), "the draft still says: {old}");
+    }
+}

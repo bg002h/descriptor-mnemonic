@@ -15,7 +15,7 @@ use std::process::Command;
 const TPUB: &str = "tpubDC9Go1KDateW3gS8VXZ6DD1Xu7PgoTdPcf1MX9Z6qVLiHbaeDJ78swPyuQ8YQY19QjtrzkfkZSXwqCcb7XArtid1iLq8Vy55Ydfm4giZh6X";
 const WATCH_NOTE: &str = "note: stdout is watch-only \u{2014} public keys only, cannot spend\n";
 const TEMPLATE_NOTE: &str = "note: stdout is a keyless descriptor template (no keys)\n";
-const CSID: &str = "chunk-set-id: 0x9c25f\n";
+const CSID: &str = "chunk-set-id: 0x13f51\n";
 /// md#6 (bug hunt 2026-11-25): `encode()` below passes `--fingerprint`.
 const FP_WARN: &str = "warning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\n";
 const V_B1_WALLET: &str = include_str!("fixtures/seating/v-b1-wallet.txt");
@@ -124,7 +124,7 @@ fn encode_single_chunk_template_prints_once() {
         .output()
         .unwrap();
     assert_eq!(o.status.code(), Some(0));
-    assert_eq!(text(&o.stdout), "md1yqpqqxqq8xtwhw4xwn4qh\n");
+    assert_eq!(text(&o.stdout), "md1pqqgqpsqw3qj3kpgceney\n");
     assert_eq!(text(&o.stderr), TEMPLATE_NOTE);
 }
 
@@ -201,14 +201,14 @@ fn separator_refusal_remedies_run_as_printed() {
         .output()
         .unwrap();
     assert_eq!(grouped.status.code(), Some(0));
-    assert_eq!(text(&grouped.stdout), "md1yq pqqxq q8xtw hw4xw n4qh\n");
+    assert_eq!(text(&grouped.stdout), "md1pq qgqps qw3qj 3kpgc eney\n");
 
     let unbroken = md()
         .args(["encode", WPKH, "--network", "signet"])
         .output()
         .unwrap();
     assert_eq!(unbroken.status.code(), Some(0));
-    assert_eq!(text(&unbroken.stdout), "md1yqpqqxqq8xtwhw4xwn4qh\n");
+    assert_eq!(text(&unbroken.stdout), "md1pqqgqpsqw3qj3kpgceney\n");
 
     let other = md()
         .args(["encode", WPKH, "--network", "signet", "--separator", "x"])

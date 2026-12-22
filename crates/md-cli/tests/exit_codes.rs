@@ -38,13 +38,13 @@ fn decode_bad_string_returns_2() {
 // `design/SPEC_constellation_exit_codes.md`, §3 and §7a) ─────────────────────
 
 /// The three chunks of `md address --help`'s example card.
-const C1: &str = "md1fwkhxpqpqztvyyy4qqxqqks883w6pg25z9m5rru59s2su80aw2q4qg9e343jwu6tsn";
-const C2: &str = "md1fwkhxpq0yxs7s5yl6smtcxjz9m806prlsm794tkxqs6806lhaeh6qwafumf4dq3lcd";
-const C3: &str = "md1fwkhxpq3umfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjqdxqaazpst259n";
+const C1: &str = "md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r";
+const C2: &str = "md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg";
+const C3: &str = "md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj";
 /// `C2` with one substitution (`md repair --help`'s example).
-const C2_BAD: &str = "md1fwkhxpq0yxs7q5yl6smtcxjz9m806prlsm794tkxqs6806lhaeh6qwafumf4dq3lcd";
+const C2_BAD: &str = "md1psgcyqsxus6r2zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg";
 /// A keyless single-string card (`md decode --help`).
-const OK: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const OK: &str = "md1pqqgqpsqw3qj3kpgceney";
 
 fn run(args: &[&str]) -> (i32, String, String) {
     run_stdin(args, b"")
@@ -243,7 +243,7 @@ fn repair_codes_follow_decisions_6_and_7() {
     assert!(out.ends_with(&format!("{C1}\n{C2}\n")), "{out}");
     assert_eq!(run(&["repair", C1, C2_BAD, C3]).0, 16);
     assert_eq!(run(&["repair", C1, C2, C3]).0, 0);
-    let (code, _, err) = run(&["repair", "md1yqpqqxqq8xtwhw4xwn4qq"]);
+    let (code, _, err) = run(&["repair", "md1pqqgqpsqw3qj3kpgcenen"]);
     assert_eq!(code, 20, "{err}");
     assert!(err.contains("UNVERIFIED"), "{err}");
     assert_eq!(run(&["repair", "md1qqqqqqqqqqqqqqqqqqqqqq"]).0, 2);
@@ -331,7 +331,7 @@ fn repair_json_carries_not_a_card_and_incomplete() {
     }
     for (args, want) in [
         (&["repair", "--json", C1, C2_BAD, C3][..], 16),
-        (&["repair", "--json", "md1yqpqqxqq8xtwhw4xwn4qq"][..], 20),
+        (&["repair", "--json", "md1pqqgqpsqw3qj3kpgcenen"][..], 20),
         (&["repair", "--json", OK][..], 0),
     ] {
         let (code, out, v) = json(args);

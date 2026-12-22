@@ -14,11 +14,12 @@
 //!   - 20 -- REPAIRED + UNVERIFIED: a correction to a string that is not
 //!     chunked, which has no second check (it can alias to another card).
 //!   - 22 -- REPAIRED + UNVERIFIED + INVALID: a single corrected string that
-//!     then does not decode (decision 6), for example a wire version this
-//!     build cannot read. The corrected string is still printed.
+//!     then does not decode (decision 6). The corrected string is still
+//!     printed. The same for a corrected set whose version or field this
+//!     release does not read.
 //!   - 2  -- INVALID, nothing printed: an uncorrectable string, a wrong
 //!     HRP, a clean string that does not decode, a complete set that does
-//!     not reassemble, several strings at an unsupported version (ruling 7).
+//!     not reassemble.
 //!
 //! An incomplete chunk set (D28 kept its atomicity for UNCORRECTABLE chunks:
 //! any one of them fails the whole call) is corrected chunk by chunk and
@@ -173,25 +174,26 @@ pub fn run(args: RepairArgs) -> Result<u8, CliError> {
                 Ok(OK)
             }
         }
-        // F-449 stage 2 Task 2c, ruling 7: a single string this build cannot
-        // read keeps its correction (BCH is version-agnostic); several
-        // strings at such a version fail whole, as no check across them can
-        // establish that the version is one card's own.
-        Err(md_codec::Error::WireVersionMismatch { got }) if corrected.len() == 1 => {
+        // SPEC_versioning R26 to R29, R38: a version, a content version or a
+        // field this release does not read. BCH is version-agnostic, so the
+        // corrections stand and every corrected string is printed, a set's
+        // included; a card that needed none is plainly refused.
+        Err(
+            e @ (md_codec::Error::WireVersionMismatch { .. }
+            | md_codec::Error::VersionDisagrees { .. }
+            | md_codec::Error::UnknownTlv { .. }),
+        ) => {
             if !any_correction {
-                eprintln!(
-                    "md: repair: {}",
-                    md_codec::Error::WireVersionMismatch { got }
-                );
+                eprintln!("md: repair: {e}");
                 return Ok(INVALID);
             }
             emit(
                 &corrected_chunks,
                 &reports,
                 args.json,
-                &JsonExtra::not_a_card(&md_codec::Error::WireVersionMismatch { got }),
+                &JsonExtra::not_a_card(&e),
             )?;
-            unsupported_version_notes(got);
+            eprintln!("md: repair: corrected, but {e}");
             Ok((Bits::of(REPAIRED) | UNVERIFIED | INVALID).to_exit_code())
         }
         // Decision 6: a corrected single string that is not a card. It is
@@ -258,16 +260,16 @@ fn short_set_of_distinct_chunks(
     Ok(())
 }
 
-/// The chunked flag: bit 0 of the first data symbol (after the 4-bit
+/// The chunked flag: bit 4 of the second data symbol (after the 5-bit
 /// version). Only read on a string `correct_chunks` returned, which parsed.
 fn is_chunked(s: &str) -> bool {
     const ALPHABET: &[u8; 32] = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-    s.get(3..4)
+    s.get(4..5)
         .and_then(|c| {
             let c = c.as_bytes()[0].to_ascii_lowercase();
             ALPHABET.iter().position(|&b| b == c)
         })
-        .is_none_or(|v| v & 1 == 1)
+        .is_none_or(|v| v >> 4 == 1)
 }
 
 /// What `--json` adds to the D27 envelope so stdout says what the exit code
@@ -339,33 +341,6 @@ fn build_reports(strings: &[String], details: &[md_codec::CorrectionDetail]) -> 
         });
     }
     reports
-}
-
-/// F-449 stage 2 Task 2c (SPEC §8.9's stage-2 row): a corrected card whose
-/// wire version this build cannot read. The notes say where to take it.
-fn unsupported_version_notes(got: u8) {
-    let accepted: Vec<String> = (0..=u8::MAX)
-        .filter(|v| md_codec::header::Header::is_supported_version(*v))
-        .map(|v| v.to_string())
-        .collect();
-    eprintln!(
-        "md: repair: corrected, but this build cannot read wire version {got} (accepted: {})",
-        accepted.join(", ")
-    );
-    // Worded on `got` (R4 M-1): pre-v0.30 cards share the HRP and
-    // `MD_REGULAR_CONST`, so they pass BCH and land here too, and no newer md
-    // reads version 0 or 2. Wire versions have been even since v0.30.
-    let newest = md_codec::header::Header::WF_UNSPENDABLE_VERSION;
-    if got % 2 == 0 && got > newest {
-        eprintln!(
-            "md: repair: take the corrected card to a newer md, which may read wire version {got}"
-        );
-    } else {
-        eprintln!(
-            "md: repair: this looks like a pre-v0.30 or misread card; no md release reads wire \
-             version {got}"
-        );
-    }
 }
 
 /// Apply the (position, was, now) corrections to an md1 chunk string,

@@ -39,7 +39,7 @@ fn card_row(template: &str, expected: &str, expected_decode: Option<&str>) {
 fn e1_c2_two_slots() {
     card_row(
         "wsh(multi(2,@1/<2;3>/*,@0/<0;1>/*))",
-        "md1yppq2zcyxppgzcuqqcr8qpnypdll2zu",
+        "md1pqggzskppsg2qk8qqxd8mprcu2rr2m5",
         Some("wsh(multi(2,@0/<2;3>/*,@1/<0;1>/*))"),
     );
 }
@@ -60,7 +60,7 @@ fn e2_c2_force_chunked() {
     assert_eq!(a, b);
     assert_eq!(
         a.lines().next().unwrap(),
-        "md1f5dpaqqpqggzskppsg2qk8qqxw2kucj9lvgv06"
+        "md1plhtssqqyppq2zcyxppgzcuqqcqjtl5cz8fk43rl"
     );
     let chunks: Vec<&str> = a.split_whitespace().collect();
     let mut args = vec!["decode"];
@@ -73,7 +73,7 @@ fn e2_c2_force_chunked() {
 fn e3_c2_three_slots() {
     card_row(
         "wsh(multi(2,@1/<2;3>/*,@2/<2;3>/*,@0/<0;1>/*))",
-        "md1yzpq2zcyxpzrq9j5qqcsv998hnqcexfa",
+        "md1pqsgzskppsgscpv4qqx5g9pxfvfr552c",
         Some("wsh(multi(2,@0/<2;3>/*,@1/<2;3>/*,@2/<0;1>/*))"),
     );
 }
@@ -82,7 +82,7 @@ fn e3_c2_three_slots() {
 fn e4_c2_baseline_moves() {
     card_row(
         "wsh(multi(2,@1/<0;1>/*,@0/<2;3>/*))",
-        "md1yppqqxppsg2qknq2zc2ktzhwekmddzh",
+        "md1pqggqpsgvzzs95czsk9asumhypvtmyx",
         Some("wsh(multi(2,@0/<0;1>/*,@1/<2;3>/*))"),
     );
 }
@@ -125,7 +125,7 @@ fn e5_c2_keyed() {
     assert_eq!(a, b);
     assert_eq!(
         a.lines().next().unwrap(),
-        "md1fr6mpzq9q2tvyw89ykcguy4q2zcyxppgzcuqqc9uyw0za5z4eutks2zhqjvuqxvmnuzkpw9lvu"
+        "md1peew2pqq9pfds3cu5jmprsj5pgtqscy9qtrsqrqhs3eutks2h83w6pg2uzfnsk89qgxe5zgsq6"
     );
     let chunks: Vec<&str> = a.split_whitespace().collect();
     let mut dargs = vec!["decode"];
@@ -210,7 +210,7 @@ fn e8_i2_control_canonical() {
 fn e9_control_canonical() {
     card_row(
         "wsh(multi(2,@0/<2;3>/*,@1/<0;1>/*))",
-        "md1yppq2zcyxppgzcuqqcr8qpnypdll2zu",
+        "md1pqggzskppsg2qk8qqxd8mprcu2rr2m5",
         None,
     );
 }
@@ -219,7 +219,7 @@ fn e9_control_canonical() {
 fn e10_control_noncanonical_same_use_site() {
     card_row(
         "wsh(multi(2,@1/<0;1>/*,@0/<0;1>/*))",
-        "md1yppqqxppsg2vlumagltz27le",
+        "md1pqggqpsgvzzsu2rgrgtmydl5x",
         None,
     );
 }

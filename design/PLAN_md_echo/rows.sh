@@ -10,7 +10,7 @@ MD=$(realpath "$1")
 D=$(realpath -m "$2")
 mkdir -p "$D"
 T='wsh(pk(@0/<0;1>/*))'
-C=md1yqfdsssj5qqcy2ctmqgv8a5xq40 # md encode 'wsh(pk(@0/<0;1>/*))' --path bip48
+C=md1pqztvyyy4qqxpzsdllwl0fk9k6rx # md encode 'wsh(pk(@0/<0;1>/*))' --path bip48
 
 # row <id> <t.txt content or -> <args...>: runs md in a fresh directory $D/<id>; when the content is not
 # "-", it is written to t.txt there first (printf %b, so \n works); stdin is /dev/null.

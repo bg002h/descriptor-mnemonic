@@ -19,7 +19,7 @@ const S: &str = "SENTINELxprvNOTAREALKEY123";
 /// --path "m/48'/0'/0'/2'" --experimental`, and its one key card:
 /// `mk encode --xpub <KEY 1 of keys.txt> --origin-fingerprint 73c5da0a
 /// --origin-path "m/48'/0'/0'/2'" --from-md1 <that card>` (mk 0.19.0).
-const NOKEY_POLICY: &str = "md1yqfdsssj5qqcyc9xcqqqqxgyhndtgjr7635d";
+const NOKEY_POLICY: &str = "md1pqztvyyy4qqxpxpfkqqqqpjqn5r4xk525f2tk";
 const NOKEY_MK1: &[&str] = &[
     "mk1qp8qgtpqqsqjcn8kk4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wsk9qly5wgum9ej",
     "mk1qp8qgtpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yuppvzpqql89faljqvrz",
@@ -27,13 +27,13 @@ const NOKEY_MK1: &[&str] = &[
 
 /// The default keyless card `md encode 'wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))'`
 /// (no --path: the canonical origin is elided).
-const DEFAULT_KEYLESS: &str = "md1yppqqxppcg2zwgjsnaf20fmv";
+const DEFAULT_KEYLESS: &str = "md1pqggqpsgwzzsgjdamx9rutn2h";
 
 /// Testnet key cards for DEFAULT_KEYLESS at m/48'/1'/0'/2'. Generated 2026-12-05:
 ///   echo '<phrase>' | mnemonic convert --from phrase=- --to xpub,fingerprint \
 ///     --path "m/48'/1'/0'/2'" --network testnet          (mnemonic 0.110.0)
 ///   mk encode --xpub <tpub> --origin-fingerprint <fp> --origin-path "m/48'/1'/0'/2'" \
-///     --from-md1 md1yppqqxppcg2zwgjsnaf20fmv              (mk 0.19.0)
+///     --from-md1 md1pqggqpsgwzzsgjdamx9rutn2h              (mk 0.19.0)
 /// phrases: the BIP-39 test phrases "abandon x11 about" (fp 73c5da0a) and
 /// "legal winner thank year wave sausage worth useful legal winner thank yellow" (fp b8688df1).
 const TESTNET_MK1: &[&str] = &[

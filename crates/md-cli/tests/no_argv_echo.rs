@@ -314,7 +314,7 @@ fn file_and_stdin_text_is_never_printed_back() {
             dir.path(),
             &args(&[
                 verb,
-                "md1yqfdsssj5qqcy2ctmqgv8a5xq40",
+                "md1pqztvyyy4qqxpzsdllwl0fk9k6rx",
                 "--from-mk1-file",
                 "f.txt",
             ]),

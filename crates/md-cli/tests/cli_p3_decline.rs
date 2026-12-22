@@ -11,7 +11,7 @@
 
 use assert_cmd::Command;
 
-const CARD: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const CARD: &str = "md1pqqgqpsqw3qj3kpgceney";
 const TEMPLATE: &str = "wpkh(@0/<0;1>/*)";
 
 /// Every `.rs` file under `crates/md-cli/src`, read once.

@@ -15,8 +15,8 @@ use mnemonic_io_lib::write::write_private;
 fn the_pinned_rev_exposes_write_private_and_it_creates_owner_only() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path().join("artifact");
-    write_private(&p, b"md1yqpqqxqq8xtwhw4xwn4qh\n").unwrap();
-    assert_eq!(std::fs::read(&p).unwrap(), b"md1yqpqqxqq8xtwhw4xwn4qh\n");
+    write_private(&p, b"md1pqqgqpsqw3qj3kpgceney\n").unwrap();
+    assert_eq!(std::fs::read(&p).unwrap(), b"md1pqqgqpsqw3qj3kpgceney\n");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

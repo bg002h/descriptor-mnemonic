@@ -15,7 +15,7 @@ use assert_cmd::Command;
 #[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
-const CARD: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const CARD: &str = "md1pqqgqpsqw3qj3kpgceney";
 const TEMPLATE: &str = "wpkh(@0/<0;1>/*)";
 
 fn out_of(args: &[&str]) -> (Option<i32>, String, String) {
@@ -212,7 +212,7 @@ fn in_reads_md1_strings_on_every_reading_verb() {
 fn in_accepts_a_grouped_card() {
     let dir = tempfile::tempdir().unwrap();
     let f = dir.path().join("card.md1");
-    std::fs::write(&f, "md1yq pqqxq q8xtw hw4xw n4qh\n").unwrap();
+    std::fs::write(&f, "md1pq qgqps qw3qj 3kpgc eney\n").unwrap();
     let (code, stdout, err) = out_of(&["decode", "--in", f.to_str().unwrap()]);
     assert_eq!(code, Some(0), "stderr={err}");
     assert_eq!(stdout, format!("{TEMPLATE}\n"));
@@ -321,7 +321,7 @@ fn the_reading_verbs_render_in_and_argv_as_alternatives() {
         let mut cmd = Command::cargo_bin("md").unwrap();
         cmd.arg(verb).args(extra);
         let err = String::from_utf8(
-            cmd.args(["--in", "/dev/null", "md1yqpqqxqq8xtwhw4xwn4qh"])
+            cmd.args(["--in", "/dev/null", "md1pqqgqpsqw3qj3kpgceney"])
                 .assert()
                 .code(64)
                 .get_output()

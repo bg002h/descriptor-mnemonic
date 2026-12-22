@@ -15,11 +15,11 @@ use assert_cmd::Command;
 
 const KA: &str = "tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M";
 const H: &str = "6c60f404f8167a38fc70eaf8aa17ac351023bef86bcb9d1086a19afe95bd5333";
-const KEYLESS: &str = "md1yq802gggqpsqwgtua24e7ssf3";
-const CARD_AFTER: &str = "md1yq802gggqpsfj2dsqqqqvsf2pjymaa6veav";
+const KEYLESS: &str = "md1pqpm6jzzqqvqlqvrt6fr6t3wd";
+const CARD_AFTER: &str = "md1pqpm6jzzqqvzvjnvqqqqrynfl0nwsfpqhxx";
 const CARD_SHA: &str =
-    "md1yq802gggqpsfs2wkcc85qnupv73cl3cw4792z7kr2yprhmuxhjuazzr2rxh7jk74xvc20rflk6gdqmus";
-const CARD_ONE: &str = "md1yq802gggqpsfs23s7wv9rxmal4u8q";
+    "md1pqpm6jzzqqvzvzn4kxpaqylqt85w8uwr4032sh4s63qga7lp4uh8gss6se4l54h4fnxlnk3uvrdsld88";
+const CARD_ONE: &str = "md1pqpm6jzzqqvzvz5vw53z2tmnglm7n";
 
 const WATCH: &str = "note: stdout is watch-only \u{2014} public keys only, cannot spend";
 const TMPL: &str = "note: stdout is a keyless descriptor template (no keys)";

@@ -15,7 +15,7 @@ const K4: &str = "xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZY
 /// m/84'/1'/0' account key (depth 3, child 0'), testnet.
 const TPUB: &str = "tpubDC9Go1KDateW3gS8VXZ6DD1Xu7PgoTdPcf1MX9Z6qVLiHbaeDJ78swPyuQ8YQY19QjtrzkfkZSXwqCcb7XArtid1iLq8Vy55Ydfm4giZh6X";
 /// `wpkh(@0/<0;1>/*)`, keyless, origin elided.
-const KEYLESS_WPKH: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const KEYLESS_WPKH: &str = "md1pqqgqpsqw3qj3kpgceney";
 
 const MISSING: &str =
     "warning: the origin path of @0 is NOT on this card, and md does not guess it";
@@ -344,8 +344,8 @@ fn bip84_agrees_across_mint_verify_render_and_address_on_each_network() {
 /// `--network signet --key @0=<TPUB> --path bip84` records `m/84'/0'/0'`. Fixture bytes below
 /// were produced by that binary.
 const OLD_SIGNET_BIP84: [&str; 2] = [
-    "md1f4qprqspqpm6jzzqqvqz4q3fd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95ksl8r4an2rlgcfh",
-    "md1f4qprqsfd95kjsyxn6260frklkqkq4p8rle9rdzqpmvrraa6zjn9fcmd34x5udt9t5qr30kldzjlr5gu",
+    "md1psze8sgqyq802gggqpsq25z995kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kjchhgwdcjva3n9g",
+    "md1psze8sg995kj62qs60ftfaywm7czcz5yu0ly5d5gq8dsv0hhg22v48rdkx56n34v4ws5m7hznv3ejrkk",
 ];
 
 #[test]

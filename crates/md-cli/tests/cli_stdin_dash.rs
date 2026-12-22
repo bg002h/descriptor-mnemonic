@@ -17,7 +17,7 @@
 
 use assert_cmd::Command;
 
-const CARD: &str = "md1yqpqqxqq8xtwhw4xwn4qh";
+const CARD: &str = "md1pqqgqpsqw3qj3kpgceney";
 const TEMPLATE: &str = "wpkh(@0/<0;1>/*)";
 
 struct Run {
@@ -117,7 +117,7 @@ fn dash_reads_a_whole_chunk_set_from_stdin() {
 /// declines it and extends this reader instead.
 #[test]
 fn dash_accepts_a_grouped_card_from_the_engraving_card() {
-    let grouped = "md1yq pqqxq q8xtw hw4xw n4qh\n";
+    let grouped = "md1pq qgqps qw3qj 3kpgc eney\n";
     let piped = run(&["decode", "-"], Some(grouped));
     let positional = run(&["decode", CARD], None);
     assert_eq!(

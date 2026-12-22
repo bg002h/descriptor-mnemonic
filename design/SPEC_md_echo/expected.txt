@@ -39,7 +39,7 @@ md: template parse error: miniscript parse failed: unrecognized name '(not echoe
 ## a9b rc=2 stdout=0
 md: template parse error: miniscript parse failed: unrecognized name '(not echoed)'
 ## a11 rc=2 stdout=0
-md: template parse error: miniscript parse failed: unrecognized name 'md1yqfdsssj5qqcy2ctmqgv8a5xq40'
+md: template parse error: miniscript parse failed: unrecognized name 'md1pqztvyyy4qqxpzsdllwl0fk9k6rx'
 ## a12 rc=2 stdout=0
 md: scheme kofn-recovery older: `(not echoed)` is not a number in 0..=4294967295
 ## a13 rc=2 stdout=0
@@ -81,7 +81,7 @@ md: path `(not echoed)xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnC
 ## k2 rc=2 stdout=0
 md: decompose: this is not a descriptor md can parse: unrecognized name '(not echoed)0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798(not echoed)'. decompose takes ONE concrete output descriptor — real xpubs, with or without a `#checksum`, multipath (`<0;1>`) or fixed-path — on the positional, via --in FILE, or piped in with `-`. A BIP-388 TEMPLATE (with `@0`, `@1`, …) goes to `md encode`, not here.
 ## k3 rc=2 stdout=0
-md: path `(not echoed)md1yqfdsssj5qqcy2ctmqgv8a5xq40(not echoed)md1yqfdsssj5qqcy2ctmqgv8a5xq40(not echoed)`: expected <k>of<n> or keyless
+md: path `(not echoed)md1pqztvyyy4qqxpzsdllwl0fk9k6rx(not echoed)md1pqztvyyy4qqxpzsdllwl0fk9k6rx(not echoed)`: expected <k>of<n> or keyless
 ## k4 rc=2 stdout=0
 md: path `(not echoed)xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc(not echoed)`: expected <k>of<n> or keyless
 ## k5 rc=2 stdout=0
