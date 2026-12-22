@@ -5,7 +5,9 @@ use crate::error::Error;
 use crate::header::Header;
 use crate::origin_path::{PathDecl, PathDeclPaths};
 use crate::tlv::TlvSection;
-use crate::tree::{Body, InternalKey, Node, write_node};
+#[cfg(feature = "derive")]
+use crate::tree::InternalKey;
+use crate::tree::{Body, Node, write_node};
 use crate::use_site_path::UseSitePath;
 
 /// Top-level descriptor parsed/built from a v0.30 wire payload.
@@ -451,6 +453,7 @@ mod unspendable_shape_tests {
     use crate::origin_path::OriginPath;
     use crate::tag::Tag;
     use crate::tlv::TlvSection;
+    use crate::tree::InternalKey;
 
     /// A kind-1 tr whose taptree contains a `sortedmulti_a` leaf, built
     /// directly from `Node`/`Body` -- `tests/common/` (where
