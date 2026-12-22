@@ -68,7 +68,7 @@ The v0.30 specification scope (this document) covers wallets where the user hold
 
 ''See §"Top-level descriptor scope" for the normative allow-list and §"Frequently Asked Questions" for design choices.''
 
-Forward compatibility is preserved: MD v0 readers MUST reject backups marked with newer version bytes (loud failure), and MD v1+ readers MUST accept v0 Template Cards (graceful upgrade).
+Forward compatibility is preserved: MD v0 readers MUST reject backups marked with newer version bytes (loud failure), and MD v1+ readers MUST accept v0 Template Cards (graceful upgrade). An encoder MUST NOT carry anything a wallet needs to derive its addresses or to spend in an unknown TLV entry: a reader that does not know the tag shows the card without it and exits successfully. Such data needs a new version.
 
 ==Top-level descriptor scope==
 
