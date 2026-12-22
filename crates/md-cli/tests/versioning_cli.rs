@@ -299,3 +299,31 @@ fn versioning_md_emit_md1_refused_by_name() {
         );
     }
 }
+
+/// R29: a wrong correction that clears a chunk's flag does not turn off the
+/// check of the set beside an unread string.
+#[test]
+fn versioning_repair_cleared_chunk_flag_still_checked() {
+    const SET: [&str; 2] = [
+        "md1pjjgmssq98fdsssj6tvyywtfdssj5kjmpp9ed9kzzwfd9kzzwed9kzz0fdyknln3e23wlfj8",
+        "md1pjjgmss2nxj5wqqqqqdq2nxj4wqqqqqdy2nxjkwqqqqqdfxd9wuqqqqq6cqtwlxzhpsjag84",
+    ];
+    const FLAGLESS: &str =
+        "md1pzjgmss8vyyljuqqczz9fnfghqqqqqx29fnff8qqqqqxv9fnffhqqqqqxwyke9xuvfgq3fxa";
+    let unread = vector("md1-repair-6", 3);
+    let out = md(&["repair", &unread, SET[0], &damage(FLAGLESS), SET[1]]);
+    assert_eq!(out.status.code(), Some(2), "{}", text(&out.stderr));
+    assert!(out.stdout.is_empty());
+    let misfit = "md: repair: the chunk flag is not set in this md1 chunk header";
+    assert!(text(&out.stderr).lines().any(|l| l == misfit));
+
+    // A real single-string card beside a chunk set is passed over, as before.
+    const CHUNK: &str =
+        "md1pjjgmss8vyyljuqqczz9fnfghqqqqqx29fnff8qqqqqxv9fnffhqqqqqxwy8xc4yjngt7zap";
+    let (single, fixed) = (vector("md1-ok-pkh", 3), vector("md1-repair-6", 5));
+    assert_corrected_but(
+        &[&unread, SET[0], CHUNK, SET[1], &single],
+        &[&fixed, SET[0], CHUNK, SET[1], &single],
+        "md1 version 6 is not one this release reads (it reads 1)",
+    );
+}

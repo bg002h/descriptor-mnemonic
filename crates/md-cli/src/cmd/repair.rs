@@ -272,17 +272,31 @@ fn short_set_of_distinct_chunks(
 /// set that only lacks a chunk; T2 and T3 are not a misfit.
 fn misfit_of_the_read_chunks(strings: &[String]) -> Option<String> {
     use md_codec::Error as E;
+    let chunk = |s: &str| {
+        md_codec::codex32::unwrap_string(s).is_ok_and(|(bytes, bits)| {
+            let mut r = md_codec::bitstream::BitReader::with_bit_limit(&bytes, bits);
+            md_codec::chunk::ChunkHeader::read(&mut r).is_ok()
+        })
+    };
+    // A string of a read version with no chunk flag is a single card only if it
+    // decodes as one: a wrong correction can clear a chunk's flag.
+    let broken = |s: &str| {
+        md_codec::codex32::unwrap_string(s).is_ok_and(|(bytes, _)| {
+            bytes
+                .first()
+                .is_some_and(|b| b >> 3 == md_codec::header::Header::VERSION)
+        }) && !matches!(
+            md_codec::decode::decode_md1_string(s),
+            Ok(_) | Err(E::VersionDisagrees { .. } | E::UnknownTlv { .. })
+        )
+    };
     let read: Vec<String> = strings
         .iter()
-        .filter(|s| {
-            md_codec::codex32::unwrap_string(s).is_ok_and(|(bytes, bits)| {
-                let mut r = md_codec::bitstream::BitReader::with_bit_limit(&bytes, bits);
-                md_codec::chunk::ChunkHeader::read(&mut r).is_ok()
-            })
-        })
+        .filter(|s| chunk(s) || broken(s))
         .cloned()
         .collect();
-    if read.is_empty() {
+    // One broken single string is left as it is alone: printed, not trusted.
+    if read.is_empty() || (read.len() == 1 && !chunk(&read[0])) {
         return None;
     }
     let refs: Vec<&str> = read.iter().map(String::as_str).collect();
