@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+## md-cli [0.25.0] — 2026-12-23
+
 ### Changed
 
 - **BREAKING: `md1` cards made by earlier releases are not read any more (md-cli 0.25.0).** `md` now writes and reads `md1` version 1 only: every `md1` string it writes is new and begins `md1p`, and no earlier card does. An older card is refused, exit 2, for example `md: codec error: md1 version 4 is not one this release reads (it reads 1)`. The number is what this release reads from the start of the card, so it need not be a number an earlier release used. There is no converter, and do not throw the old card away: make the new one with this release from the wallet's template **with its key origins** and, for a card that carries keys, the same keys and fingerprints (`--key @i=<xpub>`, `--fingerprint @i=<hex>`; a template alone gives a card without them). If the old card is your only copy of any of these, md-cli 0.24.0 (tag `descriptor-mnemonic-md-cli-v0.24.0`) still reads it: `md inspect <strings>` prints the template, the key origins and any fingerprints, and `md descriptor <strings>` prints the keys of a card that carries them. For a test wallet add `--network testnet`, `signet` or `regtest`, to `md descriptor` and to `md encode` alike. `mk1` cards made by earlier releases are still read, and `ms1` and `mt1` strings are not changed. Word cards made from `mk1` cards are still read. **A word card made from an `md1` card holds the old card's bytes and is not read either: make it again from the new `md1` card** (the release of `mnemonic` that made it still reads it).
@@ -74,6 +76,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   same refusal and exit 64 as before. Flag change: the toolkit manual and the mnemonic-gui md schema mirror follow.
 
 ## md-codec [Unreleased]
+
+## md-codec [0.51.0] — 2026-12-23
 
 ### Changed
 
