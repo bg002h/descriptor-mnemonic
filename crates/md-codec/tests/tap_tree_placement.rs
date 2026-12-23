@@ -71,11 +71,13 @@ fn writer_refuses_a_tap_tree_outside_tr() {
             children: vec![branch.clone()],
         },
     };
-    for child in [branch, thresh] {
-        d.tree = Node {
-            tag: Tag::Wsh,
-            body: Body::Children(vec![child]),
-        };
+    let under_wsh = |child: Node| Node {
+        tag: Tag::Wsh,
+        body: Body::Children(vec![child]),
+    };
+    // And as the descriptor's root itself.
+    for tree in [branch.clone(), under_wsh(branch), under_wsh(thresh)] {
+        d.tree = tree;
         let got: Result<_, Error> = encode_payload_unadmitted(&d);
         assert_eq!(
             got.map(|_| ()).map_err(|e| e.to_string()),
