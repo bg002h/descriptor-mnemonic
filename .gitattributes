@@ -33,3 +33,14 @@ crates/md-codec/tests/fixtures/coordinator/* text eol=lf
 ci/docs-only.sh text eol=lf
 ci/docs-only.test.sh text eol=lf
 ci/docs-only-paths.txt text eol=lf
+
+# The versioning vector file: a test pins its SHA-256.
+testdata/version-rule.tsv text eol=lf
+# The rest of the md-codec corpus (*.template, *.phrase.txt, *.bytes.hex) is
+# compared byte for byte with what `md vectors` writes.
+crates/md-codec/tests/vectors/* text eol=lf
+# Pinned by ci/shared-ci.sha256.
+ci/code-docs-check.sh text eol=lf
+ci/code-docs-check.test.sh text eol=lf
+ci/repro/vendor-freshness.sh text eol=lf
+ci/repro/vendor-freshness.test.sh text eol=lf
