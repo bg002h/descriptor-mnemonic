@@ -153,6 +153,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
         &descriptor,
         args.allow_invalid_miniscript,
         "descriptor",
+        args.network,
     )?;
 
     // A TEMPLATE HAS NO CONCRETE FORM, and saying so is the whole point of the

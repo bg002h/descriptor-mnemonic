@@ -53,17 +53,23 @@ pub fn gate_invalid_miniscript(
     descriptor: &Descriptor,
     allow: bool,
     cmd: &str,
+    network: bitcoin::Network,
 ) -> Result<(), CliError> {
-    if md_codec::policy_shape::policy_type_checks(descriptor) {
+    // A keyless card has nothing to render: the caller's own refusal names that.
+    if !descriptor.is_wallet_policy() || md_codec::policy_shape::policy_type_checks(descriptor) {
         return Ok(());
     }
     if !allow {
+        // Advise the flag only where it works: most untyped trees have no descriptor form at all.
+        let advice = match md_codec::to_miniscript_descriptor_with_network(descriptor, 0, network) {
+            Ok(_) => "To render it anyway, pass --allow-invalid-miniscript.",
+            Err(_) => "No flag renders it: md cannot build a descriptor from this script.",
+        };
         return Err(CliError::Refused(format!(
             "unsupported: this card's policy is not valid miniscript (it fails a miniscript type, timelock or \
              script-limit rule, or has a taproot leaf that can never be satisfied), so `md {cmd}` \
              will not render it: funds sent to it may be unspendable, or spendable without a \
-             signature. The card still decodes (`md decode`, `md inspect`). To render it anyway, \
-             pass --allow-invalid-miniscript."
+             signature. The card still decodes (`md decode`, `md inspect`). {advice}"
         )));
     }
     eprintln!(

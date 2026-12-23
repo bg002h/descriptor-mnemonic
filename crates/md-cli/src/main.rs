@@ -652,8 +652,9 @@ enum Command {
         /// tree, a tap leaf whose root is not B, or a tap leaf that can never
         /// be satisfied), which is refused without it. Prints a loud warning:
         /// funds sent to such a wallet may be unspendable or spendable
-        /// without a signature. Has no effect on a valid policy or on
-        /// --template, whose parse refuses such policies outright.
+        /// without a signature. A card whose script md cannot build a
+        /// descriptor from is refused with it too. Has no effect on a valid
+        /// policy or on --template, whose parse refuses such policies outright.
         #[arg(long = "allow-invalid-miniscript")]
         allow_invalid_miniscript: bool,
     },
@@ -851,8 +852,9 @@ enum Command {
         /// tree, a tap leaf whose root is not B, or a tap leaf that can never
         /// be satisfied), which is refused without it. Prints a loud warning:
         /// funds sent to such a wallet may be unspendable or spendable
-        /// without a signature. Has no effect on a valid policy or on
-        /// --template, whose parse refuses such policies outright.
+        /// without a signature. A card whose script md cannot build a
+        /// descriptor from is refused with it too. Has no effect on a valid
+        /// policy or on --template, whose parse refuses such policies outright.
         #[arg(long = "allow-invalid-miniscript")]
         allow_invalid_miniscript: bool,
     },
