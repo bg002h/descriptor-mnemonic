@@ -270,11 +270,18 @@ jobs:
             exit 1
           fi
           GIT_SRC="git+https://github.com/rust-bitcoin/rust-miniscript?rev=${MINISCRIPT_REV}"
+          MK_REV="$(sed -n '/^name = "mk-codec"$/,/^source = /s/^source = .*?rev=\([0-9a-f]\{40\}\)#.*/\1/p' Cargo.lock)"
+          if ! [[ "$MK_REV" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Cargo.lock has no 40-hex mk-codec git rev" >&2
+            exit 1
+          fi
+          MK_SRC="git+https://github.com/bg002h/mnemonic-key?rev=${MK_REV}"
           # Fail CLOSED on any git source this config does not redirect: under
           # --offline it would either fail (x86_64) or be silently satisfied
           # from a host fetch (aarch64/cross) — the F-678 class, one dep along.
           UNCOVERED="$(grep -oE '^source = "git\+[^"]+"' Cargo.lock \
-            | grep -vF "source = \"${GIT_SRC}#${MINISCRIPT_REV}\"" || true)"
+            | grep -vF -e "source = \"${GIT_SRC}#${MINISCRIPT_REV}\"" \
+                  -e "source = \"${MK_SRC}#${MK_REV}\"" || true)"
           if [ -n "$UNCOVERED" ]; then
             echo "::error::Cargo.lock has a git source the [source] config does not redirect:" >&2
             printf '%s\n' "$UNCOVERED" >&2
@@ -285,6 +292,9 @@ jobs:
             echo '--config'; echo "source.\"${GIT_SRC}\".git=\"https://github.com/rust-bitcoin/rust-miniscript\""
             echo '--config'; echo "source.\"${GIT_SRC}\".rev=\"${MINISCRIPT_REV}\""
             echo '--config'; echo "source.\"${GIT_SRC}\".replace-with=\"vendored-sources\""
+            echo '--config'; echo "source.\"${MK_SRC}\".git=\"https://github.com/bg002h/mnemonic-key\""
+            echo '--config'; echo "source.\"${MK_SRC}\".rev=\"${MK_REV}\""
+            echo '--config'; echo "source.\"${MK_SRC}\".replace-with=\"vendored-sources\""
             echo '--config'; echo 'source.vendored-sources.directory="vendor"'
           } > "$RUNNER_TEMP/src-config.args"
           cat "$RUNNER_TEMP/src-config.args"

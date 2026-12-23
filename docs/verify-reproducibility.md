@@ -99,24 +99,29 @@ literals are what make the `--remap-path-prefix` from-side a known constant
 
 ## 4. The exact x86_64 build command + full env
 
-First read the miniscript rev from the committed `Cargo.lock` (CI's
-`resolve-miniscript-rev` job reads the same entry), and build the three-block
+First read the miniscript and mk-codec revs from the committed `Cargo.lock`
+(CI's `resolve-miniscript-rev` job reads the first one), and build the
 `[source]` arguments from it:
 
 ```sh
 MINISCRIPT_REV="$(sed -n '/^name = "miniscript"$/,/^source = /s/^source = .*?rev=\([0-9a-f]\{40\}\)#.*/\1/p' Cargo.lock)"
 GIT_SRC="git+https://github.com/rust-bitcoin/rust-miniscript?rev=${MINISCRIPT_REV}"
+MK_REV="$(sed -n '/^name = "mk-codec"$/,/^source = /s/^source = .*?rev=\([0-9a-f]\{40\}\)#.*/\1/p' Cargo.lock)"
+MK_SRC="git+https://github.com/bg002h/mnemonic-key?rev=${MK_REV}"
 SRC_CONFIG=(
   --config 'source.crates-io.replace-with="vendored-sources"'
   --config "source.\"${GIT_SRC}\".git=\"https://github.com/rust-bitcoin/rust-miniscript\""
   --config "source.\"${GIT_SRC}\".rev=\"${MINISCRIPT_REV}\""
   --config "source.\"${GIT_SRC}\".replace-with=\"vendored-sources\""
+  --config "source.\"${MK_SRC}\".git=\"https://github.com/bg002h/mnemonic-key\""
+  --config "source.\"${MK_SRC}\".rev=\"${MK_REV}\""
+  --config "source.\"${MK_SRC}\".replace-with=\"vendored-sources\""
   --config 'source.vendored-sources.directory="vendor"'
 )
 ```
 
-`MINISCRIPT_REV` must be a 40-hex rev; if it is empty, stop. If `Cargo.lock`
-lists any other `source = "git+…"` line, these five arguments do not cover it
+`MINISCRIPT_REV` and `MK_REV` must be 40-hex revs; if one is empty, stop. If
+`Cargo.lock` lists any other `source = "git+…"` line, these arguments do not cover it
 and the offline build fails (CI's `prep` step refuses in that case).
 
 Then run the build **inside the pinned container**, at the fixed `/build/src`,

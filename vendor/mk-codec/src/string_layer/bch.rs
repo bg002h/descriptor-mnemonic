@@ -522,12 +522,15 @@ pub fn bch_correct_long(
 /// long) is auto-selected from the resulting data-part length per BIP 93:
 /// regular for ≤93-symbol data parts, long for 96–108-symbol data parts.
 /// Lengths in the reserved-invalid 94–95 gap or outside the BIP 93 valid
-/// range return [`Error::InvalidStringLength`].
+/// range return [`Error::InvalidStringLength`](crate::Error::InvalidStringLength).
 ///
 /// Per the v0.1 emit policy described in `design/IMPLEMENTATION_PLAN_mk_v0_1.md`
 /// §5.4, callers control fragment sizing so that each chunked fragment lands
 /// within long-code territory. Single-string mk1 may pick regular or long
 /// based on bytecode size.
+///
+/// Symbols must fit in five bits. Otherwise the encoder returns
+/// [`Error::InvalidSymbol`](crate::Error::InvalidSymbol) before checksumming.
 ///
 /// Returns the full string starting with [`crate::consts::HRP`] and the
 /// BIP 173 separator (`"mk1"`).
@@ -551,6 +554,13 @@ pub fn encode_5bit_to_string(data_5bit: &[u8]) -> Result<String, crate::Error> {
             return Err(Error::InvalidStringLength(long_total));
         }
     };
+
+    if let Some(position) = data_5bit
+        .iter()
+        .position(|&v| usize::from(v) >= ALPHABET.len())
+    {
+        return Err(Error::InvalidSymbol { position });
+    }
 
     let checksum: Vec<u8> = match code {
         BchCode::Regular => bch_create_checksum_regular(HRP, data_5bit).to_vec(),
@@ -626,8 +636,8 @@ impl DecodedString {
     /// inside the BCH checksum (13 chars for [`BchCode::Regular`], 15 for
     /// [`BchCode::Long`]). All positions return the post-correction
     /// character — i.e., what the symbol *should* be after BCH repair, which
-    /// is exactly what [`Correction.corrected`][crate::Correction::corrected]
-    /// is documented to report.
+    /// is exactly what a repair report's corrected character is documented
+    /// to be.
     ///
     /// # Panics
     ///
@@ -670,7 +680,7 @@ pub fn decode_string(s: &str) -> Result<DecodedString, crate::Error> {
     if matches!(case_check(s), CaseStatus::Mixed) {
         return Err(Error::MixedCase);
     }
-    let s_lower = s.to_lowercase();
+    let s_lower = s.to_ascii_lowercase();
 
     let sep_pos = s_lower
         .rfind(SEPARATOR)
@@ -680,6 +690,10 @@ pub fn decode_string(s: &str) -> Result<DecodedString, crate::Error> {
 
     if hrp != HRP {
         return Err(Error::InvalidHrp(hrp.to_string()));
+    }
+
+    if let Some((i, c)) = data_part.chars().enumerate().find(|(_, c)| !c.is_ascii()) {
+        return Err(Error::InvalidChar { ch: c, position: i });
     }
 
     let code =
@@ -1202,6 +1216,21 @@ mod tests {
         out.extend_from_slice(header_symbols);
         out.extend(bytes_to_5bit(payload_bytes));
         out
+    }
+
+    #[test]
+    fn encoder_requires_five_bit_symbols_for_both_checksum_lengths() {
+        for len in [32, 81] {
+            let mut data: Vec<_> = (0..len).map(|i| (i % 32) as u8).collect();
+            let encoded = encode_5bit_to_string(&data).unwrap();
+            assert_eq!(decode_string(&encoded).unwrap().data(), data.as_slice());
+            let last = data.len() - 1;
+            data[last] = 32;
+            assert!(matches!(
+                encode_5bit_to_string(&data),
+                Err(crate::Error::InvalidSymbol { position }) if position == last
+            ));
+        }
     }
 
     #[test]

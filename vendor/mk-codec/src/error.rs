@@ -9,7 +9,7 @@
 //! (tracked as `decoder-error-variant-parity` in
 //! `design/FOLLOWUPS.md`).
 
-use bitcoin::bip32::ChildNumber;
+use bitcoin::bip32::{ChildNumber, Fingerprint};
 use thiserror::Error;
 
 /// All errors `mk-codec` can produce.
@@ -30,6 +30,13 @@ pub enum Error {
     /// codex32-derived encoding.
     #[error("mixed case in input string")]
     MixedCase,
+
+    /// A caller passed a non-five-bit symbol to the raw BCH encoder.
+    #[error("invalid five-bit symbol at data-part offset {position}")]
+    InvalidSymbol {
+        /// Zero-based offset in the supplied symbols. Do not echo the data.
+        position: usize,
+    },
 
     /// Input string's data-part length is not a valid mk1 length:
     /// either below the regular-code minimum (14 5-bit symbols), in the
@@ -65,7 +72,7 @@ pub enum Error {
 
     /// Chunk-header card-type byte is not in {0x00 SingleString, 0x01 Chunked}.
     /// The 5-bit type field's reserved range 0x02..=0x1F MUST be rejected.
-    #[error("unsupported card type: 0x{0:02x}")]
+    #[error("mk1 type {0} is not one this release reads (it reads 0, 1)")]
     UnsupportedCardType(u8),
 
     /// 5-bit payload symbols, after BCH verification, do not byte-align
@@ -104,13 +111,22 @@ pub enum Error {
 
     // ── Bytecode-layer errors (after string-layer reassembly) ────────────────
     /// Bytecode-header version != 0 in v0.1.
-    #[error("unsupported version: {0}")]
+    #[error("mk1 version {0} is not one this release reads (it reads 0)")]
     UnsupportedVersion(u8),
 
     /// A reserved bit in the bytecode header was set (bits 0, 1, 3 in v0.1;
     /// bit 2 is the fingerprint flag and is allowed).
-    #[error("reserved bits set in bytecode header")]
+    #[error("mk1: reserved bits are not 0")]
     ReservedBitsSet,
+
+    /// The version on the strings and the version in their content differ.
+    #[error("mk1: the strings say version {outer} and their content says version {inner}")]
+    VersionDisagrees {
+        /// The version in the string headers.
+        outer: u8,
+        /// The version in the first content byte.
+        inner: u8,
+    },
 
     /// `policy_id_stub_count == 0`. The spec requires ≥ 1.
     #[error("policy_id_stub_count must be >= 1")]
@@ -192,6 +208,48 @@ pub enum Error {
         /// Terminal component of `origin_path` (`None` for an empty path).
         path_child: Option<ChildNumber>,
     },
+
+    /// A depth-0 key whose parent fingerprint is not 00000000 (BIP 32
+    /// serializes a master key with a zero parent fingerprint). Refused at
+    /// mint and reported by `KeyCard::validate`. A decoder still reads such a
+    /// card (cards minted before mk-codec 0.6.0 may carry it).
+    #[error(
+        "depth-0 key has parent fingerprint {parent_fingerprint}; \
+         BIP 32 requires 00000000 for a master key"
+    )]
+    MasterParentFingerprintNonzero {
+        /// `xpub.parent_fingerprint` as supplied (not 00000000).
+        parent_fingerprint: Fingerprint,
+    },
+
+    /// A depth-0 card whose origin fingerprint is not the key's own. The one
+    /// accepted exception is an all-zero chain code with origin fingerprint
+    /// 00000000 (a key built from a raw WIF). Refused at mint, reported by
+    /// `KeyCard::validate`, and still decoded.
+    #[error(
+        "origin fingerprint {origin_fingerprint} is not the depth-0 key's own \
+         fingerprint {key_fingerprint}"
+    )]
+    MasterFingerprintMismatch {
+        /// The card's `origin_fingerprint`.
+        origin_fingerprint: Fingerprint,
+        /// The key's own fingerprint (`xpub.fingerprint()`).
+        key_fingerprint: Fingerprint,
+    },
+
+    /// A depth-1 card whose origin fingerprint is not the key's parent
+    /// fingerprint (at depth 1 the parent is the master). Refused at mint,
+    /// reported by `KeyCard::validate`, still decoded.
+    #[error(
+        "origin fingerprint {origin_fingerprint} is not the depth-1 key's parent \
+         fingerprint {parent_fingerprint}; at depth 1 the parent is the master"
+    )]
+    OriginParentFingerprintMismatch {
+        /// The card's `origin_fingerprint`.
+        origin_fingerprint: Fingerprint,
+        /// `xpub.parent_fingerprint` as supplied.
+        parent_fingerprint: Fingerprint,
+    },
 }
 
 /// `Result` alias used throughout `mk-codec`.
@@ -216,7 +274,7 @@ mod tests {
             ),
             (
                 Error::UnsupportedCardType(0x05),
-                "unsupported card type: 0x05",
+                "mk1 type 5 is not one this release reads (it reads 0, 1)",
             ),
             (
                 Error::ChunkedHeaderMalformed("total_chunks = 0".into()),
@@ -226,7 +284,10 @@ mod tests {
                 Error::InvalidXpubPublicKey("malformed compressed point".into()),
                 "invalid xpub public key: malformed compressed point",
             ),
-            (Error::UnsupportedVersion(1), "unsupported version: 1"),
+            (
+                Error::UnsupportedVersion(1),
+                "mk1 version 1 is not one this release reads (it reads 0)",
+            ),
             (
                 Error::InvalidPathIndicator(0x16),
                 "invalid path indicator byte: 0x16",
@@ -242,6 +303,26 @@ mod tests {
             (
                 Error::InvalidXpubVersion(0xDEADBEEF),
                 "invalid xpub version: 0xdeadbeef",
+            ),
+            (
+                Error::MasterParentFingerprintNonzero {
+                    parent_fingerprint: Fingerprint::from([1, 1, 1, 1]),
+                },
+                "depth-0 key has parent fingerprint 01010101; BIP 32 requires 00000000 for a master key",
+            ),
+            (
+                Error::MasterFingerprintMismatch {
+                    origin_fingerprint: Fingerprint::from([0xde, 0xad, 0xbe, 0xef]),
+                    key_fingerprint: Fingerprint::from([0x75, 0x1e, 0x76, 0xe8]),
+                },
+                "origin fingerprint deadbeef is not the depth-0 key's own fingerprint 751e76e8",
+            ),
+            (
+                Error::OriginParentFingerprintMismatch {
+                    origin_fingerprint: Fingerprint::from([0xde, 0xad, 0xbe, 0xef]),
+                    parent_fingerprint: Fingerprint::from([0x75, 0x1e, 0x76, 0xe8]),
+                },
+                "origin fingerprint deadbeef is not the depth-1 key's parent fingerprint 751e76e8; at depth 1 the parent is the master",
             ),
         ];
         for (err, expected) in cases {
@@ -273,7 +354,7 @@ mod tests {
     fn static_variants_render() {
         assert_eq!(
             format!("{}", Error::ReservedBitsSet),
-            "reserved bits set in bytecode header",
+            "mk1: reserved bits are not 0",
         );
         assert_eq!(
             format!("{}", Error::CrossChunkHashMismatch),

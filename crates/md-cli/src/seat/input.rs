@@ -205,10 +205,20 @@ pub fn group_key_of(s: &str, position: usize) -> Result<(GroupId, Option<ChunkIn
     })?;
     let (header, _consumed) =
         StringLayerHeader::from_5bit_symbols(decoded.data()).map_err(|e| {
-            CliError::Seat(format!(
-                "--from-mk1 string {}: malformed mk1 string-layer header: {e}",
-                position + 1
-            ))
+            // The version rule's own sentence (T1, T4) stands alone after the
+            // string's number: a header of another version is not malformed.
+            let named = matches!(
+                e,
+                mk_codec::Error::UnsupportedVersion(_) | mk_codec::Error::UnsupportedCardType(_)
+            );
+            CliError::Seat(if named {
+                format!("--from-mk1 string {}: {e}", position + 1)
+            } else {
+                format!(
+                    "--from-mk1 string {}: malformed mk1 string-layer header: {e}",
+                    position + 1
+                )
+            })
         })?;
     Ok(match header {
         StringLayerHeader::Chunked {
@@ -350,6 +360,18 @@ fn incomplete_refusal(set_id: GroupId, received: usize, declared_total: u8) -> C
 /// including `mk_codec`'s own reassembly refusal (measured exemplar:
 /// `Error::CrossChunkHashMismatch`, "cross-chunk integrity hash mismatch").
 fn terminal_refusal(set_id: GroupId, e: mk_codec::Error) -> CliError {
+    // The version rule's own sentence (T1, T2, T4, T5) stands alone: the
+    // pieces do form one card, of a version or type this release does not
+    // read, and scanning them again cannot help.
+    if matches!(
+        e,
+        mk_codec::Error::UnsupportedVersion(_)
+            | mk_codec::Error::VersionDisagrees { .. }
+            | mk_codec::Error::UnsupportedCardType(_)
+            | mk_codec::Error::ReservedBitsSet
+    ) {
+        return CliError::Seat(format!("chunk-set {set_id}: {e}"));
+    }
     CliError::Seat(format!(
         "chunk-set {set_id}: these pieces (chunks) carry one id but do not form one key card; \
          re-scan one card's pieces alone.\nerror: {e}"
