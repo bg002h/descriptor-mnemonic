@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+### Changed
+
+- **BREAKING: `md1` cards made by earlier releases are not read any more (md-cli 0.25.0).** `md` now writes and reads `md1` version 1 only: every `md1` string it writes is new and begins `md1p`, and no earlier card does. An older card is refused, exit 2, for example `md: codec error: md1 version 4 is not one this release reads (it reads 1)`. The number is what this release reads from the start of the card, so it need not be a number an earlier release used. There is no converter, and do not throw the old card away: make the new one with this release from the wallet's template **with its key origins** and, for a card that carries keys, the same keys and fingerprints (`--key @i=<xpub>`, `--fingerprint @i=<hex>`; a template alone gives a card without them). If the old card is your only copy of any of these, md-cli 0.24.0 (tag `descriptor-mnemonic-md-cli-v0.24.0`) still reads it: `md inspect <strings>` prints the template, the key origins and any fingerprints, and `md descriptor <strings>` prints the keys of a card that carries them. For a test wallet add `--network testnet`, `signet` or `regtest`, to `md descriptor` and to `md encode` alike. `mk1` cards made by earlier releases are still read, and `ms1` and `mt1` strings are not changed. Word cards made from `mk1` cards are still read. **A word card made from an `md1` card holds the old card's bytes and is not read either: make it again from the new `md1` card** (the release of `mnemonic` that made it still reads it).
+- **BREAKING: a version that `md` does not read, older or newer, is named and refused.** This holds for `md1` and for an `mk1` card given to `--from-mk1` (`md: seating refused: --from-mk1 string 1: mk1 version 1 is not one this release reads (it reads 0)`). A chunk set whose content has another version than its strings is refused with `md1: the strings say version <A> and their content says version <B>`.
+- **BREAKING: a card with a field this release does not know is refused** (exit 2, `md1 field 0x04 is not one this release reads`). `md decode` and `md inspect` first print the part they know and a line such as `unknown field 0x04: 16 bits, 4299`, then refuse; they print no id and no command to run. `md inspect --json` keeps the field in its `unknown` list and leaves the id members out. Earlier releases passed over such a field.
+- **BREAKING: some ids change.** The `md1` encoding id changes for every card. The wallet descriptor template id and the wallet policy id change for a `tr()` whose internal key is the NUMS point (`50929b74...`); they do not change for other cards, `tr(UNSPENDABLE(liana),...)` included. For a NUMS wallet, an id you wrote down no longer matches, and its `mk1` cards carry the old id: make them again. Until then they are still read, and md seats them with a warning that the stub matches neither id.
+- **Strings are a few bits longer**, so a few policies need one more string than before.
+- **`md repair` prints what it corrected even when this release cannot read the result.** The corrected string, or every string of a corrected set, is printed with the report, then one line such as `md: repair: corrected, but md1 version 2 is not one this release reads (it reads 1)`, exit 22. A set of this kind used to print nothing. A card that this release cannot read and that needed no correction is refused, exit 2.
+
+### Fixed
+
+- **A card with a taproot script-tree branch outside a `tr()` is refused** (exit 2, `operator TapTree not allowed in context Fragment`). Such a card is no descriptor.
+- **The invalid-policy refusal of `md address` and `md descriptor` advises `--allow-invalid-miniscript` only where the flag works.** Where `md` cannot build a descriptor from the script it says `No flag renders it: md cannot build a descriptor from this script.` The help of the flag says the same.
+
 ## md-cli [0.24.0] — 2026-12-14
 
 ### Changed
@@ -60,6 +74,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   same refusal and exit 64 as before. Flag change: the toolkit manual and the mnemonic-gui md schema mirror follow.
 
 ## md-codec [Unreleased]
+
+### Changed
+
+- **BREAKING: the wire format is `md1` version 1, and cards of 0.50.0 and earlier are refused.** The version is now 5 bits and stands first, the chunk flag is the bit after it, the single-card header is 7 bits and the chunk header 38, and a `tr()` without a key of its own always carries the bit that tells the NUMS point from Liana's key. `Md1EncodingId` changes for every card. The wallet descriptor template id and the wallet policy id change for a `tr()` with the NUMS point and for no other card. Payload bytes that 0.50.0 and earlier returned from canonical_payload_bytes (a word card made from an md1 card holds them) are refused the same way.
+- **BREAKING: an unknown TLV field is refused** (`Error::UnknownTlv { tag }`), by the strict and the partial decoder alike; a field of 0 bits included. A program that only shows a card may set the new `DecodeOpts::allow_unknown_fields`. The encoders refuse to write a descriptor that holds an unknown field.
+- **BREAKING: names and errors.** `Error::WireVersionMismatch` keeps its name with a new text; `Error::VersionDisagrees { outer, inner }` and `Error::UnknownTlv { tag }` are new; `ContextKind::Fragment` is new, so an exhaustive match on `Error` or `ContextKind` needs new arms. `Error::NonMinimalWireVersion` and `validate::validate_minimal_wire_version` are removed. `Header::VERSION` replaces `Header::WF_REDESIGN_VERSION` and `Header::WF_UNSPENDABLE_VERSION`. `tree::write_node` and `tree::read_node` no longer take a wire version. `Descriptor::wire_version` always returns 1. `validate::validate_tap_tree_placement` is new. The text of `Error::ChunkHeaderChunkedFlagMissing` changed.
+- Planned release: 0.51.0.
+
+### Fixed
+
+- **A `TapTree` branch outside the script tree of a `tr()` is refused** by the decoder and the encoder (`Error::OperatorContextViolation`).
 
 ## md-codec [0.50.0] — 2026-12-14
 

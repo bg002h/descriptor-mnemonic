@@ -8,7 +8,7 @@
 > split across two Rust crates (`MIT OR Unlicense`): the codec library at
 > [`crates/md-codec/`](crates/md-codec/) and the `md` CLI at
 > [`crates/md-cli/`](crates/md-cli/), with committed test vectors for the
-> current (v0.30) wire format. The spec and impl have
+> current wire format, `md1` version 1 (`design/VERSIONS.md`). The spec and impl have
 > not yet been reviewed end-to-end by a human or by the broader bitcoin
 > community. Tag values, header layout, HRP, and structural decisions
 > remain subject to change pending that review. Treat as a working sketch
@@ -114,7 +114,7 @@ The current scope (the BIP draft's §"Top-level descriptor scope" is normative):
 
 This covers single-key wallets, all common multisig configurations (including those where each cosigner derives from a distinct BIP 48 account), decaying multisig, simple inheritance, and timelock-based recovery — every Liana wallet template plus typical Coldcard self-custody setups.
 
-The standalone Xpub Card the early drafts planned is the job of `mk1` now. Per-`@N` divergent paths shipped in v0.10 (`Tag::OriginPaths`); the current wire format is **v0.30** (a clean break from v0.x — see `design/SPEC_v0_30_wire_format.md`, [`CHANGELOG.md`](CHANGELOG.md), and [`MIGRATION.md`](MIGRATION.md)). v0.32 (2026-05-11) replaced the v0.14-era 5-shape address-derivation allow-list with a generic AST → `miniscript::Descriptor` converter, covering every BIP-388-parseable shape.
+The standalone Xpub Card the early drafts planned is the job of `mk1` now. Per-`@N` divergent paths shipped in v0.10 (`Tag::OriginPaths`); the current wire format is **`md1` version 1** (`design/VERSIONS.md`). v0.30 was a clean break from v0.x (see `design/SPEC_v0_30_wire_format.md`, [`CHANGELOG.md`](CHANGELOG.md), and [`MIGRATION.md`](MIGRATION.md)). v0.32 (2026-05-11) replaced the v0.14-era 5-shape address-derivation allow-list with a generic AST → `miniscript::Descriptor` converter, covering every BIP-388-parseable shape.
 
 ## Moving between wallet forms
 
@@ -145,7 +145,7 @@ The Rust reference implementation implements the current scope:
 - Full encode → bytecode → chunking → codex32 → BCH-checksummed string round-trip.
 - Decode pipeline.
 - Unit + integration tests across the workspace, including corpus round-trips, negative conformance vectors, hand-AST defensive coverage, and BCH encode, decode and error-correction tests (`crates/md-codec/tests/bch_*.rs`).
-- v0.30 wire-format test vectors locked in `crates/md-codec/tests/vectors/` (per-shape quadruples; manifest `MANIFEST` in `crates/md-codec/src/test_vectors.rs`).
+- `md1` version 1 (`design/VERSIONS.md`) wire-format test vectors locked in `crates/md-codec/tests/vectors/` (per-shape quadruples; manifest `MANIFEST` in `crates/md-codec/src/test_vectors.rs`).
 - `Descriptor::derive_address` (v0.32+, feature `derive`, default-on) covers every BIP-388-parseable shape via the generic AST → `miniscript::Descriptor` converter at `crates/md-codec/src/to_miniscript.rs`.
 - An `md` CLI (in [`crates/md-cli/`](crates/md-cli/)) — `encode`, `decode`, `verify`, `inspect`, `bytecode`, `address`, `descriptor`, `decompose`, `compose`, `shape-key`, `repair`, `vectors`, `gui-schema`, `gen-man` (the full table is [`crates/md-cli/README.md`](crates/md-cli/README.md)) — plus `compile` and an `encode --from-policy` mode (behind the opt-in `cli-compiler` feature) wrapping rust-miniscript's policy compiler.
 - No signer-subset validator ships here: signer compatibility is the wallet's and the signer's concern (BIP draft §"Signer compatibility (informational)").
