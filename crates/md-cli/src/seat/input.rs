@@ -571,7 +571,7 @@ pub fn decode_cards(
 /// in `cmd/encode.rs`, and an unqualified call here would silently compute
 /// the md-side id instead of the mk-side one this contract is about.
 fn derived_chunk_set_id(card: &KeyCard) -> Option<u32> {
-    let bytecode = mk_codec::bytecode::encode_bytecode(card).ok()?;
+    let bytecode = card.canonical_payload_bytes().ok()?;
     Some(mk_codec::derive_chunk_set_id(&bytecode))
 }
 
@@ -657,6 +657,54 @@ pub fn seat_notes(cards: &[DecodedCard], ap_notes: &[PartitionNote]) -> Vec<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A card of mk-codec 0.5.0: depth 1, and an origin fingerprint that is not
+    /// the key's parent. It is still read; `mk_codec::encode` no longer writes it.
+    fn old_card_strings(chunk_set_id: u32, seed: u8) -> Vec<String> {
+        use bitcoin::bip32::{ChainCode, ChildNumber, DerivationPath, Fingerprint, Xpub};
+        use bitcoin::hashes::{Hash, sha256};
+        use bitcoin::secp256k1::{PublicKey, Secp256k1, SecretKey};
+        use std::str::FromStr;
+        let mut sk = [0x11u8; 32];
+        sk[31] = seed;
+        let sk = SecretKey::from_slice(&sk).unwrap();
+        let card = KeyCard::new(
+            vec![[0xAA; 4]],
+            Some(Fingerprint::from([0x01; 4])),
+            DerivationPath::from_str("48'").unwrap(),
+            Xpub {
+                network: bitcoin::NetworkKind::Main,
+                depth: 1,
+                parent_fingerprint: Fingerprint::from([0x02; 4]),
+                child_number: ChildNumber::Hardened { index: 48 },
+                public_key: PublicKey::from_secret_key(&Secp256k1::new(), &sk),
+                chain_code: ChainCode::from([seed; 32]),
+            },
+        );
+        let mut stream = card.canonical_payload_bytes().unwrap();
+        let hash = sha256::Hash::hash(&stream).to_byte_array();
+        stream.extend_from_slice(&hash[..4]);
+        let total = stream.len().div_ceil(49) as u8;
+        stream
+            .chunks(49)
+            .enumerate()
+            .map(|(i, f)| crate::seat::synth::synth_string(chunk_set_id, total, i as u8, f))
+            .collect()
+    }
+
+    #[test]
+    fn old_card_keeps_its_set_id_warning() {
+        let (cards, _) = decode_cards(&old_card_strings(0x12345, 1)).unwrap();
+        assert_eq!(seat_chunk_set_id_warnings(&cards).len(), 1);
+    }
+
+    #[test]
+    fn two_old_cards_of_one_set_id_are_separated() {
+        let mut s = old_card_strings(0x12345, 1);
+        s.extend(old_card_strings(0x12345, 2));
+        let (cards, notes) = decode_cards(&s).unwrap();
+        assert_eq!((cards.len(), notes.len()), (2, 1));
+    }
 
     // ─── V-DUP (pipeline half) ──────────────────────────────────────────
     //

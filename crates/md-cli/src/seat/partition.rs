@@ -238,16 +238,19 @@ pub fn partition(strings: &[&str]) -> Outcome {
 /// GROUP rather than defaulting its sort key to empty -- two co-failing
 /// cards would otherwise tie on that default and fall back to enumeration
 /// (supply) order, making `#<k>` supply-order dependent, the one thing
-/// SPEC §4 exists to prevent. Unreachable through the real pipeline: every
-/// card here already round-tripped through `mk_codec::decode`, which
-/// enforces every `encode_bytecode` invariant (non-empty stubs, `depth ==
-/// path length`, path <= `MAX_PATH_COMPONENTS`) -- but this function is
-/// also called directly by its own unit test on a hand-built card that
-/// violates one, same rationale as M3.
+/// SPEC §4 exists to prevent. The key is `KeyCard::canonical_payload_bytes`,
+/// the same bytes as `encode_bytecode` for every card that function takes.
+/// It runs the structural checks only (non-empty stubs, `depth == path
+/// length`, path <= `MAX_PATH_COMPONENTS`), not the key-origin rules, which
+/// an old card that `mk_codec::decode` still reads can fail. Unreachable
+/// through the real pipeline: every card here already round-tripped through
+/// `mk_codec::decode`, which enforces the structural checks -- but this
+/// function is also called directly by its own unit test on a hand-built card
+/// that violates one, same rationale as M3.
 fn order_and_seat(seated_all: Vec<KeyCard>) -> Outcome {
     let mut keyed: Vec<(Vec<u8>, KeyCard)> = Vec::with_capacity(seated_all.len());
     for card in seated_all {
-        match mk_codec::bytecode::encode_bytecode(&card) {
+        match card.canonical_payload_bytes() {
             Ok(key) => keyed.push((key, card)),
             Err(_) => return Outcome::NoPartition,
         }
