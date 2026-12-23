@@ -1,5 +1,5 @@
 {
-  "family_token": "mk-codec 0.5",
+  "family_token": "mk-codec 0.6",
   "schema": 2,
   "vectors": [
     {
@@ -439,13 +439,13 @@
       "name": "V18_bip48_nested_segwit_testnet_1_stub_with_fp"
     },
     {
-      "description": "1-stub mainnet, depth-0 / no-path root key (empty origin path, e.g. an xpub built from a raw WIF or a master key), fingerprint present. Exercises the component_count == 0 rule (mk-codec v0.4.0+): encodes via the 0xFE explicit escape with count 0 and reconstructs depth=0, child_number=Normal{0}.",
+      "description": "1-stub mainnet, depth-0 / no-path root key (empty origin path, e.g. an xpub built from a raw WIF or a master key), fingerprint present. Exercises the component_count == 0 rule (mk-codec v0.4.0+): encodes via the 0xFE explicit escape with count 0 and reconstructs depth=0, child_number=Normal{0}. A valid BIP 32 master (mk-codec v0.6.0+): parent fingerprint 00000000 and origin fingerprint equal to the key's own (f150c13c).",
       "expected": {
-        "canonical_bytecode_hex": "0401d00d0000d00dcafefe000488b21e10203013b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9031d16453b3ab3132acb0a5bc16cc49690d819a585267a15cd5a064e2a0ad40599",
+        "canonical_bytecode_hex": "0401d00d0000f150c13cfe000488b21e00000000b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9b9031d16453b3ab3132acb0a5bc16cc49690d819a585267a15cd5a064e2a0ad40599",
         "decoder_correction": "clean",
         "strings": [
-          "mk1qpxj4upqqsqaqrgqqrgqmjh7lcqqfz9jrcgzqvqnhxumnwdehxumnwdehxumnwdehxumnwdehxumnwdehxumnwdehxusxmhwmsfgvuych885",
-          "mk1qpxj4uppr5ty2we6kvfj4jc2t0qke3ykjrvpnfv9yeaptn26qe8z5zk5qkvemxlyyvf30q3eq7yx5nv"
+          "mk1qpxj4upqqsqaqrgqqrc4psfulcqqfz9jrcqqqqqqhxumnwdehxumnwdehxumnwdehxumnwdehxumnwdehxumnwdehxusxefszgr0gwdjt787",
+          "mk1qpxj4uppr5ty2we6kvfj4jc2t0qke3ykjrvpnfv9yeaptn26qe8z5zk5qkvl2jthyuqfgfu5rs3648l"
         ],
         "total_chunks": 2
       },
@@ -453,12 +453,12 @@
       "input": {
         "chunk_set_id": 215740,
         "network": "mainnet",
-        "origin_fingerprint": "d00dcafe",
+        "origin_fingerprint": "f150c13c",
         "origin_path": "m/",
         "policy_id_stubs": [
           "d00d0000"
         ],
-        "xpub": "xpub668EhQxUcMQqSjymSuhyZyXcFCMpr8GkVFJfnQPsNE3qTbmTpGe6Ao2YpyK3xsssmhcSAi7STG9oSpxU22ZVYLFT4tf7PcrGAFwisxJtFoZ"
+        "xpub": "xpub661MyMwAqRbcGPgULiHq6QtVJ7tA327NAGwK6sXax65t9WQr7eFkv38RwD2h4CE4BoTN9Cm5oFej6kvZ4RCiexBvjNu5CdDSTiTgaA7daSs"
       },
       "name": "V19_depth0_no_path_mainnet_1_stub_with_fp"
     },
@@ -520,7 +520,7 @@
     },
     {
       "description": "String-layer header `type` byte 0x02 is in the reserved range 0x02..=0x1F; decoders MUST reject (SPEC §2.5).",
-      "expected_error": "unsupported card type: 0x02",
+      "expected_error": "mk1 type 2 is not one this release reads (it reads 0, 1)",
       "input": {
         "strings": [
           "mk1qzqqqqqqqqqqqqqvy5namurdhk04"
@@ -588,28 +588,28 @@
       "name": "N11_cross_chunk_hash_mismatch"
     },
     {
-      "description": "Bytecode header has version=1; v0.1 only defines version=0.",
-      "expected_error": "unsupported version: 1",
+      "description": "String-layer header has version=1; v0.1 only defines version=0.",
+      "expected_error": "mk1 version 1 is not one this release reads (it reads 0)",
       "input": {
         "strings": [
-          "mk1qpzg69pqzqqu4l46hm02m0h0qvzg3vs7zqsrplj52329g4z52329g4z52329g4z52329g4z52329g4z52329g4z52spqc7yf5lnhne0dzrcq",
-          "mk1qpzg69ppu3e2uhvfj0nkp8hyauemx38khpye5yjexa9a7550sgjqnpdlqdy6tf3ryu0radee8hqq6"
+          "mk1ppzg69pqqsqu4l46hm02m0h0qvzg3vs7zqsrplj52329g4z52329g4z52329g4z52329g4z52329g4z52329g4z52spqc5kdrp27fcj745ly",
+          "mk1ppzg69ppu3e2uhvfj0nkp8hyauemx38khpye5yjexa9a7550sgjqnpdlq0y74taw4yzpx8xnl43pw"
         ],
-        "why": "SPEC §3.1 — version field bits 7..4 MUST be 0x0 in v0.1."
+        "why": "SPEC §2.5 — decoders MUST reject unknown versions."
       },
       "name": "N12_unsupported_version_v1"
     },
     {
-      "description": "Bytecode header has bit 3 (reserved) set (header byte 0x08).",
-      "expected_error": "reserved bits set in bytecode header",
+      "description": "Bytecode header has bit 1 (reserved) set (header byte 0x02).",
+      "expected_error": "mk1: reserved bits are not 0",
       "input": {
         "strings": [
-          "mk1qpzg69pqpqqu4l46hcpsfz9jrcgzqv872329g4z52329g4z52329g4z52329g4z52329g4z52329g4z5232qyr8yw2h96c28fupyjez8keaj",
-          "mk1qpzg69pp3xf7wcy7unhn8v6y76uynxsjtym5hh6j37pzgzv9hupkfsdugqeyvntkzj588t7"
+          "mk1qpzg69pqqgqu4l46hcpsfz9jrcgzqv872329g4z52329g4z52329g4z52329g4z52329g4z52329g4z5232qyr8yw2h96smzehfhc3vagpen",
+          "mk1qpzg69pp3xf7wcy7unhn8v6y76uynxsjtym5hh6j37pzgzv9hupe2sxl9clk8m3uet69jz5"
         ],
-        "why": "SPEC §3.1 — bits 0, 1, 3 are reserved and MUST be 0 in v0.1."
+        "why": "SPEC §3.1 — bits 0 and 1 are reserved and MUST be 0 in v0.1."
       },
-      "name": "N13_reserved_bits_set_bit3"
+      "name": "N13_reserved_bits_set_bit1"
     },
     {
       "description": "Bytecode declares stub_count=0; SPEC §4 rule 3 requires ≥ 1.",
@@ -715,6 +715,18 @@
         "why": "An empty `&[]` to `decode` has no chunks to process; this is the no-input-at-all case, distinct from header-types-disagree."
       },
       "name": "N23_empty_input"
+    },
+    {
+      "description": "Content version 1 in strings of version 0.",
+      "expected_error": "mk1: the strings say version 0 and their content says version 1",
+      "input": {
+        "strings": [
+          "mk1qpzg69pqpsqu4l46hm02m0h0qvzg3vs7zqsrplj52329g4z52329g4z52329g4z52329g4z52329g4z52329g4z52spqccyl0qfaacucdsvk",
+          "mk1qpzg69ppu3e2uhvfj0nkp8hyauemx38khpye5yjexa9a7550sgjqnpdlqdv6y5gyuhxcaz2nxtc98"
+        ],
+        "why": "SPEC §3.1 — the content version MUST be the version on the strings."
+      },
+      "name": "N24_content_version_differs"
     }
   ]
 }

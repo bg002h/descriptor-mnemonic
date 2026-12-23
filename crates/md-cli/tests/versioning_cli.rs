@@ -350,3 +350,75 @@ fn versioning_repair_cleared_chunk_flag_still_checked() {
         "md1 version 6 is not one this release reads (it reads 1)",
     );
 }
+
+/// A key card of a version or type this release does not read is named by its
+/// own sentence, for every such `mk1` row of the shared vectors.
+#[test]
+fn versioning_md_from_mk1_names_the_version() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/version-rule.tsv"
+    );
+    let rows = std::fs::read_to_string(path).unwrap();
+    let mut ran = 0;
+    for line in rows.lines() {
+        let f: Vec<&str> = line.split('\t').collect();
+        let [
+            id,
+            "mk1",
+            "version" | "mismatch" | "kind" | "reserved",
+            strings,
+            sentence,
+            ..,
+        ] = f[..]
+        else {
+            continue;
+        };
+        let mut args = vec![
+            "address",
+            "md1pqqgqpssfl2l33x0yhyr7",
+            "--count",
+            "1",
+            "--from-mk1",
+        ];
+        args.extend(strings.split(','));
+        let out = md(&args);
+        let stderr = text(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{id}: {stderr}");
+        assert_eq!(text(&out.stdout), "", "{id}");
+        let said = stderr.trim_end();
+        assert!(
+            said.starts_with("md: seating refused: ") && said.ends_with(&format!(": {sentence}")),
+            "{id}: {said}"
+        );
+        assert_eq!(said.lines().count(), 1, "{id}: {said}");
+        // The sentence also ends the longer "malformed mk1 string-layer
+        // header: ..." line, which is not what a card of another version is.
+        assert!(!said.contains("malformed"), "{id}: {said}");
+        ran += 1;
+    }
+    assert!(ran > 60, "{ran}");
+}
+
+/// Section 11: `md decode` and `md inspect` show a card with an unknown field and then name it. When
+/// the bits after that field cannot be read, there is nothing to show: the field is named alone.
+#[test]
+fn versioning_md_unknown_field_before_a_later_fault() {
+    for (id, sentence) in [
+        (
+            "md1-field-5-then-4",
+            "md1 field 0x05 is not one this release reads",
+        ),
+        ("md1-field-4-then-pad", T3),
+    ] {
+        let set = vector(id, 3);
+        assert_eq!(vector(id, 4), sentence);
+        let cards: Vec<&str> = set.split(',').collect();
+        for cmd in ["decode", "inspect"] {
+            let out = showing(cmd, &cards, false);
+            assert_eq!(out.status.code(), Some(2), "{id} {cmd}");
+            assert_eq!(text(&out.stdout), "", "{id} {cmd}");
+            assert_eq!(text(&out.stderr), format!("md: codec error: {sentence}\n"));
+        }
+    }
+}

@@ -119,6 +119,41 @@ fn a_valid_card_is_unaffected() {
     }
 }
 
+/// A script md cannot build a descriptor from gets no address with the flag
+/// either, so the refusal must not advise the flag.
+#[test]
+fn the_flag_is_advised_only_where_it_works() {
+    // wsh(and_v(v:pk(@0),wsh(pk(@1)))) and wsh(or_b(pk(@0),pk(@1))).
+    for card in [
+        [
+            "md1pkwqtscqypfdsssj5qqcynxjsy2shs3eutks2ms6yd7y2uzfwaqcl9pvz58pmltjs9tjrg63pe7fqu0umym",
+            "md1pkwqtsc9apgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vk7f2rrx9y44c6a",
+            "md1pkwqtsc2e20ur0anz7jwkzae8efejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85zea4pu50qxeklj2e",
+            "md1pkwqtscv8yacpa3hqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwxqmwmchj4psl4fc",
+        ],
+        [
+            "md1pku5wscqypfdsssj5qqcyk9p2z7z883w6ptwrg3hc3tsf9m5rru59s2su80aw2q4wgdpapekkncksxzzd6p",
+            "md1pku5wsc9p875x67p5s3wem7sgluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e2xtkgx54676ke3",
+            "md1pku5wscflsdlkvt6f6cthyl98xtqcj3lluycagp8vv3nmlgam2ug04zw29zsq0u7st858y467n3k87pwtz7",
+            "md1pku5wsc0hq8kxupyjz229sgx620d93cwcs6he5skltczfzylx0ndtm9fdvtp6hyhaccwwf97wfnlcdxl",
+        ],
+    ] {
+        for verb in ["address", "descriptor"] {
+            let mut args = vec![verb];
+            args.extend(card);
+            let (code, out, err) = run(&args);
+            assert_eq!((code, out.as_str()), (8, ""), "{verb}: {err}");
+            assert!(
+                err.contains(REFUSAL) && !err.contains(FLAG),
+                "{verb}: {err}"
+            );
+            args.push(FLAG);
+            let (code, out, err) = run(&args);
+            assert_eq!((code, out.as_str()), (2, ""), "{verb}: {err}");
+        }
+    }
+}
+
 /// The reading verbs still read such a card.
 #[test]
 fn reading_verbs_are_unchanged() {

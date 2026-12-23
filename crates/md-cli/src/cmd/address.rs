@@ -78,6 +78,7 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
         &descriptor,
         args.allow_invalid_miniscript,
         "address",
+        args.network,
     )?;
     if !descriptor.is_wallet_policy() {
         return Err(CliError::Input(

@@ -130,7 +130,9 @@ legacy form would strand funds for a user who engraved it. Reserved-tag values
 (<code>Error::ForbiddenTapTreeLeaf</code>, §"Taproot tree"), and over-depth
 recursion (<code>Error::DecodeRecursionDepthExceeded</code>) are still rejected;
 each rejection is distinguishable from generic checksum failure and from generic
-bytecode-parse failure so conformance suites can pin the error path.
+bytecode-parse failure so conformance suites can pin the error path. A
+<code>TapTree</code> outside the script tree of a <code>tr()</code> is also
+refused.
 
 =====Encode-time advisory=====
 
@@ -373,7 +375,7 @@ The code's minimum distance also admits erasure decoding — up to 8 known-posit
 
 Decoders SHOULD report which correction was applied (clean / N substitutions corrected / failed) per §"Decoder reporting".
 
-Substitution correction SHOULD use Berlekamp–Massey to derive the error-locator polynomial and Forney's algorithm to derive error magnitudes, working in the field <code>GF(1024) = GF(32)[ζ] / (ζ² − ζ − P)</code> with primitive element <code>β = G·ζ</code> (order 93). The eight syndromes are computed at <code>{β<sup>77</sup>, …, β<sup>84</sup>}</code>, matching the 8-consecutive-roots window of the generator polynomial as specified in BIP 93 §"Generation of valid checksum". This canonical decoder makes the correction outputs byte-identical across implementations on the same input. Alternative algorithms (e.g., brute-force enumeration up to <code>t = 4</code>) are permitted but MAY produce different but equally-valid corrections when multiple weight-≤ 4 codewords are equidistant from the received word; the canonical decoder breaks ties by ascending position index.
+Substitution correction SHOULD use Berlekamp–Massey to derive the error-locator polynomial and Forney's algorithm to derive error magnitudes, working in the field <code>GF(1024) = GF(32)[ζ] / (ζ² − ζ − P)</code> with primitive element <code>β = G·ζ</code> (order 93). The eight syndromes are computed at <code>{β<sup>77</sup>, …, β<sup>84</sup>}</code>, matching the 8-consecutive-roots window of the generator polynomial as specified in BIP 93 §"Mathematical Companion". This canonical decoder makes the correction outputs byte-identical across implementations on the same input. Alternative algorithms (e.g., brute-force enumeration up to <code>t = 4</code>) are permitted but MAY produce different but equally-valid corrections when multiple weight-≤ 4 codewords are equidistant from the received word; the canonical decoder breaks ties by ascending position index.
 
 ====Alphabet====
 
@@ -407,7 +409,7 @@ The bytecode is a packed bit stream — a contiguous concatenation of variable-w
 
 A single-string Template Card carries the bytecode in this order:
 
-# Header — 5 bits.
+# Header — 7 bits.
 # Origin path declaration — variable.
 # Use-site path declaration — variable, always present.
 # Tree — variable, recursive.
@@ -589,7 +591,7 @@ Bytecode primary codes occupy a 6-bit space (values <code>0x00</code>–<code>0x
 
 =====<code>tr()</code> NUMS encoding=====
 
-In <code>tr()</code> (primary tag <code>0x01</code>), the operator body carries a 1-bit <code>is_nums</code> flag at the leading position. When <code>is_nums = 1</code>, the internal key is the BIP-341 §"Constructing and spending Taproot outputs" NUMS H-point — the x-only public key with no known discrete log:
+In <code>tr()</code> (primary tag <code>0x01</code>), the operator body carries a 1-bit <code>is_nums</code> flag at the leading position. When <code>is_nums = 1</code>, the internal key is one that nobody can spend with, and the kind bit described below says which one. Kind <code>0</code> is the BIP-341 §"Constructing and spending Taproot outputs" NUMS H-point — the x-only public key with no known discrete log:
 
   <code>50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0</code>
 
@@ -601,7 +603,7 @@ The kind bit is always written, and always read, after <code>is_nums = 1</code>:
 
 When <code>is_nums = 1</code>, <code>key_index</code> is suppressed on the wire entirely (no kiw-bit field follows). When <code>is_nums = 0</code>, a <code>key_index</code> field of width <code>kiw = ⌈log₂(n)⌉</code> follows; values <code>0..n−1</code> reference <code>@i</code> placeholders. Values <code>≥ n</code> are rejected with <code>Error::NUMSSentinelConflict</code> (the field name is historical; the rejection fires for <code>is_nums = 0 ∧ key_index ≥ n</code>).
 
-'''Canonicalization invariant.''' Encoders MUST emit <code>is_nums = 1</code> iff the descriptor's <code>tr()</code> internal key is exactly the BIP-341 NUMS H-point above. Encoders MUST emit <code>is_nums = 0</code> with <code>key_index = i</code> (where <code>0 ≤ i < n</code>) for any <code>@i</code> placeholder internal key.
+'''Canonicalization invariant.''' Encoders MUST emit <code>is_nums = 1</code> iff the descriptor's <code>tr()</code> internal key is exactly the BIP-341 NUMS H-point above (kind <code>0</code>) or Liana's unspendable key for the same tap-tree (kind <code>1</code>). Encoders MUST emit <code>is_nums = 0</code> with <code>key_index = i</code> (where <code>0 ≤ i < n</code>) for any <code>@i</code> placeholder internal key.
 
 '''Use cases.''' (1) Threshold/multi-key script-path-only multisig where no single key dominates (e.g. <code>thresh(2,pk(@0),pk(@1),pk(@2))</code> compiles to <code>tr(NUMS, multi_a(2,@0,@1,@2))</code>). (2) Conjunction policies where extraction fails (<code>and(pk(@0),pk(@1))</code> compiles to <code>tr(NUMS, and_v(v:pk(@0),pk(@1)))</code>). (3) Caller-explicit script-path-only spending where key-path extraction is intentionally disabled.
 
@@ -948,13 +950,13 @@ Conformant decoders MUST distinguish the following structurally-defined error ca
 |-
 | <code>VersionDisagrees { outer: u8, inner: u8 }</code> || The strings of a chunked card say one version and their joined content says another.
 |-
-| <code>MalformedHeader { detail }</code> || Chunked-flag inconsistent with caller context; chunk-header fields out of range; chunk-header version mismatched with payload version.
+| <code>MalformedHeader { detail }</code> || Chunked-flag inconsistent with caller context; chunk-header fields out of range.
 |-
 | <code>TagOutOfRange { primary: u8 }</code> || 6-bit primary in reserved range <code>0x24</code>–<code>0x3E</code>; primary <code>0x3F</code> extension prefix with any subcode (no extension subcodes allocated in v0.30).
 |-
 | <code>Codex32DecodeError(String)</code> || BCH verify returns false (HRP mismatch, uncorrectable transcription error, wrong format) or any other codex32-layer failure surfaced by the underlying decoder.
 |-
-| <code>OperatorContextViolation { tag, context: ContextKind }</code> || Tag in a forbidden position. <code>ContextKind</code> enum: <code>TopLevel</code> (e.g., bare <code>PkK</code> as top-level descriptor), <code>TapLeaf</code> (e.g., <code>Multi</code> instead of <code>MultiA</code> inside a tap leaf), <code>MultiBody</code> (non-key tag appearing where the multi-family raw kiw-bit index stream is expected). Decoder enforces the <code>TopLevel</code> check at <code>decode_payload</code>; raised when the root tag is outside the wrapper-tag allow-list <code>{Sh, Wsh, Wpkh, Pkh, Tr}</code> (since v0.31.0). <code>TapLeaf</code> is covered by the narrower <code>ForbiddenTapTreeLeaf</code> for BIP-342 leaf restrictions; <code>MultiBody</code> is structurally unreachable in v0.30+ encodings.
+| <code>OperatorContextViolation { tag, context: ContextKind }</code> || Tag in a forbidden position. <code>ContextKind</code> enum: <code>TopLevel</code> (e.g., bare <code>PkK</code> as top-level descriptor), <code>TapLeaf</code> (e.g., <code>Multi</code> instead of <code>MultiA</code> inside a tap leaf), <code>MultiBody</code> (non-key tag appearing where the multi-family raw kiw-bit index stream is expected), <code>Fragment</code> (<code>TapTree</code> outside the script tree of a <code>tr()</code>). Decoder enforces the <code>TopLevel</code> check at <code>decode_payload</code>; raised when the root tag is outside the wrapper-tag allow-list <code>{Sh, Wsh, Wpkh, Pkh, Tr}</code> (since v0.31.0). <code>TapLeaf</code> is covered by the narrower <code>ForbiddenTapTreeLeaf</code> for BIP-342 leaf restrictions; <code>MultiBody</code> is structurally unreachable in v0.30+ encodings.
 |-
 | <code>NUMSSentinelConflict</code> || Inside <code>tr()</code> body: <code>is_nums = 0</code> with <code>key_index ≥ n</code>. (Field name is historical from the v0.18 sentinel design; v0.30 surfaces the same logical condition under the explicit-flag encoding.)
 |-
