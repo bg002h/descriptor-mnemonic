@@ -13,11 +13,13 @@
 > **`md` depends on a miniscript git fork.** Since 2026-08-20 (commit
 > `5b4d20ad`) the root `Cargo.toml` patches `miniscript` to a git rev of
 > `rust-bitcoin/rust-miniscript` (`[patch.crates-io]`), and `vendor/miniscript`
-> holds that rev's source. So the offline build needs the **THREE-block**
-> `[source]` activation (crates-io + the miniscript git source +
-> vendored-sources), the same form CI's `.github/workflows/man-pages.yml` uses.
+> holds that rev's source. `mk-codec` is a second git source
+> (`bg002h/mnemonic-key`). So the offline build needs the **FOUR-block**
+> `[source]` activation (crates-io + one stanza per git source, miniscript and
+> mk-codec, + vendored-sources), the same form CI's
+> `.github/workflows/man-pages.yml` uses.
 > The two-block form (crates-io + vendored-sources only) fails under
-> `--offline`: cargo cannot load the git-sourced `miniscript` dependency.
+> `--offline`: cargo cannot load the git-sourced dependencies.
 
 ## 1. What reproducibility buys you — provenance, not just integrity
 
@@ -100,7 +102,7 @@ literals are what make the `--remap-path-prefix` from-side a known constant
 ## 4. The exact x86_64 build command + full env
 
 First read the miniscript and mk-codec revs from the committed `Cargo.lock`
-(CI's `resolve-miniscript-rev` job reads the first one), and build the
+(CI's `resolve-miniscript-rev` job reads both), and build the
 `[source]` arguments from it:
 
 ```sh
@@ -168,24 +170,26 @@ Notes on each load-bearing flag:
 - **`CFLAGS` / `CFLAGS_<triple>` `-ffile-prefix-map`** strips absolute paths from
   the libsecp256k1 objects compiled by `cc-rs` under `musl-gcc`.
 - **`SOURCE_DATE_EPOCH`** neutralizes `cc`'s `__DATE__` / `__TIME__`.
-- **The THREE-block job-scoped `[source]` activation is mandatory.** The `vendor/`
+- **The FOUR-block job-scoped `[source]` activation is mandatory.** The `vendor/`
   directory is committed but **inert** — there is **no committed `.cargo/config.toml
   [source]` block** (a repo-global `[source]` block would bleed into every other
   cargo job via cargo's directory-ancestry config discovery). The redirect is
   activated **job-scoped** on the build command via `cargo --config` (stable
-  since 1.63). Because `md` patches `miniscript` to a git rev, three blocks are
-  needed: crates-io, the `source."git+https://github.com/rust-bitcoin/rust-miniscript?rev=<REV>"`
-  stanza, and vendored-sources. The two-block form fails under `--offline` with
+  since 1.63). Because `md` takes `miniscript` and `mk-codec` from git revs, four
+  blocks are needed: crates-io, one stanza per git source
+  (`source."git+https://github.com/rust-bitcoin/rust-miniscript?rev=<REV>"` and
+  `source."git+https://github.com/bg002h/mnemonic-key?rev=<REV>"`), and
+  vendored-sources. The two-block form fails under `--offline` with
   `failed to load source for dependency miniscript` (CI shipped no x86_64 musl
   asset after 0.12.0 because of it; `man-pages.yml`, F-678). An external
-  rebuilder MUST pass the same five `--config` overrides (or use an isolated
+  rebuilder MUST pass the same eight `--config` overrides (or use an isolated
   `$CARGO_HOME/config.toml` carrying the verbatim `cargo vendor` output).
 - **`--locked --offline`** + the committed `vendor/` tree mean the compile
   touches **no live external registry or git host** at build OR vendor time.
 
 This is the command the maintainer's CI runs (re-homed into the same
 container — see `.github/workflows/man-pages.yml` `musl-binaries` x86_64 leg,
-whose `prep` step writes the same five `--config` arguments). CI also checks
+whose `prep` step writes the same eight `--config` arguments). CI also checks
 the rustc dep-info afterwards to prove `miniscript` compiled from
 `vendor/miniscript`, not from a git checkout; you can do the same:
 `grep -l '/vendor/miniscript/src/lib\.rs' target/x86_64-unknown-linux-musl/release/deps/miniscript-*.d`.
@@ -285,7 +289,7 @@ runs the `repro` caller job (the toolkit gate) against the current branch — th
 man-pages build + the release-upload steps are `if:`-guarded off for a manual
 dispatch, so only the gate runs. Since F-678 the `musl-binaries` legs also
 build on a dispatch (they upload nothing). That proves `md`'s offline
-three-block reproducibility BEFORE any release tag relies on it.
+four-block reproducibility BEFORE any release tag relies on it.
 
 To reproduce the two-distinct-path proof yourself, inside the container (the
 scripts live in the toolkit's `ci/repro/`, not in this repo):
@@ -297,11 +301,14 @@ ci/repro/cc-validate.sh  /build-a/src                # epoch load-bearing + zero
 ci/repro/gzip-residue.sh md-<VER>-x86_64-linux-musl.tar.gz 03
 ```
 
-(Set `MINISCRIPT_REV` to the rev read from `Cargo.lock` above before running
-them. The gate scripts select the three-block `--config` form from it; an empty
-`MINISCRIPT_REV` selects the two-block form, which cannot build `md` offline.
-Left unset, the scripts default to the toolkit's own rev, which is only correct
-while the two repos pin the same one.)
+After the block of section 4, export what the gate scripts read; they need all
+of it (without `CRATE` and `BIN` they build the toolkit's binary, without
+`GIT_SOURCE_*` the offline build cannot load `mk-codec`):
+
+```sh
+export CRATE=md-cli BIN=md SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+export MINISCRIPT_REV GIT_SOURCE_URL=https://github.com/bg002h/mnemonic-key GIT_SOURCE_REV="$MK_REV"
+```
 
 ## 9. aarch64-unknown-linux-musl — built via `cross` under QEMU
 
@@ -359,7 +366,7 @@ tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH
   | gzip -n -9 > md-<VER>-aarch64-linux-musl.tar.gz
 ```
 
-`SRC_CONFIG` is the same five-argument THREE-block `[source]` activation as
+`SRC_CONFIG` is the same eight-argument `[source]` activation as
 the x86_64 leg (§4), with the same `--locked --offline` and the same
 gzip-pinned tar. `cross` forwards the `--config` flags to the inner cargo, and
 the committed `vendor/` (at `/project/vendor`) supplies every crate, the
