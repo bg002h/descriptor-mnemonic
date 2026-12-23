@@ -46,15 +46,26 @@ fn writer_refuses_a_tap_tree_outside_tr() {
         other => panic!("the control card is not a tr() with a script tree: {other:?}"),
     };
     assert_eq!(branch.tag, Tag::TapTree, "the control card has a branch");
-    d.tree = Node {
-        tag: Tag::Wsh,
-        body: Body::Children(vec![branch]),
+    // Also one level down under `thresh`, whose children are held apart from
+    // those of the other operators.
+    let thresh = Node {
+        tag: Tag::Thresh,
+        body: Body::Variable {
+            k: 1,
+            children: vec![branch.clone()],
+        },
     };
-    let got: Result<_, Error> = encode_payload_unadmitted(&d);
-    assert_eq!(
-        got.map(|_| ()).map_err(|e| e.to_string()),
-        Err(REFUSAL.to_string())
-    );
+    for child in [branch, thresh] {
+        d.tree = Node {
+            tag: Tag::Wsh,
+            body: Body::Children(vec![child]),
+        };
+        let got: Result<_, Error> = encode_payload_unadmitted(&d);
+        assert_eq!(
+            got.map(|_| ()).map_err(|e| e.to_string()),
+            Err(REFUSAL.to_string())
+        );
+    }
 }
 
 /// Control: a `tr()` whose script tree has a branch is still read.

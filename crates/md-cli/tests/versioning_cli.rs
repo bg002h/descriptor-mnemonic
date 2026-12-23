@@ -392,6 +392,9 @@ fn versioning_md_from_mk1_names_the_version() {
             "{id}: {said}"
         );
         assert_eq!(said.lines().count(), 1, "{id}: {said}");
+        // The sentence also ends the longer "malformed mk1 string-layer
+        // header: ..." line, which is not what a card of another version is.
+        assert!(!said.contains("malformed"), "{id}: {said}");
         ran += 1;
     }
     assert!(ran > 60, "{ran}");
