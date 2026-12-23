@@ -15,6 +15,12 @@ const UNDER_WSH: &str = "md1pqjtvyyy4qqxpp2v62rvqq7sjqrqskvzjjteynhpvvv";
 /// A second card of the same class, with key origins.
 const UNDER_WSH_2: &str =
     "md1pg3l40veppq0atmxgggel40vepp9gqpsfs2r9xd99cqqqqzgyg548qqqqqjqx2z9r7cfrkzjv";
+/// A branch below the script tree of a `tr()`: under `and_v` in a leaf.
+const UNDER_AND_V_IN_LEAF: &str =
+    "md1pgfl40veprs874anyyw8qqxq6nxnpg9xz5c2shsn6z9ddu5k7wedyychpem65vjs56";
+/// A branch below the script tree of a `tr()`: under `thresh` in a leaf.
+const UNDER_THRESH_IN_LEAF: &str =
+    "md1pgfl40veprs874anyyw8qqxq66qqznpgv9gtcfapzkk72t08vkj4j30hsenm08wu";
 
 fn refusal(card: &str) -> String {
     match decode_md1_string(card) {
@@ -31,6 +37,16 @@ fn tap_tree_under_wsh_is_refused() {
 #[test]
 fn tap_tree_under_wsh_second_card_is_refused() {
     assert_eq!(refusal(UNDER_WSH_2), REFUSAL);
+}
+
+#[test]
+fn tap_tree_under_and_v_in_a_tap_leaf_is_refused() {
+    assert_eq!(refusal(UNDER_AND_V_IN_LEAF), REFUSAL);
+}
+
+#[test]
+fn tap_tree_under_thresh_in_a_tap_leaf_is_refused() {
+    assert_eq!(refusal(UNDER_THRESH_IN_LEAF), REFUSAL);
 }
 
 /// The writer refuses the same tree, so no new card of this class is written.
