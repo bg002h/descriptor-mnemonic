@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Network rule, coin type: a written origin path whose coin type (`0h` or `1h`) disagrees with its key, or for a keyed `md1` card with the run's network, is refused (exit 8, nothing written) by `md address`, `md descriptor`, `md decompose` and `md encode --key`, `--from-mk1` cards included. With `--accept-coin-type-mismatch` the run goes on and warns each time.
 - A template ending in `#checksum` is checked against the BIP-380 checksum of the text as typed. The correct one is accepted; any other is refused.
 
+### Security
+
+- `mnemonic-io-lib` 0.1.3 to 0.1.7: `--out` onto a FIFO or character device that other users could have opened is refused.
+
 ## md-cli [0.25.0] — 2026-12-23
 
 ### Changed
