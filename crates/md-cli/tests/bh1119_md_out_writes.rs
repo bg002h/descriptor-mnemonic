@@ -151,6 +151,7 @@ fn o3_out_write_error_text_and_exit() {
 #[test]
 fn o4_read_only_dir_refuses_and_keeps_file() {
     if unsafe { libc::geteuid() } == 0 {
+        eprintln!("skipping o4: root bypasses directory permissions");
         return;
     }
     let d = tempfile::tempdir().unwrap();
@@ -251,6 +252,7 @@ fn o8_json_with_unwritable_out_fails() {
 #[test]
 fn o9_json_with_out_and_full_stdout_keeps_file() {
     if !Path::new("/dev/full").exists() {
+        eprintln!("skipping o9: /dev/full is unavailable");
         return;
     }
     let d = tempfile::tempdir().unwrap();
@@ -380,7 +382,7 @@ fn o15b_symlink_to_stdout() {
     });
 }
 
-// /proc/self/fd exists on Linux only (macOS: ENOENT, run 45538430838).
+// This test uses the Linux /proc/self/fd interface.
 #[cfg(target_os = "linux")]
 #[test]
 fn o15c_proc_fd_name() {
@@ -389,7 +391,7 @@ fn o15c_proc_fd_name() {
 
 #[test]
 fn o15d_dir_symlink_to_dev() {
-    // dl -> /dev: neither the typed path nor a hop starts with /dev/; the canonical parent does.
+    // dl -> /dev: both the hop walk and the canonical parent can identify the alias.
     alias_row(|d| {
         std::os::unix::fs::symlink("/dev", d.join("dl")).unwrap();
         d.join("dl").join("stdout")
