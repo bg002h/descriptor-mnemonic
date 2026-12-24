@@ -782,3 +782,30 @@ fn verify_fills_the_canonical_origin_for_each_network() {
         assert!(r.out.contains("OK"));
     }
 }
+
+#[test]
+fn mixed_paths_do_not_suggest_switching_networks() {
+    let keys = [X0, X1].map(|x| x.split_once(']').unwrap().1);
+    let card = md(&[
+        "encode",
+        "wsh(multi(2,@0/84'/0'/0'/<0;1>/*,@1/84'/1'/0'/<0;1>/*))",
+        "--key",
+        &format!("@0={}", keys[0]),
+        "--key",
+        &format!("@1={}", keys[1]),
+        FLAG,
+    ]);
+    assert_eq!(card.code, 0, "{}", card.err);
+    for verb in ["address", "descriptor"] {
+        for net in ["mainnet", "signet"] {
+            let mut args = vec![verb];
+            args.extend(card.out.split_whitespace());
+            args.extend(["--network", net]);
+            let result = md(&args);
+            assert_eq!(result.code, 8, "{}", result.err);
+            assert!(result.out.is_empty());
+            assert!(result.err.contains(FLAG));
+            assert!(!result.err.contains("rerun with --network"));
+        }
+    }
+}

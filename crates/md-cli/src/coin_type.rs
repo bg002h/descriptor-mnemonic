@@ -18,7 +18,7 @@ pub enum Source {
     /// An mk1 key card.
     Mk1Card,
     /// A slot of a keyed md1 card, compared with `--network`.
-    Md1Card { network_given: bool },
+    Md1Card { network_given: bool, mixed: bool },
 }
 
 /// One key to check: its name, its fingerprint if one is known, and its path.
@@ -131,12 +131,15 @@ pub fn gate(
                  type {c}h)"
             );
             match source {
-                Source::Md1Card { network_given } => {
+                Source::Md1Card { network_given, mixed } => {
                     let run = if *network_given {
                         format!("--network is {net}")
                     } else {
                         "this run is on mainnet (no --network given)".to_string()
                     };
+                    if *mixed {
+                        return format!("{head}, but {run}. Nothing was written. This card has both mainnet and test-network paths. Check the intended network and each path. To use this path on {net} as it is, add --accept-coin-type-mismatch: the output is then for {net} and this warning is printed every time.");
+                    }
                     let remedy = if c == 0 {
                         "--network mainnet"
                     } else {
@@ -269,15 +272,17 @@ pub fn gate_wallet(
     if let Some(found) = seated {
         return gate(found, &Source::Mk1Card, network, accept);
     }
+    let origins = slot_origins(d);
     let source = if template {
         Source::Key
     } else {
-        Source::Md1Card { network_given }
+        let mixed = [0, 1]
+            .iter()
+            .all(|c| origins.iter().any(|(_, _, p)| coin_type(p) == Some(*c)));
+        Source::Md1Card {
+            network_given,
+            mixed,
+        }
     };
-    gate(
-        &mismatches(network, slot_origins(d)),
-        &source,
-        network,
-        accept,
-    )
+    gate(&mismatches(network, origins), &source, network, accept)
 }
