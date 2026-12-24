@@ -23,6 +23,9 @@ pub struct AddressArgs<'a> {
     pub index: u32,
     pub count: u32,
     pub json: bool,
+    pub accept_coin_type_mismatch: bool,
+    /// Whether `--network` was typed.
+    pub network_given: bool,
 }
 
 pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
@@ -45,6 +48,7 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
     // P2 — the S row, exactly as on `md descriptor`: the two commands must
     // seat identically or one of them derives a different wallet.
     let mut seating_notes: Vec<String> = Vec::new();
+    let mut seated = None;
     let descriptor = if args.from_mk1.is_empty() {
         if !args.seats.is_empty() {
             return Err(CliError::Seat(
@@ -72,6 +76,7 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
             cmd: "address",
         })?;
         seating_notes = seating.notes;
+        seated = Some(seating.coin_type_mismatches);
         seating.descriptor
     };
     crate::cmd::build::gate_invalid_miniscript(
@@ -109,6 +114,16 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
             .assume_checked();
         rows.push((args.chain, i, addr.to_string()));
     }
+
+    // After every other refusal, before the first output.
+    crate::coin_type::gate_wallet(
+        &descriptor,
+        seated.as_deref(),
+        args.template.is_some(),
+        args.network,
+        args.network_given,
+        args.accept_coin_type_mismatch,
+    )?;
 
     #[cfg(feature = "json")]
     if args.json {

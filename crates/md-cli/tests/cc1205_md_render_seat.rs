@@ -117,8 +117,8 @@ fn cc1205_md1_keyed_card_with_a_no_key_path_never_says_cannot_spend() {
     for tpl in no_key_templates() {
         let card = mint_signet(&tpl);
         for verb in [
-            vec!["descriptor"],
-            vec!["descriptor", "--json"],
+            vec!["descriptor", "--network", "signet"],
+            vec!["descriptor", "--json", "--network", "signet"],
             vec!["address", "--network", "signet"],
             vec!["address", "--network", "signet", "--json"],
             vec!["inspect"],
@@ -208,8 +208,8 @@ fn cc1205_md1_seated_card_with_a_no_key_path_never_says_cannot_spend() {
 fn cc1205_md1_control_signature_required_card_still_says_watch_only() {
     let card = mint_signet("wsh(pk(@0/<0;1>/*))");
     for verb in [
-        vec!["descriptor"],
-        vec!["descriptor", "--json"],
+        vec!["descriptor", "--network", "signet"],
+        vec!["descriptor", "--json", "--network", "signet"],
         vec!["address", "--network", "signet"],
         vec!["inspect"],
         vec!["repair"],

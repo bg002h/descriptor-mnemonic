@@ -31,6 +31,7 @@ pub struct DecomposeArgs<'a> {
     pub in_file: Option<&'a std::path::Path>,
     pub emit: Emit,
     pub network: bitcoin::Network,
+    pub accept_coin_type_mismatch: bool,
 }
 
 pub fn run(a: DecomposeArgs<'_>) -> Result<u8, CliError> {
@@ -61,6 +62,39 @@ pub fn run(a: DecomposeArgs<'_>) -> Result<u8, CliError> {
         }
     }
 
+    // `commands` has refusals of its own; they come before the coin type's.
+    let command_lines = match a.emit {
+        Emit::Commands => commands(&d, a.network)?,
+        _ => Vec::new(),
+    };
+    let mismatched = crate::coin_type::mismatches(
+        a.network,
+        d.occurrences.iter().enumerate().filter_map(|(i, o)| {
+            let (_, path) = o.origin.as_ref()?;
+            Some((format!("key @{i}"), path.clone()))
+        }),
+    );
+    crate::coin_type::gate(
+        &mismatched,
+        &crate::coin_type::Source::Key,
+        a.network,
+        a.accept_coin_type_mismatch,
+    )?;
+    // Past the gate with a mismatch: the flag was given, and the printed
+    // `md encode --key` line carries it on. The `mk encode` line waits for a
+    // released mk that has the flag.
+    let command_lines: Vec<String> = command_lines
+        .into_iter()
+        .map(|block| {
+            if !mismatched.is_empty() && block.starts_with("md encode ") && block.contains("--key ")
+            {
+                format!("{block} \\\n  --accept-coin-type-mismatch")
+            } else {
+                block
+            }
+        })
+        .collect();
+
     match a.emit {
         Emit::Template => println!("{}", d.template),
         Emit::Descriptor => println!("{}", d.descriptor),
@@ -87,7 +121,7 @@ pub fn run(a: DecomposeArgs<'_>) -> Result<u8, CliError> {
             }
         }
         Emit::Commands => {
-            for line in commands(&d, a.network)? {
+            for line in command_lines {
                 println!("{line}");
             }
         }

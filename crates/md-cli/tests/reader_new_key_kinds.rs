@@ -109,9 +109,17 @@ fn unknown_field_verify_against_says_not_spend_equal_wanted() {
     let known = dir.join("new-key-kinds-known.md1");
     std::fs::write(&known, KEYED.join("\n")).unwrap();
     let known = known.to_str().unwrap();
-    let (code, _, err) = run(&["descriptor", "--verify-against", known], &KEYED);
+    // The card's paths are test paths (coin type 1h).
+    let head = [
+        "descriptor",
+        "--network",
+        "signet",
+        "--verify-against",
+        known,
+    ];
+    let (code, _, err) = run(&head, &KEYED);
     assert_eq!(code, Some(0), "{err}");
-    assert_refused_field(&["descriptor", "--verify-against", known], &KEYED_UNKNOWN);
+    assert_refused_field(&head, &KEYED_UNKNOWN);
 }
 
 /// Versions that are even, unassigned, and neither 0 nor 2.
