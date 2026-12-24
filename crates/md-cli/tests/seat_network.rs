@@ -309,3 +309,62 @@ its xpub is a mainnet key, but --network says regtest. Re-run with `--network ma
         M_LINE
     );
 }
+
+#[test]
+fn positional_stdin_matches_policy_argument() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("keys");
+    std::fs::write(&file, TEST.join("\n")).unwrap();
+    for (verb, mode) in [
+        ("address", Verb::AddressFile),
+        ("descriptor", Verb::DescriptorFile),
+    ] {
+        let expected = run(mode, TEST, Some("testnet"), "positional");
+        assert_eq!(expected.code, 0, "{}", expected.stderr);
+        let mut cmd = assert_cmd::Command::new(env!("CARGO_BIN_EXE_md"));
+        cmd.args([verb, "-", "--from-mk1-file"])
+            .arg(&file)
+            .args(["--network", "testnet"]);
+        cmd.write_stdin(format!("{POLICY}\n"))
+            .assert()
+            .success()
+            .stdout(expected.stdout);
+        let empty = cmd.write_stdin("").output().unwrap();
+        assert!(
+            String::from_utf8_lossy(&empty.stderr).contains("expected at least one md1 string")
+        );
+        assert!(!empty.status.success());
+        assert_ne!(empty.status.code(), Some(101));
+        for flag in ["--from-mk1-file", "--verify-against"] {
+            if flag == "--verify-against" && verb == "address" {
+                continue;
+            }
+            let both = md(&[verb.into(), "-".into(), flag.into(), "-".into()]);
+            assert_eq!(both.code, 64);
+            assert!(both.stderr.contains("stdin"));
+        }
+    }
+}
+
+#[test]
+fn uppercase_mk1_file_matches_inline() {
+    let upper: Vec<_> = TEST.iter().map(|s| s.to_ascii_uppercase()).collect();
+    let cards: Vec<_> = upper.iter().map(String::as_str).collect();
+    let expected = run(
+        Verb::DescriptorCards,
+        &cards,
+        Some("testnet"),
+        "upper-direct",
+    );
+    assert_eq!(expected.code, 0, "{}", expected.stderr);
+    let file = run(Verb::DescriptorFile, &cards, Some("testnet"), "upper-file");
+    assert_eq!(file.code, 0, "{}", file.stderr);
+    assert_eq!(file.stdout, expected.stdout);
+    let mut mixed = upper;
+    mixed[0].replace_range(..1, "m");
+    let cards: Vec<_> = mixed.iter().map(String::as_str).collect();
+    assert_ne!(
+        run(Verb::DescriptorFile, &cards, Some("testnet"), "mixed").code,
+        0
+    );
+}
