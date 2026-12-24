@@ -73,6 +73,17 @@ fn run_accepting(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str) -> Ou
 }
 
 fn run_with(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str, extra: &[&str]) -> Out {
+    run_policy(POLICY, verb, cards, net, tag, extra)
+}
+
+fn run_policy(
+    policy: &str,
+    verb: Verb,
+    cards: &[&str],
+    net: Option<&str>,
+    tag: &str,
+    extra: &[&str],
+) -> Out {
     let mut a: Vec<String> = Vec::new();
     // A unique name per call: the tests of this file run in parallel in one
     // process, and several pass the same `tag`, so a shared name let one test
@@ -86,11 +97,11 @@ fn run_with(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str, extra: &[&
     ));
     match verb {
         Verb::AddressCards => {
-            a.extend(["address".into(), POLICY.into(), "--from-mk1".into()]);
+            a.extend(["address".into(), policy.into(), "--from-mk1".into()]);
             a.extend(cards.iter().map(|s| s.to_string()));
         }
         Verb::DescriptorCards | Verb::DescriptorEmitMd1 => {
-            a.extend(["descriptor".into(), POLICY.into(), "--from-mk1".into()]);
+            a.extend(["descriptor".into(), policy.into(), "--from-mk1".into()]);
             a.extend(cards.iter().map(|s| s.to_string()));
             if matches!(verb, Verb::DescriptorEmitMd1) {
                 a.extend(["--emit".into(), "md1".into()]);
@@ -105,7 +116,7 @@ fn run_with(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str, extra: &[&
             };
             a.extend([
                 v.into(),
-                POLICY.into(),
+                policy.into(),
                 "--from-mk1-file".into(),
                 file.display().to_string(),
             ]);
@@ -213,6 +224,25 @@ fn the_printed_remedies_seat() {
                 o.stderr
             );
         }
+        // BIP84 public account X0 from coin_type_network.rs, m/84h/0h/0h.
+        // The printed network change alone must suffice, without an override.
+        let policy = "md1pqpm6jzzqqvqlqvrt6fr6t3wd";
+        let cards = &[
+            "mk1qpe9m4pqqsqsqqqqqpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qjt8k8r9fgxmzmht",
+            "mk1qpe9m4pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0yhwh6mr79jfqallmwff",
+        ];
+        let wrong = run_policy(policy, v, cards, Some("signet"), "wrong-net", &[]);
+        assert_eq!(wrong.code, 8, "{}", wrong.stderr);
+        assert!(wrong.stderr.contains(MAINNET_REMEDY));
+        let fixed = run_policy(policy, v, cards, Some("mainnet"), "right-net", &[]);
+        assert_eq!(fixed.code, 0, "{}", fixed.stderr);
+        if matches!(v, Verb::AddressCards | Verb::AddressFile) {
+            assert_eq!(
+                fixed.stdout.trim(),
+                "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+            );
+        }
+        // Separately retain the intentional mismatch control.
         // These mainnet cards stand at m/48h/1h: the coin-type flag.
         let o = run_accepting(v, MAIN, Some("mainnet"), "r-m");
         assert_eq!(
