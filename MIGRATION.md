@@ -86,8 +86,10 @@ md-cli 0.22.1 or later. See the CHANGELOG for the full text.
   printed the receive descriptor at exit 0.
 - **`md compile` and `md encode --from-policy` write BIP 388's canonical tail on
   a bare placeholder** (0.22.0): `pk(@0)` compiles to `tr(@0/<0;1>/*)`.
-- **A closed stdout is an error** (0.22.0): `md ... >&-` exits 32; it lost its
-  output and exited 0.
+- **A closed stdout is an error** (0.22.0) on Linux, Android, macOS, iOS
+  and the BSDs. A command that writes output exits 32 for `md ... >&-`.
+  On Windows and other platforms the output is lost and the command
+  returns its usual exit code.
 - **`md encode --json --out FILE` writes FILE** (0.22.0), and a failed `--out`
   write no longer destroys the existing file (the write goes to a temporary
   file beside FILE and is renamed over it).
