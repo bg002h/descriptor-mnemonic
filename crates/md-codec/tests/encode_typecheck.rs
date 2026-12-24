@@ -91,7 +91,21 @@ fn named_kinds() -> Vec<(&'static str, Node, &'static str)> {
             wsh(node2(Tag::OrI, pk(0), wrap(Tag::DupIf, pk(1)))),
             "type B",
         ),
-        ("top_v_wsh", wsh(wrap(Tag::Verify, pk(0))), "B"),
+        (
+            "top_v_wsh",
+            wsh(wrap(Tag::Verify, pk(0))),
+            "must be of type B",
+        ),
+        (
+            "top_v_sh_wsh",
+            wrap(Tag::Sh, wsh(wrap(Tag::Verify, pk(0)))),
+            "must be of type B",
+        ),
+        (
+            "top_v_sh",
+            wrap(Tag::Sh, wrap(Tag::Verify, pk(0))),
+            "must be of type B",
+        ),
         (
             "top_v_tap_leaf",
             tr_node(true, 0, Some(wrap(Tag::Verify, pk(0)))),
@@ -141,7 +155,10 @@ fn every_writer_refuses_a_tree_that_does_not_type_check() {
                     Err(reason) => {
                         assert!(!reason.is_empty(), "{name} {writer}: no reason");
                         // The check runs over made-up keys: none may be shown.
-                        assert!(!reason.contains("xpub"), "{name} {writer}: {reason}");
+                        assert!(
+                            !reason.to_lowercase().contains("xpub"),
+                            "{name} {writer}: {reason}"
+                        );
                     }
                 }
             }

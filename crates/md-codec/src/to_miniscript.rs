@@ -167,6 +167,11 @@ fn synthetic_tree_check(tree: &Node, keys: &[DescriptorPublicKey]) -> Result<(),
     }
     use miniscript::descriptor::ShInner;
     let desc = node_to_descriptor(tree, keys, Network::Bitcoin, Some(0)).map_err(|e| match e {
+        // Upstream's text for a non-B top prints the script's debug form,
+        // made-up keys included (and not in a form the `@N` pass can match).
+        Error::AddressDerivationFailed { detail } if detail.starts_with("non-T miniscript:") => {
+            "the whole script, or a whole tap leaf, must be of type B".to_string()
+        }
         Error::AddressDerivationFailed { detail } => detail,
         other => other.to_string(),
     })?;
