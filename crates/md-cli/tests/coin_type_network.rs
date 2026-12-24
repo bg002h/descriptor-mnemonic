@@ -279,6 +279,9 @@ fn r8d_12_keyed_md1_against_the_run_network() {
         let r = md(&args);
         assert_eq!(r.code, 0, "{}", r.err);
         assert!(!r.err.contains("coin type"), "{}", r.err);
+        if verb == "address" {
+            assert!(r.out.starts_with("tb1qpa7l8h7"), "{}", r.out);
+        }
     }
     let mut args = vec!["address"];
     args.extend(KEYED_MD1);
@@ -393,6 +396,7 @@ fn r8d_15_md_encode_with_key() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("card.md1");
     let file_arg = file.to_str().unwrap();
+    let mut baseline = None;
     for template_path in [
         vec![WPKH, "--path", "m/84'/1'/0'"],
         vec!["wpkh(@0/84'/1'/0'/<0;1>/*)"],
@@ -411,6 +415,29 @@ fn r8d_15_md_encode_with_key() {
             args.push(FLAG);
             let a = md(&args);
             assert_eq!(a.code, 0, "{args:?}: {}", a.err);
+            let card = if more.is_empty() {
+                a.out.trim().to_owned()
+            } else if more[0] == "--out" {
+                std::fs::read_to_string(&file).unwrap().trim().to_owned()
+            } else {
+                #[cfg(feature = "json")]
+                {
+                    let data: serde_json::Value = serde_json::from_str(&a.out).unwrap();
+                    if let Some(chunks) = data["chunks"].as_array() {
+                        chunks
+                            .iter()
+                            .map(|v| v.as_str().unwrap())
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    } else {
+                        data["phrase"].as_str().unwrap().to_owned()
+                    }
+                }
+                #[cfg(not(feature = "json"))]
+                unreachable!()
+            };
+            assert!(card.starts_with("md1"));
+            assert_eq!(&card, baseline.get_or_insert_with(|| card.clone()));
             assert!(
                 a.err
                     .lines()
@@ -736,5 +763,22 @@ fn decompose_and_from_mk1_do_not_name_network_twice() {
         assert_eq!(r.code, 8, "{args:?}: {}{}", r.out, r.err);
         assert!(r.err.contains("Re-run with `--network "), "{}", r.err);
         assert!(!r.err.contains("This key is for"), "{}", r.err);
+    }
+}
+
+#[test]
+fn verify_fills_the_canonical_origin_for_each_network() {
+    for (net, record) in [("mainnet", X0), ("testnet", T1)] {
+        let key = format!("@0={}", record.split_once(']').unwrap().1);
+        let args = ["--key", &key, "--network", net];
+        let card = md(&[&["encode", WPKH][..], &args].concat());
+        assert_eq!(card.code, 0, "{}", card.err);
+        let mut check = vec!["verify"];
+        check.extend(card.out.split_whitespace());
+        check.extend(["--template", WPKH]);
+        check.extend(args);
+        let r = md(&check);
+        assert_eq!(r.code, 0, "{}", r.err);
+        assert!(r.out.contains("OK"));
     }
 }
