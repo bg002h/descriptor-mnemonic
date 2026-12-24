@@ -310,6 +310,21 @@ pub struct PolicyShape {
 /// (`lib.rs` has no `extern crate self as md_codec`). Integration tests
 /// under `tests/` are a separate crate and correctly say `md_codec::`.
 pub fn policy_shape(d: &crate::encode::Descriptor) -> PolicyShape {
+    let mut shape = shape_with_visible_conditions(d);
+    // Keep the structural walk available even when typing fails.
+    if !policy_type_checks(d) {
+        shape.complete = false;
+    }
+    shape
+}
+
+/// Skeleton construction distinguishes an invalid policy from a partial walk.
+/// Refuse before walking, without running the type checker again.
+pub(crate) fn typed_shape(d: &crate::encode::Descriptor) -> Option<PolicyShape> {
+    policy_type_checks(d).then(|| shape_with_visible_conditions(d))
+}
+
+fn shape_with_visible_conditions(d: &crate::encode::Descriptor) -> PolicyShape {
     let mut s = walk_shape(d);
     // md review r2 I-1: an untyped tree has no summary. Only `complete`
     // moves, so a port computes its walk as before and ANDs the type rule in.
@@ -317,10 +332,9 @@ pub fn policy_shape(d: &crate::encode::Descriptor) -> PolicyShape {
     // collapse to an entry with no conditions. Never present either as
     // a normal spending path. Internal l:/u: wrappers in a recognized
     // threshold contribute to a real condition and stay displayable.
-    if !policy_type_checks(d)
-        || s.branches
-            .iter()
-            .any(|b| b.slots.is_empty() && b.locks.is_empty() && b.hashlocks.is_empty())
+    if s.branches
+        .iter()
+        .any(|b| b.slots.is_empty() && b.locks.is_empty() && b.hashlocks.is_empty())
     {
         s.complete = false;
     }
