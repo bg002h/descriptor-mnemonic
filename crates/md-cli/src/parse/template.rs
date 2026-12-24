@@ -212,14 +212,14 @@ pub(crate) fn refuse_placeholder_without_wildcard(template: &str) -> Result<(), 
                 let alts = m.as_str();
                 format!(
                     "@{i} has use-site `/<{alts}>` with no trailing `/*`, which an md1 card \
-                     cannot hold: the card records every key as ranged, so a card minted from \
-                     this template would describe `@{i}/<{alts}>/*`, a different wallet. Write \
+                     cannot hold: the card records every key as ranged, so this \
+                     template would describe `@{i}/<{alts}>/*`, a different wallet. Write \
                      `@{i}/<{alts}>/*` if that is the wallet you mean."
                 )
             }
             None => format!(
                 "@{i} has no use-site tail, which an md1 card cannot hold: the card records \
-                 every key as ranged, so a card minted from this template would describe \
+                 every key as ranged, so the template would describe \
                  `@{i}/*`, a different wallet from the single key `@{i}` names. Write \
                  `@{i}/<0;1>/*` for a receive and change pair, or `@{i}/*` for one ranged \
                  chain."

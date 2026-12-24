@@ -117,7 +117,7 @@ fn a2_bare_placeholder_refused_at_mint() {
             err,
             format!(
                 "md: unsupported: @{i} has no use-site tail, which an md1 card cannot hold: the \
-                 card records every key as ranged, so a card minted from this template would \
+                 card records every key as ranged, so the template would \
                  describe `@{i}/*`, a different wallet from the single key `@{i}` names. Write \
                  `@{i}/<0;1>/*` for a receive and change pair, or `@{i}/*` for one ranged \
                  chain.\n"
