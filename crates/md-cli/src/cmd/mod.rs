@@ -26,15 +26,15 @@ pub fn strip_md1_inputs(strings: &[String]) -> Vec<String> {
 /// different module with a fifth of the reach.
 ///
 /// It strips display separators **per line** before deciding a line is empty,
-/// which is what lets a card copied off the stderr engraving card be pasted
+/// which is what lets a grouped md1 string be pasted
 /// straight back in. The shared crate's `records::split_record_stream` filters
 /// on `trim().is_empty()` and returns the line unchanged, so it does not do
 /// this — which is why P3 declines it and extends this instead.
 /// P3 §6b — the md1 intake for the reading verbs, across all three channels.
 ///
 /// `--in FILE` reads the tool's OWN input material: md1 strings, one per line.
-/// It goes through the SAME per-line strip as `-` does, so a card copied off
-/// the stderr engraving card re-ingests from a file exactly as it does from a
+/// It goes through the SAME per-line strip as `-` does, so a grouped
+/// md1 string re-ingests from a file exactly as it does from a
 /// pipe.
 ///
 /// `--in` and the positional are declared mutually exclusive in clap, so this
