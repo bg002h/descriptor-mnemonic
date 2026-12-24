@@ -1157,8 +1157,9 @@ fn encode_stdout_is_unbroken_and_stderr_has_no_copy() {
         "stdout must be the canonical artifact, unbroken, and nothing else"
     );
     assert_eq!(
-        stderr, "note: stdout is a keyless descriptor template (no keys)\n",
-        "stderr carries only the output-class advisory"
+        stderr,
+        "note: this card has no keys and states no path for @0. The standard path of this script type is m/84'/0'/0' (on a test network m/84'/1'/0'). If a key was derived elsewhere, write that key's own path after its placeholder in the template (@N/PATH/<0;1>/*, with ' and not h) and encode again without --path, which puts one path on every key.\nnote: stdout is a keyless descriptor template (no keys)\n",
+        "stderr carries only the f220 note and the output-class advisory"
     );
 }
 

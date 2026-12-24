@@ -19,6 +19,7 @@ mod exit;
 mod format;
 mod keyless_advisory;
 mod no_echo;
+mod origin_notes;
 mod output_advisory;
 mod parse;
 mod process_hardening;

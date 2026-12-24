@@ -18,7 +18,8 @@ const T: &str = "wpkh(@0/<0;1>/*)";
 const P: &str = "pkh(@0/<0;1>/*)";
 const W: &str = "wsh(pk(@0/<0;1>/*))";
 const CARD: &str = "md1pqqgqpsqw3qj3kpgceney\n";
-const NOTE: &str = "note: stdout is a keyless descriptor template (no keys)";
+/// Both stderr lines of `md encode T` (f220 added the first).
+const NOTE: &str = "note: this card has no keys and states no path for @0. The standard path of this script type is m/84'/0'/0' (on a test network m/84'/1'/0'). If a key was derived elsewhere, write that key's own path after its placeholder in the template (@N/PATH/<0;1>/*, with ' and not h) and encode again without --path, which puts one path on every key.\nnote: stdout is a keyless descriptor template (no keys)";
 const CODEC: &str =
     "md: codec error: non-canonical wrapper requires explicit origin for @0, but none provided";
 const V_B1_WALLET: &str = include_str!("fixtures/seating/v-b1-wallet.txt");

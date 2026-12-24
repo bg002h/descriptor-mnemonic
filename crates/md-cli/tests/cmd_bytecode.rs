@@ -144,7 +144,7 @@ fn a_template_card_without_an_origin_is_not_reported_as_corrupt() {
         "the refusal still reads as a corrupt plate:\n{err}"
     );
     assert!(
-        err.contains("md decode") && err.contains("--path"),
+        err.contains("md decode") && err.contains("each key's own path after its placeholder"),
         "the refusal names neither way forward:\n{err}"
     );
     // The verdict itself was never the defect.

@@ -12,7 +12,9 @@ use std::process::{Command, Stdio};
 const ROWS: &str = include_str!("../../../design/FIX_stdio_contract.rows.tsv");
 
 const CARD: &str = "md1pqqgqpsqw3qj3kpgceney";
-const NOTE: &str = "note: stdout is a keyless descriptor template (no keys)\n";
+/// What `md encode 'wpkh(@0/<0;1>/*)'` puts on stderr (f220: it names the path
+/// the card does not state).
+const NOTE: &str = "note: this card has no keys and states no path for @0. The standard path of this script type is m/84'/0'/0' (on a test network m/84'/1'/0'). If a key was derived elsewhere, write that key's own path after its placeholder in the template (@N/PATH/<0;1>/*, with ' and not h) and encode again without --path, which puts one path on every key.\nnote: stdout is a keyless descriptor template (no keys)\n";
 const J2P12: &str = "md: the first positional and the second positional both read stdin, and stdin can be read once. Give `-` once.\n";
 const J2P23: &str = "md: the second positional and the third positional both read stdin, and stdin can be read once. Give `-` once.\n";
 const NOT_HRP: &str = "md: codec error: codex32 decode error: string does not start with HRP md1\n";
@@ -484,7 +486,7 @@ fn stdio_r68_replaced_line_with_json() {
     assert_eq!(
         o.stdout,
         format!(
-            "{{\n  \"network\": \"mainnet\",\n  \"phrase\": \"{CARD}\",\n  \"schema\": \"md-cli/2\"\n}}\n{CARD}\n"
+            "{{\n  \"network\": \"mainnet\",\n  \"phrase\": \"{CARD}\",\n  \"schema\": \"md-cli/2\",\n  \"unstated_origins\": [\n    {{\n      \"slot\": 0,\n      \"standard_path\": \"m/84'/0'/0'\",\n      \"standard_path_test_network\": \"m/84'/1'/0'\"\n    }}\n  ]\n}}\n{CARD}\n"
         )
     );
     assert_eq!(o.stderr, format!("md: replaced r.txt\n{NOTE}"));

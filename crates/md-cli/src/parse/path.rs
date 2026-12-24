@@ -4,6 +4,7 @@
 // `descriptor.path_decl.paths` with a Shared origin path.
 
 use crate::error::CliError;
+use crate::origin_notes::path_text;
 use crate::parse::template::to_origin_path;
 use bitcoin::bip32::DerivationPath;
 use md_codec::Descriptor;
@@ -11,7 +12,15 @@ use md_codec::origin_path::{OriginPath, PathDeclPaths};
 use std::collections::{BTreeMap, BTreeSet};
 use std::str::FromStr;
 
+/// Whether any placeholder of the template states a path. No advice of md
+/// names `--path` then: it puts one path on every key.
+pub fn template_states_a_path(template: &str) -> bool {
+    crate::parse::template::lex_placeholders(template)
+        .is_ok_and(|occ| occ.iter().any(|o| o.origin_path.is_some()))
+}
+
 /// Apply a `--path` override to a parsed descriptor, if one was supplied.
+/// Returns one warning line for each stated path it replaces by another.
 ///
 /// ONE IMPLEMENTATION, THREE CALLERS. `encode` carried this inline and
 /// `address`/`verify` had no `--path` at all, which meant the shapes that
@@ -28,12 +37,27 @@ pub fn apply_path_override(
     descriptor: &mut Descriptor,
     path: Option<&str>,
     network: bitcoin::Network,
-) -> Result<(), CliError> {
+) -> Result<Vec<String>, CliError> {
+    let mut replaced = Vec::new();
     if let Some(arg) = path {
-        let dp = parse_path(arg, network)?;
-        descriptor.path_decl.paths = PathDeclPaths::Shared(to_origin_path(Some(&dp)));
+        let new = to_origin_path(Some(&parse_path(arg, network)?));
+        for i in 0..descriptor.path_decl.n {
+            let old = match &descriptor.path_decl.paths {
+                PathDeclPaths::Shared(p) => p,
+                PathDeclPaths::Divergent(v) => &v[usize::from(i)],
+            };
+            if !old.components.is_empty() && *old != new {
+                let (new, old) = (path_text(&new), path_text(old));
+                replaced.push(format!(
+                    "warning: --path put {new} on @{i}, in place of {old}, which the template \
+                     states. If @{i} was derived at {old}, a card with {new} is wrong: run again \
+                     without --path, with each key's path written after its placeholder."
+                ));
+            }
+        }
+        descriptor.path_decl.paths = PathDeclPaths::Shared(new);
     }
-    Ok(())
+    Ok(replaced)
 }
 
 /// Apply a `--path` override PER SLOT (SPEC P1's per-datum precedence,
@@ -147,16 +171,30 @@ pub fn parse_path(arg: &str, network: bitcoin::Network) -> Result<DerivationPath
 /// network (md-cli 0.24.0): `Some(text)` when `arg` is a named form and
 /// `network` is not mainnet, naming both paths. Explicit and hex paths never
 /// change with the network, so they get no hint.
-pub fn named_path_coin_note(arg: &str, network: bitcoin::Network) -> Option<String> {
+/// `template_states`: a placeholder of the template states a path, so the
+/// hint says where to write the old one instead of naming `--path`.
+pub fn named_path_coin_note(
+    arg: &str,
+    network: bitcoin::Network,
+    template_states: bool,
+) -> Option<String> {
     if network == bitcoin::Network::Bitcoin {
         return None;
     }
     let current = parse_path_name(arg, network)?;
     let old = parse_path_name(arg, bitcoin::Network::Bitcoin)?;
+    let remedy = if template_states {
+        format!(
+            "take --path off and write m/{old} as the path of each key in the template \
+             (@N/{old}/<0;1>/*), in place of any path there"
+        )
+    } else {
+        format!("run the same command with --path \"m/{old}\"")
+    };
     Some(format!(
         "note: --path {arg} is m/{current} on {} (coin type 1' off mainnet since md-cli 0.24.0). \
          A card made by an earlier md with --path {arg} records m/{old}: if this card is that old, \
-         run the same command with --path \"m/{old}\".",
+         {remedy}.",
         crate::parse::keys::network_name(network)
     ))
 }

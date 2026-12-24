@@ -89,6 +89,9 @@ pub fn run(
                 serde_json::to_value(JsonHash::from(pid)).unwrap(),
             );
         }
+        if let Some(v) = crate::origin_notes::unstated_json(&descriptor) {
+            obj.insert("unstated_origins".into(), v);
+        }
         if partial {
             obj.insert(
                 "partial".into(),
@@ -151,8 +154,21 @@ pub fn run(
             // md#1: a keyed slot with no origin is shown as having none,
             // never as the master node `m`.
             let missing = crate::output_advisory::keyed_slots_without_origin(&descriptor);
+            let unstated = crate::origin_notes::unstated_slots(&descriptor);
+            let standard = crate::origin_notes::unstated_text(&descriptor).unwrap_or_default();
             for e in &expanded {
                 let path = fmt_origin_path(&e.origin_path);
+                if unstated.contains(&e.idx) {
+                    match e.fingerprint {
+                        Some(fp) => println!(
+                            "  @{}: [{}] {standard}",
+                            e.idx,
+                            crate::format::text::hex(&fp)
+                        ),
+                        None => println!("  @{}: {standard}", e.idx),
+                    }
+                    continue;
+                }
                 if missing.contains(&e.idx) {
                     match e.fingerprint {
                         Some(fp) => println!(

@@ -801,6 +801,12 @@ pub fn run(
         );
     }
 
+    // bh1125-r1-m4: the paths in the template are md's choice, not the keys'.
+    let written = crate::origin_notes::composed_paths(&with_origins);
+    if let Some(line) = crate::origin_notes::composed_line(&written) {
+        eprintln!("{line}");
+    }
+
     #[cfg(feature = "json")]
     if json {
         use crate::format::json::SCHEMA;
@@ -827,6 +833,18 @@ pub fn run(
             "experimental_paths": exp_paths,
             "preset": preset_json,
         });
+        if !written.is_empty() {
+            v["filled_origins"] = written
+                .iter()
+                .map(|(slot, path)| {
+                    serde_json::json!({
+                        "slot": slot,
+                        "path": path,
+                        "remedy": crate::origin_notes::COMPOSE_REMEDY,
+                    })
+                })
+                .collect();
+        }
         // §4a's compose half (F-449 stage 2 Task 1b): `internal_key_path:
         // null` alone cannot tell NUMS from Liana's key. Decode's own
         // vocabulary and presence rule (`format/json.rs`, `JsonBody::Tr`):

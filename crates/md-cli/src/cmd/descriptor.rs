@@ -124,6 +124,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
     // the B2 address go to stderr.
     let mut seating_notes: Vec<String> = Vec::new();
     let mut seated = None;
+    let mut filled = Vec::new();
     let descriptor = if args.from_mk1.is_empty() {
         if !args.seats.is_empty() {
             return Err(CliError::Seat(
@@ -152,6 +153,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
         })?;
         seating_notes = seating.notes;
         seated = Some(seating.coin_type_mismatches);
+        filled = seating.filled;
         seating.descriptor
     };
     crate::cmd::build::gate_invalid_miniscript(
@@ -334,12 +336,19 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
     #[cfg(feature = "json")]
     if args.json {
         use crate::format::json::SCHEMA;
-        let v = serde_json::json!({
+        let mut v = serde_json::json!({
             "schema": SCHEMA,
             "network": args.network_str,
             "chain": args.chain,
             "descriptor": rendered,
         });
+        if let Some(f) = crate::origin_notes::filled_json(
+            &descriptor,
+            &filled,
+            crate::origin_notes::SEATING_REMEDY,
+        ) {
+            v["filled_origins"] = f;
+        }
         println!("{}", serde_json::to_string_pretty(&v).unwrap());
         emit_seating_notes(&seating_notes);
         crate::keyless_advisory::emit_card_advisories_as(
@@ -350,6 +359,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
         return Ok(verify_exit.unwrap_or(0));
     }
     let _ = args.json;
+    let _ = &filled;
     // JSON already names its network. Keep the text descriptor alone on stdout.
     if args.template.is_none() {
         eprintln!(

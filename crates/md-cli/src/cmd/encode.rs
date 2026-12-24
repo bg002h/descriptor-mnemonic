@@ -155,7 +155,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
             );
         }
     }
-    apply_path_override(&mut descriptor, args.path, args.network)?;
+    for line in apply_path_override(&mut descriptor, args.path, args.network)? {
+        eprintln!("{line}");
+    }
     // The written paths, before the canonical ones are filled in below. The
     // card drops each key's version, so this is the last place to compare.
     let keyed: Vec<u8> = parsed_keys.iter().map(|k| k.i).collect();
@@ -180,6 +182,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // Bug hunt 2026-11-25 md#2: after `--path` and the md#1 fill, so the
     // origin compared is the one the card will carry.
     refuse_key_origin_contradiction(&descriptor, &parsed_keys, &filled)?;
+    // bh1125-r1-m4: name the path md filled in, after every refusal.
+    let fill_line =
+        crate::origin_notes::filled_on_card_line(&descriptor, &filled, args.network_str);
 
     #[cfg(feature = "json")]
     if args.json {
@@ -205,8 +210,21 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
                 text::fmt_policy_id_fingerprint(&id).into(),
             );
         }
+        if let Some(v) = crate::origin_notes::filled_json(
+            &descriptor,
+            &filled,
+            crate::origin_notes::ENCODE_REMEDY,
+        ) {
+            obj.insert("filled_origins".into(), v);
+        }
+        if let Some(v) = crate::origin_notes::unstated_json(&descriptor) {
+            obj.insert("unstated_origins".into(), v);
+        }
         // After every other refusal, before anything is written or printed.
         coin_type_gate()?;
+        if let Some(line) = &fill_line {
+            eprintln!("{line}");
+        }
         crate::output_advisory::emit_fingerprint_privacy_note(
             &descriptor,
             true,
@@ -227,6 +245,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         // FINAL descriptor (post `--path`) still has an unresolvable origin.
         // Must fire on the --json branch too (parity with the text branch).
         emit_pathless_advisory(&descriptor, &mut std::io::stderr());
+        if let Some(line) = crate::origin_notes::unstated_line(&descriptor) {
+            eprintln!("{line}");
+        }
         // F-227: unseatable keyless template (stderr, warn-only).
         emit_unseatable_template_advisory(&descriptor, args.force_chunked, &mut std::io::stderr());
         // F-410: a placeholder origin with no hardened component. Must fire on
@@ -291,6 +312,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // `write_private`; a shell redirect cannot do that, which is why the flag
     // exists at all (F-244).
     let body = render_artifact(&cards, args.group_size, args.separator);
+    if let Some(line) = &fill_line {
+        eprintln!("{line}");
+    }
     crate::output_advisory::emit_fingerprint_privacy_note(
         &descriptor,
         true,
@@ -312,6 +336,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // P1.2 (pathless/dead-card partial-decode): loud advisory when the FINAL
     // descriptor (post `--path`) still has an unresolvable origin.
     emit_pathless_advisory(&descriptor, &mut std::io::stderr());
+    if let Some(line) = crate::origin_notes::unstated_line(&descriptor) {
+        eprintln!("{line}");
+    }
     // F-227: unseatable keyless template (stderr, warn-only).
     emit_unseatable_template_advisory(&descriptor, args.force_chunked, &mut std::io::stderr());
     // F-410: a placeholder origin with no hardened component (stderr, note-only).
@@ -431,9 +458,9 @@ pub(crate) fn refuse_key_origin_contradiction(
                         "no origin was given for @{i}, so md would write this shape's standard \
                          origin `{origin}` on the card, but the key's own header (depth \
                          {depth}, child number {child}) says it was not derived there. A keyed \
-                         card records each key's origin, and md will not record one the key \
-                         contradicts. Pass --path with the path this key was derived at (or \
-                         write it in the template after @{i}).",
+                         card records each key's origin, and md will not record or confirm one \
+                         the key contradicts. Write the path this key was derived at in the \
+                         template after @{i}.",
                         i = key.i,
                         child = step(key.child_number)
                     ),
@@ -446,7 +473,7 @@ pub(crate) fn refuse_key_origin_contradiction(
                      rebuilds both from the declared origin, so this card would restore a \
                      different xpub under an origin this key was not derived at (`md decompose` \
                      and `mk encode` refuse the same record). Declare the origin this key was \
-                     derived at, in the template or with --path."
+                     derived at, in the template."
                 ),
             });
         }
@@ -665,8 +692,8 @@ pub(crate) fn refuse_unrestorable_card(descriptor: &Descriptor) -> Result<(), Cl
                 return Err(CliError::Unsupported(format!(
                     "{} would have no origin path on this keyed card. A keyed card records the \
                      path each key was derived at, so a signer can find it; md mints none \
-                     without one (an empty origin, such as --path m, is not recorded). Give the \
-                     path with --path or after the placeholder in the template.",
+                     without one (an empty origin, such as --path m, is not recorded). Write \
+                     the path after the placeholder in the template.",
                     empty.join(", ")
                 )));
             }
@@ -883,7 +910,13 @@ fn emit_unseatable_template_advisory<W: std::io::Write>(
                 .map(|i| format!("@{i}"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            format!("{slots} all declare {path}")
+            // f220: an elided path is never shown as `m`.
+            match crate::origin_notes::standard_text(descriptor) {
+                Some(standard) if path == "m" => {
+                    format!("{slots} all state no path (the standard one is {standard})")
+                }
+                _ => format!("{slots} all declare {path}"),
+            }
         })
         .collect::<Vec<_>>()
         .join("; ");
@@ -1121,12 +1154,15 @@ pub(crate) fn emit_pathless_advisory<W: std::io::Write>(descriptor: &Descriptor,
     if descriptor.unresolved_origin_indices().is_empty() {
         return;
     }
+    // Never `--path`: it puts one path on every key, and a keyless card says
+    // nothing more about a key that was derived elsewhere.
     let _ = writeln!(
         stderr,
         "warning: this template's top-level wrapper has no canonical default derivation path \
          \u{2014} without an explicit origin, `md decode`/`md inspect` will only PARTIAL-DECODE \
          this card (origin unspecified, exit 4) and it cannot be reliably restored on its own; \
-         supply --path (e.g. --path bip48) for a fully-decodable backup"
+         write each key's path after its placeholder in the template (@N/PATH/<0;1>/*, with ' \
+         and not h) and encode again without --path, which puts one path on every key"
     );
 }
 

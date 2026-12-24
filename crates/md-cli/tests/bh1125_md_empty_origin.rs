@@ -134,7 +134,10 @@ fn keyed_mint_refuses_a_key_the_canonical_origin_contradicts() {
         ),
         "{err}"
     );
-    assert!(err.contains("Pass --path"), "{err}");
+    assert!(
+        err.contains("Write the path this key was derived at"),
+        "{err}"
+    );
 }
 
 #[test]
@@ -254,6 +257,30 @@ fn verify_explains_an_elided_keyed_origin_and_keeps_legacy_comparison() {
     let (code, out, err) = run(&args);
     assert_eq!((code, out.as_str()), (0, "OK\n"), "{err}");
     assert!(err.contains(MISSING), "{err}");
+}
+
+/// The template states a path: the note says to take it out first, and both
+/// steps followed compare the stored representation.
+#[test]
+fn verify_note_on_an_elided_keyed_origin_beside_a_stated_path() {
+    let c = legacy_keyed_elided_card();
+    let key = format!("@0={K3}");
+    let verify = |template: &str, path: &[&str]| {
+        let mut args = vec!["verify", "--template", template, "--key", &key];
+        args.extend(["--fingerprint", "@0=aabbccdd"]);
+        args.extend(path);
+        args.extend(c.iter().map(String::as_str));
+        run(&args)
+    };
+    let (code, out, err) = verify("wpkh(@0/84'/0'/0'/<0;1>/*)", &[]);
+    assert_eq!((code, out.as_str()), (1, ""), "{err}");
+    let note = "note: this keyed card records no origin paths. To compare the stored \
+                representation, take every path out of the template and pass --path m to verify. \
+                A match does not recover the signing path.\n";
+    assert!(err.contains(note), "{err}");
+    let (code, out, err) = verify("wpkh(@0/<0;1>/*)", &["--path", "m"]);
+    assert_eq!((code, out.as_str()), (0, "OK\n"), "{err}");
+    assert!(!err.contains("--path put"), "{err}");
 }
 
 #[test]

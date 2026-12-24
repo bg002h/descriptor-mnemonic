@@ -63,6 +63,18 @@ expression: body
     "hex": "315e3eeb0db457234b8eb66c8fd680a7"
   },
   "schema": "md-cli/2",
+  "unstated_origins": [
+    {
+      "slot": 0,
+      "standard_path": "m/48'/0'/0'/1'",
+      "standard_path_test_network": "m/48'/1'/0'/1'"
+    },
+    {
+      "slot": 1,
+      "standard_path": "m/48'/0'/0'/1'",
+      "standard_path_test_network": "m/48'/1'/0'/1'"
+    }
+  ],
   "wallet_descriptor_template_id": {
     "hex": "ed9b6a1d5a268b12b6d20c3e5d90d39b"
   },

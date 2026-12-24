@@ -129,6 +129,22 @@ path keeps its original coin type. For older off-mainnet backups created with
 a named path, inspect the recorded origin and verify with that exact literal
 path. For example, a prior signet `bip84` card may require `--path "m/84'/0'/0'"`.
 
+### Paths nobody gave
+
+`md` cannot tell from a key which path it was derived at. When a key is given
+without one, `md encode` records the standard path of the script type and
+`md verify` compares against it; both say so on stderr. `md compose` writes
+mainnet's standard paths into its template and says so. A card without keys
+that states no path records none: `md encode` names the standard one, and
+`md inspect` and `md decode` print it in words, not as `m`. With `--json` the
+same is in `filled_origins` or `unstated_origins`. Check the named path against
+the one your key was derived at.
+
+`md encode` and `md verify` take `--path` as one path for every key: it
+replaces the paths a template states, and each replacement is named on stderr.
+Where a key states a path, or keys were derived at different paths, write each
+key's path after its placeholder in the template instead.
+
 ### `md repair` — BCH error correction (v0.6.0)
 
 ```sh

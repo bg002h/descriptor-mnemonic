@@ -114,6 +114,8 @@ pub struct Seating {
     /// Cards whose own path says the other network than their key, for the
     /// verb to refuse or warn about before its first output.
     pub coin_type_mismatches: Vec<crate::coin_type::Mismatch>,
+    /// Slots whose path md wrote because the policy card states none.
+    pub filled: Vec<u8>,
 }
 
 /// Run the whole engine, in PHASE order.
@@ -194,10 +196,15 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
 
     // PHASE B.
     let mut descriptor = compose::compose(&policy, &cards, &assignment)?;
-    let _ = crate::cmd::encode::fill_canonical_origins(&mut descriptor, req.network);
+    let filled = crate::cmd::encode::fill_canonical_origins(&mut descriptor, req.network);
     let mut notes = csid_warnings;
     notes.extend(disposition::notes(&policy, &descriptor, &cards)?);
     notes.push(disposition::address_zero_note(&descriptor, req.network)?);
+    // bh1125-r1-m4: every path md fills in is named.
+    notes.extend(crate::origin_notes::filled_in_seating_line(
+        &descriptor,
+        &filled,
+    ));
     let coin_type_mismatches = crate::coin_type::mismatches(
         req.network,
         cards.iter().map(|c| {
@@ -212,6 +219,7 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
         descriptor,
         notes,
         coin_type_mismatches,
+        filled,
     })
 }
 
