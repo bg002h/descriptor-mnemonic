@@ -124,10 +124,9 @@ pub enum KeyPathKind {
     NotTaproot,
     /// Provably unspendable internal key: script paths only (BIP-341 NUMS
     /// H-point), wire kind 0 (`crate::tree::InternalKey::NumsPoint`). The
-    /// wire's `is_nums` flag says "not a real key slot"; at wire version 8 a
-    /// second kind bit distinguishes this (kind 0) from
-    /// [`KeyPathKind::LianaUnspendable`] (kind 1) — at version 4 (no kind
-    /// bit on the wire) `is_nums = true` can only mean this.
+    /// wire's `is_nums` flag says "not a real key slot". When set, the
+    /// following kind bit distinguishes this (kind 0) from
+    /// [`KeyPathKind::LianaUnspendable`] (kind 1).
     Nums,
     /// A real extended key sits in the internal-key slot — `is_nums = false`
     /// on the wire (`crate::tree::InternalKey::Slot`). Named `Xpub`, NOT the
