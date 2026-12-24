@@ -1307,12 +1307,39 @@ fn validate_marker_position(template: &str) -> Result<(), CliError> {
     Ok(())
 }
 
+/// F-646: verify a BIP-380 `#checksum` over the text the holder typed — before
+/// the `/**` desugar, the marker rewrite or the synthetic-key substitution
+/// change it — and return the template without it. A character outside
+/// BIP-380's charset is left for the parser below to name. What follows `#` is
+/// never printed back.
+fn strip_typed_checksum(template: &str) -> Result<&str, CliError> {
+    let Some((body, supplied)) = template.rsplit_once('#') else {
+        return Ok(template);
+    };
+    let mut engine = miniscript::descriptor::checksum::Engine::new();
+    if engine.input(body).is_err() {
+        return Ok(template);
+    }
+    let expected = engine.checksum();
+    if supplied != expected {
+        return Err(CliError::TemplateParse(format!(
+            "the checksum after `#` is wrong: expected {expected}, the BIP-380 checksum of the \
+             template before it. Check the template against its source, or leave out `#` and what \
+             follows it."
+        )));
+    }
+    Ok(body)
+}
+
 /// Substitute each `@i/...` with a synthetic xpub. Returns substituted template
 /// + map (synthetic-xpub-string → placeholder index).
 fn substitute_synthetic(
     template: &str,
     ctx: ScriptCtx,
 ) -> Result<(String, std::collections::BTreeMap<String, u8>), CliError> {
+    // The checksum goes first: it is over the typed text (F-646), and no
+    // later rewrite or parser may see it.
+    let template = strip_typed_checksum(template)?;
     // Same desugaring as `lex_placeholders`, for the same reason: the two
     // passes must see ONE syntax, or a `/**` template's use-site path and its
     // structural tree could disagree.
@@ -1333,23 +1360,10 @@ fn substitute_synthetic(
     // synthetic x-only hex above BEFORE the @i pass below — the two cannot
     // collide (the @i regex only matches `@\d`) — so `Descriptor::from_str`
     // accepts the internal-key position at all.
-    let has_marker = desugared.contains(md_codec::nums::LIANA_UNSPENDABLE_MARKER);
-    let mut marker_substituted = desugared.replace(
+    let marker_substituted = desugared.replace(
         md_codec::nums::LIANA_UNSPENDABLE_MARKER,
         liana_synthetic_internal_key_hex(),
     );
-    // Whole-branch review M-5 (controller ruling): a checksum on a MARKER
-    // template is verified over the text the operator WROTE -- that already
-    // happened, in `validate_marker_position`'s expression-tree parse just
-    // above. After the substitution the checksum describes text that no
-    // longer exists, so it is dropped here rather than re-checked by
-    // `Descriptor::from_str` against the synthetic hex, whose "expected"
-    // value would name text the operator never wrote (F-641's class).
-    if has_marker {
-        if let Some((body, _checksum)) = marker_substituted.rsplit_once('#') {
-            marker_substituted = body.to_string();
-        }
-    }
     let template: &str = &marker_substituted;
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| {
@@ -3010,6 +3024,7 @@ fn parse_template_impl(
     // `substitute_synthetic`'s own copy of this check at all, and would be
     // refused with the unrelated, generic "no @i placeholders" message
     // instead of one naming the marker.
+    let template = strip_typed_checksum(template)?;
     validate_marker_position(template)?;
     let ctx = ctx_for_template(template);
     let occs = lex_placeholders(template)?;

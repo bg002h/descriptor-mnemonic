@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+### Changed
+
+- A template ending in `#checksum` is checked against the BIP-380 checksum of the text as typed. The correct one is accepted; any other is refused.
+
 ## md-cli [0.25.0] — 2026-12-23
 
 ### Changed

@@ -25,11 +25,10 @@
 //!
 //! * The substitution is STRUCTURAL, not textual — no string surgery on a
 //!   descriptor, so a key expression can never be half-replaced.
-//! * A BIP-388 template carries no checksum. `md`'s own parser computes the
-//!   checksum over the SYNTHETIC-substituted form (measured: a template
-//!   bearing its own checksum draws "invalid checksum …; expected …"), so a
-//!   suffix here would be one md refuses. `{:#}` is the alternate form the
-//!   upstream `write_descriptor!` macro checks (`write_checksum_if_not_alt`).
+//! * A BIP-388 template carries no checksum. `md`'s own parser verifies a
+//!   checksum only over the text as typed (F-646), and no line printed here
+//!   needs one. `{:#}` is the alternate form the upstream `write_descriptor!`
+//!   macro checks (`write_checksum_if_not_alt`).
 //!
 //! Placeholder NUMBERING is by first appearance in the canonical rendering —
 //! textual order, which SPEC "Canonicalisation" requires ("preserve input key
