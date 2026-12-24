@@ -1,7 +1,7 @@
 use crate::error::CliError;
 use md_codec::chunk::reassemble;
 use md_codec::decode::decode_md1_string;
-use md_codec::encode::encode_payload;
+use md_codec::encode::encode_payload_unadmitted;
 
 pub fn run(
     strings: &[String],
@@ -49,7 +49,8 @@ pub fn run(
     // holder what they have. Same predicate and same body as the refusal --
     // only the disposition differs (`crate::parse::reuse`).
     crate::parse::reuse::check_descriptor(&descriptor, crate::parse::reuse::Disposition::Warn)?;
-    let (bytes, bit_len) = encode_payload(&descriptor)?;
+    // The card already exists, so the rules for writing a new one do not apply.
+    let (bytes, bit_len) = encode_payload_unadmitted(&descriptor)?;
 
     #[cfg(feature = "json")]
     if json {

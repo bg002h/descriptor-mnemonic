@@ -57,6 +57,33 @@ fn bytecode_prints_hex_and_lengths() {
         .stdout(predicates::str::contains("hex:"));
 }
 
+/// Rules for new cards do not reach a card that already exists: this one gives
+/// two different keys one fingerprint and one origin, and still prints.
+#[test]
+fn bytecode_prints_a_card_no_writer_would_make_today() {
+    // wsh(or_b(pk(@0),pk(@1))) with keys (bh1126_md_invalid_miniscript_address).
+    let mut d = md_codec::reassemble(&[
+        "md1pku5wscqypfdsssj5qqcyk9p2z7z883w6ptwrg3hc3tsf9m5rru59s2su80aw2q4wgdpapekkncksxzzd6p",
+        "md1pku5wsc9p875x67p5s3wem7sgluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e2xtkgx54676ke3",
+        "md1pku5wscflsdlkvt6f6cthyl98xtqcj3lluycagp8vv3nmlgam2ug04zw29zsq0u7st858y467n3k87pwtz7",
+        "md1pku5wsc0hq8kxupyjz229sgx620d93cwcs6he5skltczfzylx0ndtm9fdvtp6hyhaccwwf97wfnlcdxl",
+    ])
+    .expect("reads");
+    d.tlv.fingerprints = Some(vec![(0, [1, 2, 3, 4]), (1, [1, 2, 3, 4])]);
+    assert!(matches!(
+        md_codec::encode_payload(&d),
+        Err(md_codec::Error::OriginKeyContradiction { .. })
+    ));
+    let cards = md_codec::split_unadmitted(&d).expect("prints");
+    Command::cargo_bin("md")
+        .unwrap()
+        .arg("bytecode")
+        .args(&cards)
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("payload-bits:"));
+}
+
 #[cfg(feature = "json")]
 #[test]
 fn bytecode_json_has_payload_fields() {
