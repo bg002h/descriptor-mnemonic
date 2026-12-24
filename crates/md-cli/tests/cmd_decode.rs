@@ -77,7 +77,7 @@ fn encode_chunked(extra_args: &[&str]) -> Vec<String> {
 }
 
 /// F-A2: `md decode` must read a chunked single-string card. Before the fix
-/// this errored `wire-format version mismatch: got 9`.
+/// the decoder mistook the chunk framing for version 9.
 #[test]
 fn decode_reads_force_chunked_single_string() {
     let template = "wpkh(@0/<0;1>/*)";
