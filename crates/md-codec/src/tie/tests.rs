@@ -407,8 +407,8 @@ fn tie_vector_file() {
         ties.insert(expected);
         rows += 1;
     }
-    assert_eq!(rows, 38);
-    assert_eq!((wallets.len(), hashed.len(), ties.len()), (31, 31, 31));
+    assert_eq!(rows, 40);
+    assert_eq!((wallets.len(), hashed.len(), ties.len()), (33, 33, 33));
 }
 
 #[test]
