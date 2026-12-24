@@ -109,8 +109,9 @@ pub enum SkeletonError {
     /// do something no summary of its fragments describes (an `or_b` over two
     /// B children spends with no signature), so it has neither a summary nor
     /// a key. Checked before [`SkeletonError::IncompleteShape`]. In a build
-    /// without the `derive` feature every tree gets this error, since the
-    /// type rule cannot run there (Fable review I-2).
+    /// without the `derive` feature, [`SkeletonError::KeysDoNotExpand`] can
+    /// still occur first. Trees that pass key expansion get this error
+    /// because the type rule cannot run.
     NotMiniscript,
     /// [`expand_per_at_n`] failed — at least one `@N`'s origin cannot be
     /// resolved. No partition is computable, so no key exists (design §1A
