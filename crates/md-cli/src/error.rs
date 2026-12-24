@@ -284,7 +284,8 @@ pub(crate) fn codec_class(e: &md_codec::Error) -> u8 {
         | E::UnspendableWithSortedMultiA
         | E::UnspendableUseSiteNotCanonical { .. }
         | E::UnspendableNotRootTr
-        | E::NotMiniscript { .. } => crate::exit::INVALID,
+        | E::NotMiniscript { .. }
+        | E::MultisigKeyCount { .. } => crate::exit::INVALID,
     }
 }
 

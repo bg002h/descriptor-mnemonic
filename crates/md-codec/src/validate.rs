@@ -780,6 +780,34 @@ impl Descriptor {
     }
 }
 
+/// Refuse a `multi` / `sortedmulti` with more keys than consensus lets anyone
+/// spend: 20 (`MAX_PUBKEYS_PER_MULTISIG`), and 15 under a bare `sh`, whose
+/// redeem script is one push of at most 520 bytes. Tapscript `multi_a` is
+/// bounded by the stack (999 keys), more than a card can name.
+pub fn validate_multisig_key_count(root: &Node) -> Result<(), Error> {
+    fn walk(node: &Node, max: usize) -> Result<(), Error> {
+        // Inside a witness script the redeem-script bound is gone.
+        let max = if node.tag == Tag::Wsh { 20 } else { max };
+        match &node.body {
+            Body::MultiKeys { indices, .. } => {
+                if matches!(node.tag, Tag::Multi | Tag::SortedMulti) && indices.len() > max {
+                    return Err(Error::MultisigKeyCount {
+                        keys: indices.len(),
+                        max,
+                    });
+                }
+                Ok(())
+            }
+            Body::Children(children) | Body::Variable { children, .. } => {
+                children.iter().try_for_each(|c| walk(c, max))
+            }
+            Body::Tr { tree, .. } => tree.iter().try_for_each(|t| walk(t, max)),
+            _ => Ok(()),
+        }
+    }
+    walk(root, if root.tag == Tag::Sh { 15 } else { 20 })
+}
+
 #[cfg(test)]
 mod tests {
 

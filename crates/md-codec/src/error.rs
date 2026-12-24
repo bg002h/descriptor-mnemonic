@@ -709,6 +709,20 @@ pub enum Error {
     )]
     UnspendableNotRootTr,
 
+    /// A card holds a multisig with more keys than consensus lets anyone
+    /// spend: `OP_CHECKMULTISIG` takes 20, and a bare `sh` redeem script has
+    /// room for 15. Raised by every reader of a card.
+    #[error(
+        "a multisig of {keys} keys is too many for this script (at most {max}): money sent to it \
+         can never be spent"
+    )]
+    MultisigKeyCount {
+        /// Keys the multisig names.
+        keys: usize,
+        /// The most its script can hold.
+        max: usize,
+    },
+
     /// A new card was refused: its tree fails
     /// [`crate::policy_shape::policy_type_checks`], the check that decides
     /// whether a card can be turned back into a descriptor. Raised only by
