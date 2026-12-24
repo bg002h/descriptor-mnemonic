@@ -478,8 +478,9 @@ fn walk_shape(d: &crate::encode::Descriptor) -> PolicyShape {
 /// `tests/fixtures/policy_shape/cases.json` records each case's answer
 /// (`typed`, which means "valid miniscript" in this sense), with an
 /// `untyped_*` vector for each rule. The writers of new cards refuse a tree
-/// that fails it; decode, ids, addresses and re-emitting a card that already
-/// exists never consult it.
+/// that fails it. Codec decoding, IDs, address derivation and re-emission of
+/// existing cards do not consult it. The CLI commands `md address` and
+/// `md descriptor` refuse a failing card unless given `--allow-invalid-miniscript`.
 ///
 /// Without the `derive` feature md-codec has no miniscript library, so the
 /// rules above cannot run and this returns `false` for every tree (Fable
