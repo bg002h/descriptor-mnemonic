@@ -46,6 +46,7 @@ Toolchain: `export PATH=$HOME/.cargo/bin:$PATH`; cargo 1.85.0 (`rust-toolchain.t
 | mnemonic-key | `main`@e46c2089 | none. `vendor/md-codec/src/encode.rs:164-203` is a vendored copy of the definition and its tests, not a caller. |
 | mnemonic-engrave | `master`@f3b39800 | none |
 | mnemonic-gui | `master`@9e611a2a | none |
+| mnemonic-refugium | `master`@867c561 | No consumer calls. The vendored definition, examples and tests are in `vendor/md-codec/src/encode.rs:322–379`. |
 
 The deprecation therefore warns nowhere outside md-codec's own tests (section 5), and `clippy -D warnings` in the
 other repos is unaffected. mk's vendored copy picks the attribute up at its next re-vendor; it has no caller there.
