@@ -1354,3 +1354,16 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+#[test]
+fn cli_mint_checks_types_even_if_parsing_was_bypassed() {
+    // Historical untyped_review_or_b_pk_pk fixture from md-codec.
+    let d =
+        md_codec::decode_md1_string("md1p6dw7sqq9p8rj5kwl9he470qqxp93g2s6548l4cuyzje5").unwrap();
+    for chunked in [false, true] {
+        assert!(
+            matches!(mint_md1_cards(&d,chunked),Err(CliError::Refused(message)) if message.starts_with("the policy fails the miniscript type check:"))
+        );
+    }
+}
