@@ -28,3 +28,32 @@ mod tests {
         }
     }
 }
+
+// The negative doctest must fail on the deprecated call, not an unrelated typo.
+#[cfg(test)]
+#[test]
+fn deprecated_render_doctests_share_the_checked_call() {
+    let source = include_str!("encode.rs");
+    let doc = source
+        .split_once("/// Calling it is a `deprecated` warning:")
+        .unwrap();
+    let valid = doc
+        .0
+        .rsplit_once("/// #[allow(deprecated)]")
+        .unwrap()
+        .1
+        .trim()
+        .lines()
+        .next()
+        .unwrap();
+    let bad = doc
+        .1
+        .split_once("/// ```compile_fail")
+        .unwrap()
+        .1
+        .split_once("/// ```")
+        .unwrap()
+        .0
+        .trim();
+    assert_eq!(bad, format!("/// #![deny(deprecated)]\n{valid}"));
+}
