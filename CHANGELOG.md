@@ -6,12 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-codec [Unreleased]
 
+## md-codec [0.54.0] — 2026-12-24
+
 ### Added
 
 - `compute_wallet_tie(&Descriptor) -> Result<[u8; 4], Error>` (feature `derive`): the four bytes by which a key card names its wallet. One wallet has one tie however it is written; fingerprints, written key paths and the network do not enter. Nothing uses it yet. Test data: `tests/vectors/tie-vectors-mk1-v0_4.tsv`, made without md-codec.
 - Two `Error` variants, `WalletTieKeysMissing { idx }` and `WalletTieNoAddress`. A caller that matches `Error` without a wildcard must add them (md-cli does: both exit 2).
 
+### Changed
+
+- Nesting `sortedmulti_a` inside a miniscript fragment is still refused; the message now says that it is supported only at a tap-leaf root.
+
+### Fixed
+
+- `sh(sortedmulti)` of 16 to 20 keys, which only a `Descriptor` built in memory can hold, is now an error: `derive_address` panicked on it, and `to_miniscript_descriptor` returns the error too.
+- Documentation: the `policy_type_checks`, `KeyPathKind::Nums` and `SkeletonError::NotMiniscript` comments, and the README dependency pin check.
+
 ## md-cli [Unreleased]
+
+## md-cli [0.27.0] — 2026-12-24
 
 ### Added
 
@@ -26,6 +39,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `--json` in a build without the `json` feature is refused.
 - `md encode --in -` with a template on more than one line says that one line is expected.
 - `--from-mk1-file` accepts key cards written in capitals.
+- `-` for the md1 strings of `md address` or `md descriptor`, together with another input that reads stdin, is a usage error (exit 64).
+- `md encode`: the refusal of a `c:` wrap that md1 cannot carry names what to write instead for a new wallet, for any such policy.
+- `md encode --experimental` no longer prints its warning ahead of the refusal of an invalid relative timelock.
+- A card whose paths are partly mainnet and partly test-network, refused for its coin type: the message no longer names a `--network` to rerun with; it says to check each path, or to pass `--accept-coin-type-mismatch`.
+- A `--key` for the other network: the refusal also says to export the key again from the signer with the wallet's network chosen.
+- A template key without `/*`: the refusal no longer speaks of a card that would be minted from it.
+- `md address --template`: the network note no longer mentions an md1 card.
+- The refusal of more nested `or`s than md compiles adds that the device shows no summary when an alternative of `thresh(1,...)` is compound.
+- Help text of `--allow-invalid-miniscript`, `--emit all` and the md1 arguments of `md address` and `md descriptor`.
+- `md-cli` README and `MIGRATION.md` corrections: coin-type mismatch, `md repair` exits, closed stdout, 0.22.0 warnings.
+
+### Fixed
+
+- `md decompose --emit commands`: no doubled full stop when neither route can be produced.
 
 ## md-cli [0.26.1] — 2026-12-24
 
