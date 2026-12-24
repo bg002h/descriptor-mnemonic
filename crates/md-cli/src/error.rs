@@ -283,7 +283,8 @@ pub(crate) fn codec_class(e: &md_codec::Error) -> u8 {
         | E::MalformedPayloadPadding { .. }
         | E::UnspendableWithSortedMultiA
         | E::UnspendableUseSiteNotCanonical { .. }
-        | E::UnspendableNotRootTr => crate::exit::INVALID,
+        | E::UnspendableNotRootTr
+        | E::NotMiniscript { .. } => crate::exit::INVALID,
     }
 }
 
