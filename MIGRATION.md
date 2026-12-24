@@ -57,8 +57,9 @@ md-cli 0.22.1 or later. See the CHANGELOG for the full text.
   a template refused only for a path with no signature, an output that is one of
   the inputs); an unreadable input file or failed `--out` write is 32; and
   `descriptor --verify-against` NOT spend-equal is 1 (was 5). `md repair` exits
-  16 for a corrected chunk set, 20 for a corrected single string and 22 for a
-  corrected single string that still does not decode (it was 5). `md repair
+  16 for a corrected chunk set and 20 for a corrected single string (both
+  previously 5). Exit 22 is new for a corrected single string that still
+  does not decode. `md repair
   --json` gains `not_a_card` and `incomplete`.
 - **`md compose --preset` is now `--scheme`** (0.22.0) and **`md compose --path`
   is now `--spend-path`** (0.23.0). The old spellings are still accepted as
