@@ -731,6 +731,14 @@ mod tests {
     use std::path::Path;
 
     #[test]
+    fn proc_names_are_streams_even_without_procfs() {
+        assert!(super::names_standard_stream(Path::new("/proc/self/fd/1")));
+        assert!(!super::names_standard_stream(Path::new(
+            "/proc-data/report"
+        )));
+    }
+
+    #[test]
     fn shell_word_quotes_and_prefixes() {
         assert_eq!(shell_word(Path::new("r.txt")).as_deref(), Some("r.txt"));
         assert_eq!(shell_word(Path::new("-r.txt")).as_deref(), Some("./-r.txt"));
