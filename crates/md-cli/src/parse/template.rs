@@ -3283,6 +3283,12 @@ fn is_bare_keypath_tr(head: &str) -> bool {
 
 #[cfg(test)]
 mod entry_tests {
+    #[test]
+    fn marker_checksum_is_checked_at_parser_entry() {
+        let body = "tr(UNSPENDABLE(liana),pk(@0/<0;1>/*))";
+        parse_template(&format!("{body}#vexl6448"), &[], &[]).unwrap();
+        assert!(parse_template(&format!("{body}#6vcyxrvp"), &[], &[]).is_err());
+    }
     use super::*;
 
     #[test]
