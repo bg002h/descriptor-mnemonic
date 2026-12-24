@@ -200,7 +200,7 @@ needs no unreleased marker and can land with the md PR.
   ``| `render_codex32_grouped`\index{render\_codex32\_grouped} | `fn render_codex32_grouped(s: &str, group_size: usize) -> String` | hyphen-grouped rendering for human display; `group_size = 0` returns input unchanged | `encode.rs::render_codex32_grouped` |``
   new (two rows, `render_grouped` first):
   ``| `render_grouped`\index{render\_grouped} | `fn render_grouped(s: &str, group_size: usize, separator: char) -> String` | insert `separator` after every `group_size` characters, single line; `group_size = 0` returns input unchanged. Display grouping is whitespace-only, so pass `' '` | `encode.rs::render_grouped` |``
-  ``| `render_codex32_grouped`\index{render\_codex32\_grouped} | `fn render_codex32_grouped(s: &str, group_size: usize) -> String` | **deprecated**: hyphen-grouped rendering, a form no tool prints; use `render_grouped(s, group_size, ' ')` | `encode.rs::render_codex32_grouped` |``
+  ``| `render_codex32_grouped`\index{render\_codex32\_grouped} | `fn render_codex32_grouped(s: &str, group_size: usize) -> String` | **deprecated from md-codec 0.49.1**: hyphen-grouped rendering, a form no tool prints; use `render_grouped(s, group_size, ' ')` | `encode.rs::render_codex32_grouped` |``
 - M2 `:199-202`, old:
   ```text
   use md_codec::{Descriptor, encode_md1_string};
