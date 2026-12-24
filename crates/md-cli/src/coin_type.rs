@@ -152,6 +152,14 @@ pub fn gate(
                 Source::Key | Source::Mk1Card => {
                     // Amendment 3, C1 (with its correction): the key is typed,
                     // or comes from an mk1 card that sits beside an md1 card.
+                    // Amendment 8, H1: a typed key exported again for the path's
+                    // network also needs that `--network`.
+                    let rerun_same = if c == 0 {
+                        ", and rerun with that key and --network mainnet"
+                    } else {
+                        ", and rerun with that key and the wallet's --network (testnet, signet or \
+                         regtest)"
+                    };
                     let (again, remake_same, remake_new) = match source {
                         Source::Mk1Card => (
                             "make both cards again, md1 and mk1, with the key and the path it \
@@ -162,7 +170,7 @@ pub fn gate(
                         ),
                         _ => (
                             "rerun with the key and the path it shows, without the flag",
-                            ", and rerun with that key",
+                            rerun_same,
                             "rerun with that key and that path",
                         ),
                     };

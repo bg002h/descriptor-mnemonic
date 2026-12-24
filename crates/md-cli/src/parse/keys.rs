@@ -113,7 +113,15 @@ pub fn parse_key(
             bytes[3]
         );
         return Err(if other_network {
-            CliError::Network(format!("--key @{i}: {why}"))
+            // SPEC_network_rule_rest_v0_1, Amendment 8, H2: a key exported
+            // for the other network also needs another `--network`.
+            let rerun = if network == bitcoin::Network::Bitcoin {
+                "This key is for a test network: if the wallet is too, rerun with --network \
+                 testnet, --network signet or --network regtest."
+            } else {
+                "This key is for mainnet: if the wallet is too, rerun with --network mainnet."
+            };
+            CliError::Network(format!("--key @{i}: {why}. {rerun}"))
         } else {
             CliError::BadXpub { i, why }
         });
@@ -521,14 +529,31 @@ mod tests {
                 network,
             )
             .unwrap_err();
-            let msg = err.to_string();
-            assert!(
-                msg.contains(&format!(
-                    "expected {name} xpub version 043587CF, got 0488B21E"
-                )),
-                "got: {msg}"
+            assert_eq!(
+                err.to_string(),
+                format!(
+                    "--key @0: expected {name} xpub version 043587CF, got 0488B21E. This key is for \
+                     mainnet: if the wallet is too, rerun with --network mainnet."
+                )
             );
         }
+    }
+
+    /// A version of neither network (here BIP-49's `ypub`) is an invalid key:
+    /// no sentence about the network follows.
+    #[test]
+    fn other_version_names_no_network() {
+        let mut bytes = base58::decode_check(XPUB_DEPTH4).unwrap();
+        bytes[0..4].copy_from_slice(&[0x04, 0x9D, 0x7C, 0xB2]);
+        let ypub = base58::encode_check(&bytes);
+        let err = parse_key(
+            &format!("@0={ypub}"),
+            ScriptCtx::MultiSig,
+            bitcoin::Network::Bitcoin,
+        )
+        .unwrap_err();
+        assert!(matches!(err, CliError::BadXpub { .. }), "got: {err:?}");
+        assert!(!err.to_string().contains("--network"), "got: {err}");
     }
 
     #[test]

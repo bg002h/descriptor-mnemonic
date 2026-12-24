@@ -52,12 +52,23 @@ fn md(args: &[&str]) -> Run {
 /// The key's name in the refusal's second sentence.
 const FP: &str = "the key with fingerprint 73c5da0a";
 
-/// Amendment 3's row for a typed key and path (and md's descriptors).
+/// Amendment 3's row for a typed key and path (and md's descriptors). The
+/// middle text is Amendment 8's H1 for a path of a test network.
 const TYPED: [&str; 3] = [
     "rerun with the key and the path it shows, without the flag",
-    ", and rerun with that key",
+    ", and rerun with that key and the wallet's --network (testnet, signet or regtest)",
     "rerun with that key and that path",
 ];
+
+/// H1 for a path of mainnet.
+const SAME_MAINNET: &str = ", and rerun with that key and --network mainnet";
+
+/// H2's whole refusal lines, one per direction.
+const TPUB_ON_MAINNET: &str = "md: --key @0: expected mainnet xpub version 0488B21E, got 043587CF. \
+     This key is for a test network: if the wallet is too, rerun with --network testnet, --network \
+     signet or --network regtest.";
+const XPUB_ON_SIGNET: &str = "md: --key @0: expected signet xpub version 043587CF, got 0488B21E. \
+     This key is for mainnet: if the wallet is too, rerun with --network mainnet.";
 
 /// Amendment 3's row for `--from-mk1` and `--from-mk1-file`.
 const CARDS: [&str; 3] = [
@@ -87,7 +98,8 @@ fn s_key(who: &str, key: &str, path: &str, net: &str) -> String {
 
 /// S-KEY for a tpub at a mainnet path.
 fn s_key_tpub(who: &str, key: &str, path: &str, net: &str) -> String {
-    let [again, same, new] = TYPED;
+    let [again, _, new] = TYPED;
+    let same = SAME_MAINNET;
     format!(
         "md: network mismatch (coin type): {who}'s path {path} is a mainnet path (coin type 0h), but \
          {who} is a test-network key (tpub). Nothing was written. If this wallet already exists, first \
@@ -625,4 +637,104 @@ fn decompose_commands_own_refusals_come_first() {
     assert_eq!(r.code, 2, "{}{}", r.out, r.err);
     assert!(r.err.contains("state no origin"), "{}", r.err);
     assert!(!r.err.contains("coin type"), "{}", r.err);
+}
+
+/// Amendment 8, H1: the whole refusal of every typed-key verb, a path of each
+/// network.
+#[test]
+fn s_key_rerun_names_network_both_directions() {
+    let x = format!("@0={}", &X0[X0.find(']').unwrap() + 1..]);
+    let t = format!("@0={}", &T1[T1.find(']').unwrap() + 1..]);
+    for verb in ["address", "descriptor", "encode"] {
+        let template = if verb == "encode" {
+            vec![verb, WPKH]
+        } else {
+            vec![verb, "--template", WPKH]
+        };
+        for (path, key, extra, want) in [
+            (
+                "m/84'/1'/0'",
+                &x,
+                &[][..],
+                s_key("key @0", "this key", "m/84h/1h/0h", "mainnet"),
+            ),
+            (
+                "m/84'/0'/0'",
+                &t,
+                &["--network", "signet"][..],
+                s_key_tpub("key @0", "this key", "m/84h/0h/0h", "signet"),
+            ),
+        ] {
+            let mut args = template.clone();
+            args.extend(["--path", path, "--key", key]);
+            args.extend(extra);
+            let r = md(&args);
+            assert_eq!(r.code, 8, "{args:?}: {}{}", r.out, r.err);
+            assert_eq!(r.out, "", "{args:?}");
+            assert_eq!(r.err, format!("{want}\n"), "{args:?}");
+        }
+    }
+}
+
+/// Amendment 8, H2: the key-version refusal says which `--network` to give.
+#[test]
+fn key_version_refusal_names_network_both_directions() {
+    let x = format!("@0={}", &X0[X0.find(']').unwrap() + 1..]);
+    let t = format!("@0={}", &T1[T1.find(']').unwrap() + 1..]);
+    for verb in [
+        vec!["address", "--template", WPKH],
+        vec!["descriptor", "--template", WPKH],
+        vec!["encode", WPKH],
+        vec![
+            "verify",
+            "md1pqpm6j8pqqxqqn59f2l6ztspjm",
+            "--template",
+            WPKH,
+        ],
+    ] {
+        for (key, extra, want) in [
+            (&t, &[][..], TPUB_ON_MAINNET),
+            (&x, &["--network", "signet"][..], XPUB_ON_SIGNET),
+        ] {
+            let mut args = verb.clone();
+            args.extend(["--key", key]);
+            args.extend(extra);
+            let r = md(&args);
+            assert_eq!(r.code, 8, "{args:?}: {}{}", r.out, r.err);
+            assert_eq!(r.out, "", "{args:?}");
+            assert_eq!(r.err, format!("{want}\n"), "{args:?}");
+        }
+    }
+}
+
+/// H2 adds nothing where the refusal already names `--network`.
+#[test]
+fn decompose_and_from_mk1_do_not_name_network_twice() {
+    let mainnet = format!("wpkh({X0}/<0;1>/*)");
+    let test = format!("wpkh({T1}/<0;1>/*)");
+    for args in [
+        vec!["decompose", &test, "--emit", "commands"],
+        vec![
+            "decompose",
+            &mainnet,
+            "--emit",
+            "commands",
+            "--network",
+            "signet",
+        ],
+        vec![
+            "address",
+            "md1pqpm6j8pqqxqqn59f2l6ztspjm",
+            "--from-mk1",
+            MK_X_C1[0],
+            MK_X_C1[1],
+            "--network",
+            "signet",
+        ],
+    ] {
+        let r = md(&args);
+        assert_eq!(r.code, 8, "{args:?}: {}{}", r.out, r.err);
+        assert!(r.err.contains("Re-run with `--network "), "{}", r.err);
+        assert!(!r.err.contains("This key is for"), "{}", r.err);
+    }
 }
