@@ -342,3 +342,43 @@ fn bughunt_md_14_decode_single_key_canonical_card_no_origins_note() {
     assert_eq!(String::from_utf8_lossy(&out.stdout), "wpkh(@0/<0;1>/*)\n");
     assert_eq!(err, format!("{KEYLESS_NOTE}\n"));
 }
+
+#[test]
+fn encode_context_requires_policy() {
+    md().args(["encode", "--in", "file", "--context", "tap"])
+        .assert()
+        .code(64)
+        .stdout("");
+    md().args(["encode", "wpkh(@0/<0;1>/*)", "--context", "tap"])
+        .assert()
+        .code(64)
+        .stdout("");
+}
+
+#[test]
+fn encode_no_false_delay_before_refusal() {
+    let out = md()
+        .args([
+            "encode",
+            "wsh(or_d(pk(@0/<0;1>/*),older(65537)))",
+            "--experimental",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    let err = String::from_utf8(out.stderr).unwrap();
+    assert!(err.contains("not what consensus enforces"));
+    assert!(!err.contains("65537 blocks after"), "{err}");
+}
+
+#[cfg(not(feature = "json"))]
+#[test]
+fn encode_json_requires_support() {
+    md().args(["encode", "wpkh(@0/<0;1>/*)", "--json"])
+        .assert()
+        .code(64)
+        .stdout("")
+        .stderr(predicates::str::contains("--json"));
+    md().args(["encode", "--json", "--help"]).assert().success();
+}

@@ -157,7 +157,7 @@ enum Command {
         )]
         from_policy: Option<String>,
         /// Script context for `--from-policy`.
-        #[arg(long, value_name = "CTX", value_parser = ["tap", "segwitv0"])]
+        #[arg(long, requires = "from_policy", conflicts_with_all = ["template","in_file"], value_name = "CTX", value_parser = ["tap", "segwitv0"])]
         context: Option<String>,
         /// Tap-context only: fallback unspendable internal key passed to
         /// miniscript's `compile_tr`. Defaults to BIP-341 NUMS H-point when
@@ -658,8 +658,9 @@ enum Command {
         #[arg(long)]
         experimental: bool,
         /// Render a CARD whose policy is not valid miniscript (an untyped
-        /// tree, a tap leaf whose root is not B, or a tap leaf that can never
-        /// be satisfied), which is refused without it. Prints a loud warning:
+        /// tree, a non-B script root or tap leaf, an unsatisfiable tap leaf,
+        /// or a violation of timelock range, placement, script size or satisfaction
+        /// limits), which is refused without it. Prints a loud warning:
         /// funds sent to such a wallet may be unspendable or spendable
         /// without a signature. A card whose script md cannot build a
         /// descriptor from is refused with it too. Has no effect on a valid
@@ -860,8 +861,9 @@ enum Command {
         #[arg(long)]
         experimental: bool,
         /// Render a CARD whose policy is not valid miniscript (an untyped
-        /// tree, a tap leaf whose root is not B, or a tap leaf that can never
-        /// be satisfied), which is refused without it. Prints a loud warning:
+        /// tree, a non-B script root or tap leaf, an unsatisfiable tap leaf,
+        /// or a violation of timelock range, placement, script size or satisfaction
+        /// limits), which is refused without it. Prints a loud warning:
         /// funds sent to such a wallet may be unspendable or spendable
         /// without a signature. A card whose script md cannot build a
         /// descriptor from is refused with it too. Has no effect on a valid
@@ -1080,6 +1082,22 @@ fn validate_unspendable_key_nums_only(uk: Option<&str>) -> Result<(), CliError> 
 }
 
 fn dispatch(c: Command) -> Result<u8, CliError> {
+    #[cfg(not(feature = "json"))]
+    if matches!(
+        &c,
+        Command::Encode { json: true, .. }
+            | Command::Decode { json: true, .. }
+            | Command::Inspect { json: true, .. }
+            | Command::Bytecode { json: true, .. }
+            | Command::Compile { json: true, .. }
+            | Command::Compose { json: true, .. }
+            | Command::Descriptor { json: true, .. }
+            | Command::Address { json: true, .. }
+    ) {
+        return Err(CliError::Usage(
+            "--json requires a build with the json feature".into(),
+        ));
+    }
     match c {
         Command::Encode {
             template,

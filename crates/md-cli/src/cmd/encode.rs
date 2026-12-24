@@ -112,7 +112,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         args.experimental,
         args.network,
     )?;
-    if args.experimental {
+    if args.experimental
+        && md_codec::validate::validate_relative_timelocks(&descriptor.tree).is_ok()
+    {
         // F-599: this warning used to fire on the FLAG and never consult the
         // DESCRIPTOR, so `md encode --in pk.tmpl --experimental` on
         // `wpkh(@0/<0;1>/*)` -- a single-key wallet whose one spend path needs
