@@ -429,9 +429,6 @@ fn o15_stdio_alias_onto_a_file_names_no_state() {
     assert_eq!(std::fs::read_to_string(&sfile).unwrap(), "OLD BACKUP\n");
 }
 
-const SAME_AS_IN: &str = "md: the --out file is the same file as the --in file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
-const SAME_AS_MK1: &str = "md: the --out file is the same file as the --from-mk1-file file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
-const SAME_AS_STDOUT: &str = "md: the --out file and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.\n";
 const MK1_C1: &str = "mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad";
 const MK1_C2: &str =
     "mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u";
@@ -513,3 +510,9 @@ fn md12c_json_out_dev_stdout_onto_a_redirect_is_refused() {
     assert_eq!(se(&o), SAME_AS_STDOUT);
     assert_eq!(std::fs::read_to_string(&f).unwrap(), "");
 }
+
+#[cfg(unix)]
+#[path = "common/same_file.rs"]
+mod same_file;
+#[cfg(unix)]
+use same_file::{SAME_AS_IN, SAME_AS_MK1, SAME_AS_STDOUT};
