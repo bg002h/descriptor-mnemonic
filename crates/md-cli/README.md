@@ -118,6 +118,11 @@ output is lost and the verb's own code is returned (0 for a clean run).
 
 ### Network selection
 
+When a key’s recorded coin type conflicts with the selected network, md
+refuses with exit 8. Check the origin and intended network first.
+`--accept-coin-type-mismatch` permits this mismatch and prints a warning.
+It does not change the path or override a key-version mismatch.
+
 `md encode`, `md verify`, `md address`, `md descriptor` and `md decompose`
 accept `--network mainnet|testnet|signet|regtest` (default `mainnet`).
 An md1 card does not record its network. Select the intended network when
