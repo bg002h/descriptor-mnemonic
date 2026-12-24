@@ -1021,6 +1021,12 @@ fn main() -> ExitCode {
             // Whatever a parser quoted from an argument is not printed back
             // (MDE-W5).
             eprintln!("md: {}", no_echo::shown(&e.to_string()));
+            if matches!(
+                &e,
+                CliError::Codec(md_codec::Error::WireVersionMismatch { .. })
+            ) {
+                eprintln!("note: Keep the card. Use a version of md that reads it.");
+            }
             e.exit_code()
         }
     };
@@ -1188,6 +1194,13 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                     }
                 }
             };
+            if in_file.as_deref() == Some(std::path::Path::new("-"))
+                && template_str.lines().count() > 1
+            {
+                eprintln!(
+                    "note: stdin has multiple lines. md encode expects one template on one line."
+                );
+            }
             cmd::encode::run(cmd::encode::EncodeArgs {
                 template: &template_str,
                 out_file: out_file.as_deref(),

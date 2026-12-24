@@ -58,7 +58,7 @@ fn reader_unknown_version_is_refused() {
     assert_eq!((code, out.as_str()), (Some(2), ""));
     assert_eq!(
         err,
-        "md: codec error: md1 version 12 is not one this release reads (it reads 1)\n"
+        "md: codec error: md1 version 12 is not one this release reads (it reads 1)\nnote: Keep the card. Use a version of md that reads it.\n"
     );
 }
 

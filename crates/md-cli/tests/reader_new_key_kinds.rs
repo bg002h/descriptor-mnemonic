@@ -175,7 +175,10 @@ fn unsupported_version_is_refused_by_every_reader_naming_it_wanted() {
                 let want = (
                     Some(2),
                     String::new(),
-                    format!("md: codec error: {}\n", mismatch(v)),
+                    format!(
+                        "md: codec error: {}\nnote: Keep the card. Use a version of md that reads it.\n",
+                        mismatch(v)
+                    ),
                 );
                 assert_eq!(got, want, "v{v} {head:?} {cards:?}");
             }
