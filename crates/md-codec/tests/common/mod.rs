@@ -1649,7 +1649,7 @@ pub fn corrupt_chunk_at(chunk: &str, pos: usize, xor_mask: u8) -> String {
 // md review r2 I-1: trees that are not typed miniscript (no summary, no key).
 // ─────────────────────────────────────────────────────────────────────────
 
-/// The review's two cards, hand-built (the encoder does not type-check):
+/// The review's two cards, hand-built before mint-time type checks:
 /// `wsh(or_b(pk(@0),thresh(2,pk(@1),s:pk(@2),s:pk(@3))))` and
 /// `wsh(or_b(pk(@0),pk(@1)))`. Both spend with no signature. And the r3
 /// review's `tr(NUMS,v:pk(@0))`, which can never be spent (its only leaf
