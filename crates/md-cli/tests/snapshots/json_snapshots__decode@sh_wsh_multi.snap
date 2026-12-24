@@ -59,5 +59,17 @@ expression: body
       "wildcard_hardened": false
     }
   },
-  "schema": "md-cli/2"
+  "schema": "md-cli/2",
+  "unstated_origins": [
+    {
+      "slot": 0,
+      "standard_path": "m/48'/0'/0'/1'",
+      "standard_path_test_network": "m/48'/1'/0'/1'"
+    },
+    {
+      "slot": 1,
+      "standard_path": "m/48'/0'/0'/1'",
+      "standard_path_test_network": "m/48'/1'/0'/1'"
+    }
+  ]
 }

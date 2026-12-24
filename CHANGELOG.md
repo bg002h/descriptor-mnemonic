@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+### Changed
+
+- A card without keys that states no key path: `md encode` says so and names the standard path of the script type, and `md inspect` and `md decode` print that instead of `m`. `--json` carries it as `unstated_origins`. The card does not change.
+
 ### Security
 
 - **Every derivation path that `md` fills in is named.** `md encode` and `md verify` warn on stderr when a key was given without a path and md wrote, or compared against, the standard one for the script type; `md compose` warns that the paths in its template are not read from any key; seating a key card names a path the policy card did not state. `--json` carries the same as `filled_origins`. md cannot tell a purpose or a script type from a key, so check the named path.

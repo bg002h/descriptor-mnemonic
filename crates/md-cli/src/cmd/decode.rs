@@ -50,6 +50,9 @@ pub fn run(
             "descriptor".into(),
             serde_json::to_value(JsonDescriptor::from(&descriptor)).unwrap(),
         );
+        if let Some(v) = crate::origin_notes::unstated_json(&descriptor) {
+            obj.insert("unstated_origins".into(), v);
+        }
         if partial {
             obj.insert(
                 "partial".into(),
@@ -182,7 +185,21 @@ fn emit_origins_stderr(d: &md_codec::encode::Descriptor, w: &mut impl std::io::W
     // md#1: a keyed slot with no origin is shown as having none, never as the
     // master node `m`.
     let missing = crate::output_advisory::keyed_slots_without_origin(d);
+    let unstated = crate::origin_notes::unstated_slots(d);
+    let standard = crate::origin_notes::unstated_text(d).unwrap_or_default();
     for e in &expanded {
+        if unstated.contains(&e.idx) {
+            match e.fingerprint {
+                Some(fp) => {
+                    let hex = crate::format::text::hex(&fp);
+                    let _ = writeln!(out, "  @{}: [{hex}] {standard}", e.idx);
+                }
+                None => {
+                    let _ = writeln!(out, "  @{}: {standard}", e.idx);
+                }
+            }
+            continue;
+        }
         if missing.contains(&e.idx) {
             match e.fingerprint {
                 Some(fp) => {

@@ -827,7 +827,7 @@ fn c8_encode_out_dev_stdout_other_file_writes() {
     assert_eq!(r.rc, 0, "stderr: {}", r.stderr);
     assert_eq!(
         r.stderr,
-        "note: stdout is a keyless descriptor template (no keys)\n"
+        "note: this card has no keys and states no path for @0. The standard path of this script type is m/84'/0'/0' (on a test network m/84'/1'/0'). If a key was derived elsewhere, encode again with --path <PATH>, or write each key's path after its placeholder in the template, so that the card records it.\nnote: stdout is a keyless descriptor template (no keys)\n"
     );
     let mut want = b"keep\n".to_vec();
     want.extend_from_slice(&w.get("card.txt"));

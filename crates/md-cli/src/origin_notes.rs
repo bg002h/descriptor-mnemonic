@@ -66,6 +66,85 @@ pub fn filled_json(d: &Descriptor, filled: &[u8], remedy: &str) -> Option<serde_
     ))
 }
 
+// ── f220: a card without keys that states no path ────────────────────────
+
+/// The slots of a KEYLESS card that state no path, in a wrapper that has a
+/// standard one. Keyed cards are `output_advisory`'s to speak for.
+pub fn unstated_slots(d: &Descriptor) -> Vec<u8> {
+    if d.is_wallet_policy() || md_codec::canonical_origin::canonical_origin(&d.tree).is_none() {
+        return Vec::new();
+    }
+    let Ok(expanded) = md_codec::canonicalize::expand_per_at_n(d) else {
+        return Vec::new();
+    };
+    expanded
+        .iter()
+        .filter(|e| e.origin_path.components.is_empty())
+        .map(|e| e.idx)
+        .collect()
+}
+
+/// The standard path of the wrapper, on mainnet and on a test network: the
+/// card records no network.
+fn standard_paths(d: &Descriptor) -> Option<(String, String)> {
+    let mut p = md_codec::canonical_origin::canonical_origin(&d.tree)?;
+    let main = path_text(&p);
+    p.components.get_mut(1)?.value = 1;
+    Some((main, path_text(&p)))
+}
+
+/// `m/84'/0'/0' (on a test network m/84'/1'/0')`.
+pub fn standard_text(d: &Descriptor) -> Option<String> {
+    let (main, test) = standard_paths(d)?;
+    Some(format!("{main} (on a test network {test})"))
+}
+
+/// What `md inspect` and `md decode` print for such a slot instead of `m`.
+pub fn unstated_text(d: &Descriptor) -> Option<String> {
+    Some(format!(
+        "(the card states no path; the standard one is {})",
+        standard_text(d)?
+    ))
+}
+
+/// `md encode`'s note.
+pub fn unstated_line(d: &Descriptor) -> Option<String> {
+    let slots = unstated_slots(d);
+    if slots.is_empty() {
+        return None;
+    }
+    let slots = slots_text(&slots);
+    let standard = standard_text(d)?;
+    Some(format!(
+        "note: this card has no keys and states no path for {slots}. The standard path of this \
+         script type is {standard}. If a key was derived elsewhere, encode again with --path \
+         <PATH>, or write each key's path after its placeholder in the template, so that the card \
+         records it."
+    ))
+}
+
+/// The `unstated_origins` member of `--json`.
+#[cfg(feature = "json")]
+pub fn unstated_json(d: &Descriptor) -> Option<serde_json::Value> {
+    let slots = unstated_slots(d);
+    if slots.is_empty() {
+        return None;
+    }
+    let (main, test) = standard_paths(d)?;
+    Some(serde_json::Value::Array(
+        slots
+            .iter()
+            .map(|i| {
+                serde_json::json!({
+                    "slot": i,
+                    "standard_path": main,
+                    "standard_path_test_network": test,
+                })
+            })
+            .collect(),
+    ))
+}
+
 pub const ENCODE_REMEDY: &str = "if the key was derived elsewhere, encode again with --path <PATH>, \
                                  or write the path after the placeholder in the template";
 

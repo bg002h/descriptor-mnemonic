@@ -56,6 +56,23 @@ expression: body
     "hex": "615d6dc315d567d4475e3d582d3658ad"
   },
   "schema": "md-cli/2",
+  "unstated_origins": [
+    {
+      "slot": 0,
+      "standard_path": "m/48'/0'/0'/2'",
+      "standard_path_test_network": "m/48'/1'/0'/2'"
+    },
+    {
+      "slot": 1,
+      "standard_path": "m/48'/0'/0'/2'",
+      "standard_path_test_network": "m/48'/1'/0'/2'"
+    },
+    {
+      "slot": 2,
+      "standard_path": "m/48'/0'/0'/2'",
+      "standard_path_test_network": "m/48'/1'/0'/2'"
+    }
+  ],
   "wallet_descriptor_template_id": {
     "hex": "b02b44037119e6b6fd1d82f61aa17e21"
   },

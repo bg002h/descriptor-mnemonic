@@ -45,6 +45,13 @@ expression: body
     "hex": "8683a3a7e701905d05dacca5724ac789"
   },
   "schema": "md-cli/2",
+  "unstated_origins": [
+    {
+      "slot": 0,
+      "standard_path": "m/86'/0'/0'",
+      "standard_path_test_network": "m/86'/1'/0'"
+    }
+  ],
   "wallet_descriptor_template_id": {
     "hex": "6a69ed9bce2b51c6fa20895e2209a4a2"
   },

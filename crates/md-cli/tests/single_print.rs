@@ -14,7 +14,7 @@ use std::process::Command;
 /// mk-cli's `V15_84_TEST` account xpub (testnet, m/84'/1'/0', fp 73c5da0a).
 const TPUB: &str = "tpubDC9Go1KDateW3gS8VXZ6DD1Xu7PgoTdPcf1MX9Z6qVLiHbaeDJ78swPyuQ8YQY19QjtrzkfkZSXwqCcb7XArtid1iLq8Vy55Ydfm4giZh6X";
 const WATCH_NOTE: &str = "note: stdout is watch-only \u{2014} public keys only, cannot spend\n";
-const TEMPLATE_NOTE: &str = "note: stdout is a keyless descriptor template (no keys)\n";
+const TEMPLATE_NOTE: &str = "note: this card has no keys and states no path for @0. The standard path of this script type is m/84'/0'/0' (on a test network m/84'/1'/0'). If a key was derived elsewhere, encode again with --path <PATH>, or write each key's path after its placeholder in the template, so that the card records it.\nnote: stdout is a keyless descriptor template (no keys)\n";
 const CSID: &str = "chunk-set-id: 0x13f51\n";
 /// md#6 (bug hunt 2026-11-25): `encode()` below passes `--fingerprint`.
 const FP_WARN: &str = "warning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\n";

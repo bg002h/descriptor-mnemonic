@@ -215,6 +215,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         ) {
             obj.insert("filled_origins".into(), v);
         }
+        if let Some(v) = crate::origin_notes::unstated_json(&descriptor) {
+            obj.insert("unstated_origins".into(), v);
+        }
         // After every other refusal, before anything is written or printed.
         coin_type_gate()?;
         if let Some(line) = &fill_line {
@@ -240,6 +243,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         // FINAL descriptor (post `--path`) still has an unresolvable origin.
         // Must fire on the --json branch too (parity with the text branch).
         emit_pathless_advisory(&descriptor, &mut std::io::stderr());
+        if let Some(line) = crate::origin_notes::unstated_line(&descriptor) {
+            eprintln!("{line}");
+        }
         // F-227: unseatable keyless template (stderr, warn-only).
         emit_unseatable_template_advisory(&descriptor, args.force_chunked, &mut std::io::stderr());
         // F-410: a placeholder origin with no hardened component. Must fire on
@@ -328,6 +334,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // P1.2 (pathless/dead-card partial-decode): loud advisory when the FINAL
     // descriptor (post `--path`) still has an unresolvable origin.
     emit_pathless_advisory(&descriptor, &mut std::io::stderr());
+    if let Some(line) = crate::origin_notes::unstated_line(&descriptor) {
+        eprintln!("{line}");
+    }
     // F-227: unseatable keyless template (stderr, warn-only).
     emit_unseatable_template_advisory(&descriptor, args.force_chunked, &mut std::io::stderr());
     // F-410: a placeholder origin with no hardened component (stderr, note-only).
@@ -899,7 +908,13 @@ fn emit_unseatable_template_advisory<W: std::io::Write>(
                 .map(|i| format!("@{i}"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            format!("{slots} all declare {path}")
+            // f220: an elided path is never shown as `m`.
+            match crate::origin_notes::standard_text(descriptor) {
+                Some(standard) if path == "m" => {
+                    format!("{slots} all state no path (the standard one is {standard})")
+                }
+                _ => format!("{slots} all declare {path}"),
+            }
         })
         .collect::<Vec<_>>()
         .join("; ");
