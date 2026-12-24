@@ -344,7 +344,7 @@ fn o14_failed_policy_id_json_out_keeps_prior_file() {
 }
 
 /// Run `encode T --out <out>` with RLIMIT_FSIZE 0 and stdout appended to `s.txt` (`OLD BACKUP\n`);
-/// the stream is the target, so md must say nothing about the disk. Skips off Linux.
+/// the stream is the target, so md must say nothing about the disk. Skips where `/dev/stdout` is absent.
 fn alias_row(out_of: impl Fn(&Path) -> std::path::PathBuf) {
     if !Path::new("/dev/stdout").exists() {
         return;
