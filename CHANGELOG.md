@@ -169,6 +169,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## md-cli [0.22.0] — 2026-11-30
 
 Pins md-codec `=0.49.0`. Tagged `descriptor-mnemonic-md-cli-v0.22.0`. The workflow published no archives (see 0.22.1).
+A decaying-multisig shape refusal now begins
+with `scheme:` instead of `preset:` (see md-codec 0.49.0).
 
 ### Changed
 
