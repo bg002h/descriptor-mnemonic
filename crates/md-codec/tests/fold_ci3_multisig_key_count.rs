@@ -160,3 +160,42 @@ fn multi_a_has_no_such_limit() {
         assert!(got.is_ok(), "{got:?}");
     }
 }
+
+/// `OP_CHECKMULTISIG` with 21 keys fails only when it runs: `or_d(pk, multi)`
+/// is spent with the first key, so its card is read.
+#[test]
+fn a_card_with_a_way_around_the_multisig_is_read() {
+    let pk = |i| wrap(Tag::Check, node(Tag::PkK, Body::KeyArg { index: i }));
+    let or = |tag, a, b| node(tag, Body::Children(vec![a, b]));
+    let around = |k: u8| {
+        let multi = Body::MultiKeys {
+            k: 2,
+            indices: (1..=k).collect(),
+        };
+        or(Tag::OrD, pk(0), node(Tag::Multi, multi))
+    };
+    for tree in [
+        wrap(Tag::Wsh, around(21)),
+        wrap(Tag::Sh, wrap(Tag::Wsh, around(21))),
+        wrap(Tag::Wsh, or(Tag::OrI, multi(Tag::Multi, 21), pk(21))),
+    ] {
+        let d = card(22, tree);
+        for got in read(&d) {
+            assert_eq!(got.expect("a spendable card is read"), d);
+        }
+        assert!(md_codec::encode_payload(&d).is_err(), "no new card");
+    }
+    // No way around: the multisig runs first, or the script is over 520 bytes.
+    for tree in [
+        wrap(Tag::Wsh, or(Tag::OrD, multi(Tag::Multi, 21), pk(21))),
+        wrap(Tag::Sh, around(16)),
+    ] {
+        let n = if tree.tag == Tag::Sh { 17 } else { 22 };
+        for got in read(&card(n, tree)) {
+            assert!(
+                matches!(got, Err(Error::MultisigKeyCount { .. })),
+                "{got:?}"
+            );
+        }
+    }
+}

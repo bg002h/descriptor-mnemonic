@@ -16,8 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Every derivation path that `md` fills in is named.** `md encode` and `md verify` warn on stderr when a key was given without a path and md wrote, or compared against, the standard one for the script type; `md compose` warns that the paths in its template are not read from any key; seating a key card names a path the policy card did not state. `--json` carries the same as `filled_origins`. md cannot tell a purpose or a script type from a key, so check the named path.
 - `md verify` refuses (exit 2) a path it would fill in itself that the key's header contradicts.
-- **`--path` names every stated path it replaces.** `md encode` and `md verify` print a warning with the old and the new path for each key whose path in the template `--path` changes. No advice of md names `--path` where a key of the template states a path: it puts one path on every key, and following it made a wrong card.
-- A multisig with more keys than anyone can spend (over 20, over 15 under a bare `sh`) is not read: every verb that reads a card refuses it, naming the count and the limit.
+- **`--path` names every stated path it replaces.** `md encode` and `md verify` print a warning with the old and the new path for each key whose path in the template `--path` changes. No advice on making a card names `--path`: it puts one path on every key, and following it made a wrong card.
+- A card that nobody can spend because of a multisig with too many keys (over 20, over 15 under a bare `sh`) is not read: every verb that reads a card refuses it, naming the count and the limit.
 
 ## md-cli [0.26.0] — 2026-12-24
 
@@ -111,7 +111,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Security
 
-- **BREAKING: a multisig that nobody can spend is not read.** `decode_payload`, `decode_md1_string`, `reassemble` and their `_with_opts` forms refuse a `multi` or `sortedmulti` of more than 20 keys, or more than 15 under a bare `sh`, nested or not, with the new `Error::MultisigKeyCount { keys, max }`. `multi_a` is not limited by it. The writers of new cards, which already refused these, now return the same error instead of `Error::NotMiniscript`. An exhaustive match on `Error` needs a new arm.
+- **BREAKING: a multisig that nobody can spend is not read.** `decode_payload`, `decode_md1_string`, `reassemble` and their `_with_opts` forms refuse a `multi` or `sortedmulti` of more than 20 keys, or more than 15 under a bare `sh`, nested or not, when no spend can avoid it, with the new `Error::MultisigKeyCount { keys, max }`. `multi_a` is not limited by it. The writers of new cards, which already refused these, now return the same error instead of `Error::NotMiniscript`. An exhaustive match on `Error` needs a new arm.
 
 ## md-codec [0.52.0] — 2026-12-24
 

@@ -589,7 +589,7 @@ fn emit_md1_card(
     // refuses every other input mode), so F-227's keyless-template case
     // cannot arise, and F-410 reads `args.template`, which this path never
     // has.
-    crate::cmd::encode::emit_pathless_advisory(descriptor, false, &mut std::io::stderr());
+    crate::cmd::encode::emit_pathless_advisory(descriptor, &mut std::io::stderr());
     // A keyed card is watch-only material: public keys only, no spend.
     crate::keyless_advisory::emit_card_advisories(descriptor, &mut std::io::stderr());
     Ok(0)

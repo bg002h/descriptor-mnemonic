@@ -25,8 +25,9 @@ pub fn run(
     // error, and `md bytecode` has no flag that could supply the origin.
     //
     // Both routes below were RUN before being named: `md decode` on that exact
-    // md1 prints the policy, and re-minting the same policy with `--path bip84`
-    // produces a card `md bytecode` reads (payload-bits: 338).
+    // md1 prints the policy, and re-minting the same policy with each key's
+    // path after its placeholder produces a card `md bytecode` reads. Never
+    // `--path` here: it puts one path on every key.
     let descriptor = decoded.map_err(|e| {
         // The EXIT CODE and the error type do not move -- only the guidance is
         // added, on its own stderr line, so nothing downstream changes.
@@ -37,8 +38,9 @@ pub fn run(
                  It is NOT corrupt -- `md decode` reads this same card and shows the origin \
                  as «unspecified — supply on restore». `md bytecode` has no flag that can \
                  supply one, so either:\n      \
-                 \x20   md decode <the same card>          # read what it holds\n      \
-                 \x20   md encode <policy> --path bip84    # mint a card carrying an origin"
+                 \x20   md decode <the same card>    # read what it holds\n      \
+                 \x20   md encode <policy>           # with each key's own path after its \
+                 placeholder (@N/PATH/<0;1>/*, with ' and not h)"
             );
         }
         CliError::Codec(e)
