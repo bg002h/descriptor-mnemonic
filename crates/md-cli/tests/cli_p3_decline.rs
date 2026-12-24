@@ -6,8 +6,8 @@
 //! P3 deliberately declined, or by widening a rule §6 scoped narrowly. Each one
 //! names the ruling it rests on, so a future reader cannot delete it as noise.
 //!
-//! `md` adopts `write::write_private` and (FIX_bh1119_md_out_names_input) `write::same_file` with
-//! `write::Endpoint`, and declines the crate's other items.
+//! `md` adopts `write::write_private` and (FIX_bh1119_md_out_names_input)
+//! `write::same_file` with `write::Endpoint`, and declines the crate's other items.
 
 use assert_cmd::Command;
 
