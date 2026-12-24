@@ -46,6 +46,12 @@ md-cli 0.22.1 or later. See the CHANGELOG for the full text.
 
 ### CLI consumers (md-cli)
 
+- In 0.22.0, `md encode` and `md descriptor --emit md1` warn when a card
+  carries fingerprints. `md decode` and `md inspect` flag the privacy risk.
+- In 0.22.0, `md compose` and `md descriptor` report no coordinator verdict
+  for an incomplete threshold summary. The decaying multisig verdict for
+  Liana now says "unproven".
+
 - **BREAKING: exit codes follow the constellation exit-code spec** (0.22.0).
   0 is success, 64 a bad command line (nothing ran), 101 an internal error;
   otherwise the status is a sum of 1 (a check said no), 2 (an input is invalid),
