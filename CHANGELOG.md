@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+## md-cli [0.26.0] — 2026-12-24
+
 ### Added
 
 - `--accept-coin-type-mismatch` on `md address`, `md descriptor`, `md decompose` and `md encode`.
@@ -91,6 +93,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   same refusal and exit 64 as before. Flag change: the toolkit manual and the mnemonic-gui md schema mirror follow.
 
 ## md-codec [Unreleased]
+
+## md-codec [0.52.0] — 2026-12-24
 
 ### Changed
 
