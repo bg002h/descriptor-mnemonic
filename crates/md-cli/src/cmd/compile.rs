@@ -16,7 +16,8 @@ pub fn run(
     if let Ok(d) = crate::parse::template::parse_template(&template, &[], &[]) {
         if super::encode::check_over_non_key(&d.tree) {
             eprintln!(
-                "note: md1 cannot carry this template because c: wraps more than a single key. For a new any-one-of-three segwitv0 wallet, try thresh(1,pk(@0),pk(@1),pk(@2)). This changes the script and addresses. Never substitute it for a funded wallet."
+                "note: md1 cannot carry this template because c: wraps more than a single key. {}",
+                super::encode::CHECK_OVER_NON_KEY_REMEDY
             );
         }
     }

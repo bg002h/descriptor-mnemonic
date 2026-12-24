@@ -376,6 +376,55 @@ fn positional_stdin_matches_policy_argument() {
     }
 }
 
+/// `address` and `descriptor` have no `--in`, so the terminal hint must not
+/// name it; the form it does name (`- < FILE`) is run by the test above.
+#[cfg(target_os = "linux")]
+#[test]
+fn terminal_hint_names_a_form_the_verb_has() {
+    for verb in ["address", "descriptor"] {
+        let mut fds = [0; 2];
+        let null = std::ptr::null_mut();
+        // SAFETY: openpty fills `fds`; every other argument may be null.
+        let rc = unsafe { libc::openpty(&mut fds[0], &mut fds[1], null, null.cast(), null.cast()) };
+        assert_eq!(rc, 0);
+        use std::os::fd::FromRawFd;
+        // SAFETY: both descriptors are open and owned here only.
+        let (mut master, slave) = unsafe {
+            (
+                std::fs::File::from_raw_fd(fds[0]),
+                std::fs::File::from_raw_fd(fds[1]),
+            )
+        };
+        // Ctrl-D at the start of a line ends the input.
+        std::io::Write::write_all(&mut master, b"\x04").unwrap();
+        let o = std::process::Command::new(env!("CARGO_BIN_EXE_md"))
+            .args([verb, "-"])
+            .stdin(slave)
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert!(err.contains("Ctrl-D"), "{err}");
+        assert!(!err.contains("--in"), "{err}");
+        assert!(err.contains("- < FILE"), "{err}");
+    }
+}
+
+#[test]
+fn a_dash_beside_another_card_is_stdin_not_a_card() {
+    for verb in ["address", "descriptor"] {
+        let two = md(&[verb.into(), "-".into(), "-".into()]);
+        assert_eq!(two.code, 64, "{}", two.stderr);
+        let mut cmd = assert_cmd::Command::new(env!("CARGO_BIN_EXE_md"));
+        let o = cmd
+            .args([verb, POLICY, "-"])
+            .write_stdin("")
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert!(!err.contains("does not start with HRP"), "{err}");
+    }
+}
+
 #[test]
 fn uppercase_mk1_file_matches_inline() {
     let upper: Vec<_> = TEST.iter().map(|s| s.to_ascii_uppercase()).collect();

@@ -618,6 +618,13 @@ pub fn mint_md1_cards(
     }
 }
 
+pub(crate) const CHECK_OVER_NON_KEY_REMEDY: &str = "For a new wallet that any one key can \
+    always spend, compile `thresh(1,pk(@0),pk(@1),pk(@2))`, with one `pk` per key. For any other \
+    new wallet, keep the template and move the check onto each key: write \
+    `or_i(pkh(A),pkh(B))` for `c:or_i(pk_h(A),pk_h(B))`, or `and_v(v:pk(A),pk(B))` for \
+    `c:and_v(v:pk(A),pk_k(B))`. Either way the script and the addresses change: never use it for \
+    a wallet that has received funds.";
+
 pub(crate) fn check_over_non_key(n: &Node) -> bool {
     let kids: &[Node] = match &n.body {
         Body::Children(c) => c,
@@ -665,10 +672,9 @@ pub(crate) fn refuse_unrestorable_card(descriptor: &Descriptor) -> Result<(), Cl
              `c:pk_k(K)` as the bare key and reads every bare key back as `c:pk_k(K)`, so \
              the inner keys of such a `c:` come back already checked and the card could \
              never be turned into a descriptor or an address. md1 cannot carry this \
-             script. For a new any-one-of-three wallet, compiling `thresh(1,pk(@0),pk(@1),pk(@2))` in segwitv0 gives multi(1,...). This \
-             is a different script with different addresses: use it only for a wallet \
-             that has not received funds yet."
-                .into(),
+             script. "
+                .to_string()
+                + CHECK_OVER_NON_KEY_REMEDY,
         ));
     }
     if descriptor.is_wallet_policy() {

@@ -412,7 +412,7 @@ enum Command {
     #[command(after_long_help = "EXAMPLES:\n  $ md descriptor md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj\n  wpkh([73c5da0a/48'/0'/0'/2']xpub6DXuQW1Q2JpZxsEnFKrPvDuiRMmQgU4fzHU1wsvM5EqgGAWRJ3cmwbtS8u1HQjrEHg3YFb7XGnFovPydJ8qpaGNNd2hSEPoheWd27EABdGH/<0;1>/*)#78r8grf2",
               group = clap::ArgGroup::new("descriptor_input").required(true).multiple(true).args(["phrases", "template", "from_mk1"]))]
     Descriptor {
-        /// One or more md1 phrases. Mutually exclusive with --template.
+        /// One or more md1 phrases, or `-` to read them from stdin. Mutually exclusive with --template.
         #[arg(num_args = 0..)]
         phrases: Vec<String>,
         /// BIP 388 template. Requires at least one --key. Mutually exclusive with phrases.
@@ -676,7 +676,7 @@ enum Command {
     #[command(after_long_help = "EXAMPLES:\n  $ md address md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj\n  bc1qtncy45g8qy8laah6jvxn6ppvj0s9rluxj5uxf6",
               group = clap::ArgGroup::new("address_input").required(true).multiple(true).args(["phrases", "template", "from_mk1"]))]
     Address {
-        /// One or more md1 phrases. Mutually exclusive with --template.
+        /// One or more md1 phrases, or `-` to read them from stdin. Mutually exclusive with --template.
         #[arg(num_args = 0..)]
         phrases: Vec<String>,
         /// BIP 388 template. Requires at least one --key. Mutually exclusive with phrases.
@@ -966,7 +966,7 @@ fn render_cards(
     mk_file: Option<&std::path::Path>,
     verify: Option<&str>,
 ) -> Result<Vec<String>, CliError> {
-    if phrases != ["-"] {
+    if !phrases.iter().any(|p| p == "-") {
         return Ok(phrases);
     }
     if mk_file == Some(std::path::Path::new("-")) || verify == Some("-") {
@@ -974,7 +974,8 @@ fn render_cards(
             "The md1 card and another input both read stdin. Give `-` to only one input.".into(),
         ));
     }
-    cmd::read_md1_strings(&phrases, "--in")
+    // These verbs have no `--in`: the terminal hint names the shell form.
+    cmd::read_md1_strings(&phrases, "- <")
 }
 
 /// Merge `--from-mk1` values with `--from-mk1-file`'s lines. Both channels

@@ -13,6 +13,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+### Added
+
+- `md address -` and `md descriptor -` read the md1 strings from stdin, one per line.
+- `md bytecode` prints the notes `md decode` prints about a key without a recorded path and about fingerprints. They go to stderr; stdout and `--json` do not change.
+- A card of a wire version this release does not read: the refusal adds `Keep the card. Use a version of md that reads it.`
+- `md compile` says on stderr when md1 cannot carry the template it printed, and names what to write instead for a new wallet.
+
+### Changed
+
+- `md encode --context` without `--from-policy` is a usage error (exit 64). It was ignored before.
+- `--json` in a build without the `json` feature is refused.
+- `md encode --in -` with a template on more than one line says that one line is expected.
+- `--from-mk1-file` accepts key cards written in capitals.
+
 ## md-cli [0.26.1] — 2026-12-24
 
 ### Changed
