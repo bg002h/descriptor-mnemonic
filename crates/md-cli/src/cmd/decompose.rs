@@ -12,7 +12,7 @@ use crate::error::CliError;
 /// next command wants (`--emit keys > keys.txt` is a `mk encode --keys` file).
 #[derive(Copy, Clone, Debug, PartialEq, Eq, clap::ValueEnum)]
 pub enum Emit {
-    /// Template, key lines and fingerprint flags, under `#` headers.
+    /// Template, key lines and fingerprint flags, under `#` headers. Like `template`, this default refuses fixed paths.
     All,
     /// The keyless BIP-388 template alone, one line, no checksum. REFUSES when a key's use-site is one an md1 card cannot hold (a fixed step such as `/0/*`, or none).
     Template,
