@@ -572,8 +572,8 @@ fn stdio_r75_replaced_line_for_a_regular_file_under_dev_shm() {
     assert_stdout_is("R75", 0, "1\n");
 }
 
-#[cfg(target_os = "linux")]
-// macOS does not resolve /dev/stdin to the redirected file (the run exits 0), so the exit-8 refusal is Linux only.
+#[cfg(unix)]
+// MD-12 checks stdin aliases on every supported Unix.
 #[test]
 fn stdio_r76_in_dev_stdin_same_file_still_refused() {
     let o = run("R76");
