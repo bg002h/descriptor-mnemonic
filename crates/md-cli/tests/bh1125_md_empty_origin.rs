@@ -404,3 +404,31 @@ fn verify_names_the_coin_zero_path_for_an_old_card_made_with_a_named_path_off_ma
     assert_eq!((code, out.as_str()), (0, "OK\n"), "{err}");
     assert!(!err.contains("note: --path"), "{err}");
 }
+
+#[test]
+fn bytecode_warns_once_for_unrecorded_keyed_origin_and_fingerprint() {
+    let card = legacy_keyed_elided_card();
+    for json in [false, true] {
+        if json && !cfg!(feature = "json") {
+            continue;
+        }
+        let mut args = vec!["bytecode"];
+        if json {
+            args.push("--json");
+        }
+        args.extend(card.iter().map(String::as_str));
+        let (status, out, err) = run(&args);
+        assert_eq!(status, 0, "{err}");
+        assert_eq!(err.matches(MISSING).count(), 1, "{err}");
+        assert_eq!(
+            err.matches("the fingerprints shown are privacy-sensitive")
+                .count(),
+            1,
+            "{err}"
+        );
+        assert!(!out.contains("privacy-sensitive") && !out.contains(MISSING));
+    }
+    let (status, _, err) = run(&["bytecode", KEYLESS_WPKH]);
+    assert_eq!(status, 0, "{err}");
+    assert!(!err.contains("privacy-sensitive") && !err.contains(MISSING));
+}

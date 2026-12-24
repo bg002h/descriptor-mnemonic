@@ -117,7 +117,7 @@ fn a2_bare_placeholder_refused_at_mint() {
             err,
             format!(
                 "md: unsupported: @{i} has no use-site tail, which an md1 card cannot hold: the \
-                 card records every key as ranged, so a card minted from this template would \
+                 card records every key as ranged, so the template would \
                  describe `@{i}/*`, a different wallet from the single key `@{i}` names. Write \
                  `@{i}/<0;1>/*` for a receive and change pair, or `@{i}/*` for one ranged \
                  chain.\n"
@@ -409,4 +409,20 @@ fn refuse_new_zero_wait_and_explain_the_recorded_value_on_read() {
         assert!(!out.is_empty());
         assert!(err.contains("no waiting time"), "{err}");
     }
+}
+
+#[test]
+#[cfg(feature = "cli-compiler")]
+fn compile_warns_for_unrepresentable_check() {
+    let (code, template, err) = run(&[
+        "compile",
+        "or(pk(@0/<0;1>/*),or(pk(@1/<0;1>/*),pk(@2/<0;1>/*)))",
+        "--context",
+        "segwitv0",
+    ]);
+    assert_eq!(code, 0, "{err}");
+    assert!(err.contains("md1 cannot carry"), "{template}: {err}");
+    let (code, _, err) = run(&["encode", template.trim(), "--path", "bip48"]);
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("thresh(1,"), "{err}");
 }

@@ -64,7 +64,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - **Named `--path` forms follow the network (MD-07; md-cli 0.24.0).** `--path bip44|48|49|84|86` on `encode`, `verify` and `address` records coin type `1'` on testnet, signet and regtest (BIP-44, BIP-48 and the md BIP's canonical origin), as the default without `--path` already did. Mainnet output is unchanged. `md verify` of an older off-mainnet card made with a named `--path` now ends its MISMATCH message with a note naming the coin-0 path to pass instead. Help text and README say so.
-- **New backups are checked before they are written (MD-01, MD-02, MD-08).** `md encode` and `md descriptor --emit md1` refuse a policy that fails the miniscript type check, a keyed card with a key whose origin is missing, and a relative lock whose low 16 bits are 0 (it waits no time; exit 8, `md: older(<v>) is not what consensus enforces ...`). `md decode` and `md inspect` of an existing card with such a lock print a zero-delay warning.
+- **New backups are checked before they are written (MD-01, MD-02, MD-08).** The codec now checks policy types at mint time. The 0.23.0 CLI parser already refused untyped templates with exit 2. `md encode` and `md descriptor --emit md1` refuse a policy that fails the miniscript type check, a keyed card with a key whose origin is missing, and a relative lock whose low 16 bits are 0 (it waits no time; exit 8, `md: older(<v>) is not what consensus enforces ...`). `md decode` and `md inspect` of an existing card with such a lock print a zero-delay warning.
 - **The fingerprint privacy note prints before the card is written and before the watch-only note (MD-10).**
 - **`md verify` explains itself (MD-04, MD-06).** The comparison form no longer depends on the mint policy, and two stderr notes (an implied trailing `/*`, a keyed card that records no origin) say what a match does and does not prove. Exit status is unchanged.
 - **Seating and display (MD-05, MD-11).** Seating strips display separators (whitespace, hyphens, commas) before it deduplicates card strings, so two spellings of one card count once; a shell word that holds a control, direction mark or line separator character is hidden from the printed line.
@@ -175,7 +175,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [0.22.0] — 2026-11-30
 
-Pins md-codec `=0.49.0`. Not tagged or published.
+Pins md-codec `=0.49.0`. Tagged `descriptor-mnemonic-md-cli-v0.22.0`. The workflow published no archives (see 0.22.1).
+A decaying-multisig shape refusal now begins
+with `scheme:` instead of `preset:` (see md-codec 0.49.0).
 
 ### Changed
 
@@ -373,8 +375,8 @@ Pins md-codec `=0.49.0`. Not tagged or published.
 ## md-codec [0.49.0] — 2026-11-30
 
 Minor bump: `Branch` gains a public field and is now `#[non_exhaustive]`, `SkeletonError` gains the variant
-`NotMiniscript`, and `policy_shape` returns `complete == false` for some shapes it summarised before. Not tagged or
-published.
+`NotMiniscript`, and `policy_shape` returns `complete == false` for some shapes it summarised before. Tagged
+`md-codec-v0.49.0`.
 
 ### Changed
 - `ComposeError::PresetShape` now displays `scheme: <why>` instead of `preset: <why>`, matching `md compose --scheme`

@@ -86,6 +86,7 @@ fn verify_mismatch_returns_1() {
 #[test]
 fn a_mismatch_caused_by_missing_fingerprints_says_so() {
     const TMPL: &str = "wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))";
+    // Synthetic headers, not derived at the stated child number.
     // Depth-4 keys whose header child number is 2', so they agree with the
     // canonical `m/48'/0'/0'/2'` md encode now writes for this shape (bug hunt
     // 2026-11-25 md#1/md#2; the earlier fixtures carried child 1').

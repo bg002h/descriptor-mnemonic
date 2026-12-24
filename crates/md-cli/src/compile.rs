@@ -80,7 +80,7 @@ fn check_or_depth(depth: usize, what: &str) -> Result<(), CompileError> {
         return Err(CompileError::Compile(format!(
             "{what} nests {depth} `or`s; the policy compiler's time doubles with each nested \
              `or`, so more than {MAX_OR_DEPTH} is refused rather than left running. Write the \
-             alternatives as one thresh(1,...): or(A,or(B,C)) is thresh(1,A,B,C). When an `and` \
+             alternatives as one thresh(1,...): or(A,or(B,C)) is thresh(1,A,B,C). The device shows no summary when one of the alternatives is itself a compound condition. When an `and` \
              stands between the nested `or`s, thresh(1,...) cannot join them without repeating a \
              key; write the descriptor as a miniscript template instead and give it to md encode."
         )));

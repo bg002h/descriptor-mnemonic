@@ -689,6 +689,13 @@ fn self_test_bad_sortedmultia_wsh_leaf() {
     // capability. Its tap-leaf sibling below now converts; this one must not,
     // or the fix widened admission into segwit v0.
     let d = descriptor_with_pubkeys(wrap(Tag::Wsh, multikeys(Tag::SortedMultiA, 1, vec![0, 1])));
+    let err = to_miniscript_descriptor(&canon(&d), 0)
+        .unwrap_err()
+        .to_string();
+    assert!(
+        err.contains("tap-leaf root") && !err.contains("unimplemented"),
+        "{err}"
+    );
     assert_p7_clean_refusal(&d);
 }
 

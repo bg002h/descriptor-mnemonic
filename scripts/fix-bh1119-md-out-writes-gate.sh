@@ -6,7 +6,7 @@
 #   base). Every step runs; exit 0 only if all passed, else exit 1 after printing the failed step names.
 # Steps: 1 build md-cli, then rows o1 o3 o4 o6 o8 o10 o11 o13 o15 as printed commands against the built
 #   md (exit code, stdout, exact stderr, file bytes; FSIZE rows by prlimit); 2 the repo CI set (ci.yml);
-#   3 the vendor-freshness gate (network for its check 4).
+#   2h the vendor-freshness gate (network for its check 4).
 # Exit codes (2026-11-26): an --out write failure now expects 32 and a codec error 2, after the
 #   constellation exit-code cutover (mnemonic-engrave design/SPEC_constellation_exit_codes.md);
 #   both were 1 when this fix landed.
@@ -120,7 +120,7 @@ step "2j code-docs test" bash ci/code-docs-check.test.sh
 step "2k code-docs check" bash ci/code-docs-check.sh
 
 # Step 3
-step "3 vendor-freshness" bash ci/repro/vendor-freshness.sh
+step "2h vendor-freshness" bash ci/repro/vendor-freshness.sh
 
 if [ ${#failed[@]} -ne 0 ]; then
   echo "GATE FAILED steps: ${failed[*]}"

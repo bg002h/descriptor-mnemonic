@@ -121,6 +121,9 @@ Each of X1, X2, X3, H2, H3, M3 and C1 gets a `design/WORDING_REVIEW.md` row (dir
 
 ## 4. TRACE rows (RED on the base; GREEN after the build)
 
+The base column records 5aab2405. With #9 applied at 38e744ed, n2, n5, n23, n24,
+n25 and n26 have the same exit codes but different file contents.
+
 New file `crates/md-cli/tests/bh1119_md_out_names_input.rs`, one test function per row, named exactly as the "test"
 column. Rows n2, n3, n7 and n9-n27 carry `#[cfg(unix)]`
 (hard links, symlinks, `/dev/stdout` and a redirected stdin or stdout are Unix-only for io-lib's `same_file`,

@@ -151,6 +151,7 @@ fn o3_out_write_error_text_and_exit() {
 #[test]
 fn o4_read_only_dir_refuses_and_keeps_file() {
     if unsafe { libc::geteuid() } == 0 {
+        eprintln!("skipping o4: root bypasses directory permissions");
         return;
     }
     let d = tempfile::tempdir().unwrap();
@@ -251,6 +252,7 @@ fn o8_json_with_unwritable_out_fails() {
 #[test]
 fn o9_json_with_out_and_full_stdout_keeps_file() {
     if !Path::new("/dev/full").exists() {
+        eprintln!("skipping o9: /dev/full is unavailable");
         return;
     }
     let d = tempfile::tempdir().unwrap();
@@ -344,7 +346,7 @@ fn o14_failed_policy_id_json_out_keeps_prior_file() {
 }
 
 /// Run `encode T --out <out>` with RLIMIT_FSIZE 0 and stdout appended to `s.txt` (`OLD BACKUP\n`);
-/// the stream is the target, so md must say nothing about the disk. Skips off Linux.
+/// the stream is the target, so md must say nothing about the disk. Skips where `/dev/stdout` is absent.
 fn alias_row(out_of: impl Fn(&Path) -> std::path::PathBuf) {
     if !Path::new("/dev/stdout").exists() {
         return;
@@ -380,7 +382,7 @@ fn o15b_symlink_to_stdout() {
     });
 }
 
-// /proc/self/fd exists on Linux only (macOS: ENOENT, run 45538430838).
+// This test uses the Linux /proc/self/fd interface.
 #[cfg(target_os = "linux")]
 #[test]
 fn o15c_proc_fd_name() {
@@ -389,7 +391,7 @@ fn o15c_proc_fd_name() {
 
 #[test]
 fn o15d_dir_symlink_to_dev() {
-    // dl -> /dev: neither the typed path nor a hop starts with /dev/; the canonical parent does.
+    // dl -> /dev: both the hop walk and the canonical parent can identify the alias.
     alias_row(|d| {
         std::os::unix::fs::symlink("/dev", d.join("dl")).unwrap();
         d.join("dl").join("stdout")
@@ -429,9 +431,6 @@ fn o15_stdio_alias_onto_a_file_names_no_state() {
     assert_eq!(std::fs::read_to_string(&sfile).unwrap(), "OLD BACKUP\n");
 }
 
-const SAME_AS_IN: &str = "md: the --out file is the same file as the --in file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
-const SAME_AS_MK1: &str = "md: the --out file is the same file as the --from-mk1-file file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
-const SAME_AS_STDOUT: &str = "md: the --out file and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.\n";
 const MK1_C1: &str = "mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad";
 const MK1_C2: &str =
     "mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u";
@@ -513,3 +512,9 @@ fn md12c_json_out_dev_stdout_onto_a_redirect_is_refused() {
     assert_eq!(se(&o), SAME_AS_STDOUT);
     assert_eq!(std::fs::read_to_string(&f).unwrap(), "");
 }
+
+#[cfg(unix)]
+#[path = "common/same_file.rs"]
+mod same_file;
+#[cfg(unix)]
+use same_file::{SAME_AS_IN, SAME_AS_MK1, SAME_AS_STDOUT};

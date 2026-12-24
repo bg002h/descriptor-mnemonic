@@ -121,7 +121,9 @@ pub fn parse_key(
             } else {
                 "This key is for mainnet: if the wallet is too, rerun with --network mainnet."
             };
-            CliError::Network(format!("--key @{i}: {why}. {rerun}"))
+            CliError::Network(format!(
+                "--key @{i}: {why}. {rerun} Otherwise, export the key again from the signer with the wallet's network chosen."
+            ))
         } else {
             CliError::BadXpub { i, why }
         });
@@ -533,7 +535,7 @@ mod tests {
                 err.to_string(),
                 format!(
                     "--key @0: expected {name} xpub version 043587CF, got 0488B21E. This key is for \
-                     mainnet: if the wallet is too, rerun with --network mainnet."
+                     mainnet: if the wallet is too, rerun with --network mainnet. Otherwise, export the key again from the signer with the wallet's network chosen."
                 )
             );
         }

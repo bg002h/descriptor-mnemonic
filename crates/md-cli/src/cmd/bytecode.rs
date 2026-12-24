@@ -53,6 +53,12 @@ pub fn run(
     crate::parse::reuse::check_descriptor(&descriptor, crate::parse::reuse::Disposition::Warn)?;
     // The card already exists, so the rules for writing a new one do not apply.
     let (bytes, bit_len) = encode_payload_unadmitted(&descriptor)?;
+    crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
+    crate::output_advisory::emit_fingerprint_privacy_note(
+        &descriptor,
+        false,
+        &mut std::io::stderr(),
+    );
 
     #[cfg(feature = "json")]
     if json {

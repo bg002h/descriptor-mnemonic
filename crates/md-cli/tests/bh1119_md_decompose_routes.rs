@@ -179,7 +179,7 @@ fn d10_depth1_wrong_fingerprint() {
     assert_eq!(
         err,
         format!(
-            "md: decompose: --emit commands cannot be produced: no mint route reproduces this descriptor. route 1: {DEPTH_REASON} 1. route 2: mk encode refuses it: origin fingerprint deadbeef does not match the xpub: at depth 1 the xpub's parent is the master key, so the fingerprint must be 73c5da0a. The record pairs a key with an origin that is not its own.. The emissions that mint nothing still work: `--emit template`, `--emit keys`, `--emit descriptor`.\n"
+            "md: decompose: --emit commands cannot be produced: no mint route reproduces this descriptor. route 1: {DEPTH_REASON} 1. route 2: mk encode refuses it: origin fingerprint deadbeef does not match the xpub: at depth 1 the xpub's parent is the master key, so the fingerprint must be 73c5da0a. The record pairs a key with an origin that is not its own. The emissions that mint nothing still work: `--emit template`, `--emit keys`, `--emit descriptor`.\n"
         )
     );
 }

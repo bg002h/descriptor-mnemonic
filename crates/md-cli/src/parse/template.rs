@@ -212,14 +212,14 @@ pub(crate) fn refuse_placeholder_without_wildcard(template: &str) -> Result<(), 
                 let alts = m.as_str();
                 format!(
                     "@{i} has use-site `/<{alts}>` with no trailing `/*`, which an md1 card \
-                     cannot hold: the card records every key as ranged, so a card minted from \
-                     this template would describe `@{i}/<{alts}>/*`, a different wallet. Write \
+                     cannot hold: the card records every key as ranged, so this \
+                     template would describe `@{i}/<{alts}>/*`, a different wallet. Write \
                      `@{i}/<{alts}>/*` if that is the wallet you mean."
                 )
             }
             None => format!(
                 "@{i} has no use-site tail, which an md1 card cannot hold: the card records \
-                 every key as ranged, so a card minted from this template would describe \
+                 every key as ranged, so the template would describe \
                  `@{i}/*`, a different wallet from the single key `@{i}` names. Write \
                  `@{i}/<0;1>/*` for a receive and change pair, or `@{i}/*` for one ranged \
                  chain."
@@ -1476,8 +1476,9 @@ use miniscript::{Descriptor as MsDescriptor, DescriptorPublicKey};
 /// Walk the miniscript Descriptor's outermost wrapper and emit a `Node`.
 ///
 /// MIRRORED in `mnemonic-toolkit` `crates/mnemonic-toolkit/src/parse_descriptor.rs`
-/// (the toolkit's descriptor-string walker, with `make_use_site_path` and the
-/// `/**` desugar); the two must agree on the md1 bytes they emit. A change to
+/// (the descriptor walker and `make_use_site_path`). Both expand `/**` before
+/// walking: `expand_literal_double_star` in the toolkit, `desugar_double_wildcard`
+/// here. The two must agree on the md1 bytes they emit. A change to
 /// this walker or those helpers needs the same change there (see
 /// `design/FOLLOWUPS.md` `toolkit-check-pkk-non-tap-non-canonical`).
 fn walk_root(
@@ -3282,6 +3283,12 @@ fn is_bare_keypath_tr(head: &str) -> bool {
 
 #[cfg(test)]
 mod entry_tests {
+    #[test]
+    fn marker_checksum_is_checked_at_parser_entry() {
+        let body = "tr(UNSPENDABLE(liana),pk(@0/<0;1>/*))";
+        parse_template(&format!("{body}#vexl6448"), &[], &[]).unwrap();
+        assert!(parse_template(&format!("{body}#6vcyxrvp"), &[], &[]).is_err());
+    }
     use super::*;
 
     #[test]

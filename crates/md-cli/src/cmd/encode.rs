@@ -112,7 +112,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         args.experimental,
         args.network,
     )?;
-    if args.experimental {
+    if args.experimental
+        && md_codec::validate::validate_relative_timelocks(&descriptor.tree).is_ok()
+    {
         // F-599: this warning used to fire on the FLAG and never consult the
         // DESCRIPTOR, so `md encode --in pk.tmpl --experimental` on
         // `wpkh(@0/<0;1>/*)` -- a single-key wallet whose one spend path needs
@@ -616,6 +618,27 @@ pub fn mint_md1_cards(
     }
 }
 
+pub(crate) fn check_over_non_key(n: &Node) -> bool {
+    let kids: &[Node] = match &n.body {
+        Body::Children(c) => c,
+        Body::Variable { children, .. } => children,
+        Body::Tr { tree: Some(t), .. } => std::slice::from_ref(t.as_ref()),
+        _ => &[],
+    };
+    if n.tag == Tag::Check
+        && !matches!(
+            kids,
+            [Node {
+                tag: Tag::PkK | Tag::PkH,
+                body: Body::KeyArg { .. },
+            }]
+        )
+    {
+        return true;
+    }
+    kids.iter().any(check_over_non_key)
+}
+
 /// Mint-time refusals (bug hunt 2026-11-25) for cards md would mint and then
 /// could not turn back into a wallet. Run by [`mint_md1_cards`], so every md
 /// minting surface (`md encode`, `md descriptor --emit md1`) applies them, and
@@ -635,26 +658,6 @@ pub fn mint_md1_cards(
 ///   how a WIF (a single fixed key) is written as an "xpub", and its children
 ///   are keys no wallet watches. `mk address`/`mk derive` refuse such a card.
 pub(crate) fn refuse_unrestorable_card(descriptor: &Descriptor) -> Result<(), CliError> {
-    fn check_over_non_key(n: &Node) -> bool {
-        let kids: &[Node] = match &n.body {
-            Body::Children(c) => c,
-            Body::Variable { children, .. } => children,
-            Body::Tr { tree: Some(t), .. } => std::slice::from_ref(t.as_ref()),
-            _ => &[],
-        };
-        if n.tag == Tag::Check
-            && !matches!(
-                kids,
-                [Node {
-                    tag: Tag::PkK | Tag::PkH,
-                    body: Body::KeyArg { .. },
-                }]
-            )
-        {
-            return true;
-        }
-        kids.iter().any(check_over_non_key)
-    }
     if check_over_non_key(&descriptor.tree) {
         return Err(CliError::Unsupported(
             "this template wraps a fragment other than a single key in `c:` (for example \
@@ -662,7 +665,7 @@ pub(crate) fn refuse_unrestorable_card(descriptor: &Descriptor) -> Result<(), Cl
              `c:pk_k(K)` as the bare key and reads every bare key back as `c:pk_k(K)`, so \
              the inner keys of such a `c:` come back already checked and the card could \
              never be turned into a descriptor or an address. md1 cannot carry this \
-             script. A spelling with `c:` on each key (for example `or_i(pk(..),pk(..))`) \
+             script. For a new any-one-of-three wallet, compiling `thresh(1,pk(@0),pk(@1),pk(@2))` in segwitv0 gives multi(1,...). This \
              is a different script with different addresses: use it only for a wallet \
              that has not received funds yet."
                 .into(),
@@ -1348,6 +1351,19 @@ mod tests {
             out.matches(OVERRIDE).count(),
             1,
             "the supersession line is said exactly once: {out}"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn cli_mint_checks_types_even_if_parsing_was_bypassed() {
+    // Historical untyped_review_or_b_pk_pk fixture from md-codec.
+    let d =
+        md_codec::decode_md1_string("md1p6dw7sqq9p8rj5kwl9he470qqxp93g2s6548l4cuyzje5").unwrap();
+    for chunked in [false, true] {
+        assert!(
+            matches!(mint_md1_cards(&d,chunked),Err(CliError::Refused(message)) if message.starts_with("the policy fails the miniscript type check:"))
         );
     }
 }

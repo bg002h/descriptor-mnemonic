@@ -100,6 +100,9 @@ fn address_template_mode_emits_bip84_receive_0() {
         ])
         .assert()
         .success()
+        .stderr(format!(
+            "note: network mainnet (--network, default mainnet)\n{WATCH_ONLY_NOTE}\n"
+        ))
         .stdout(predicates::str::contains(
             "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu",
         ));

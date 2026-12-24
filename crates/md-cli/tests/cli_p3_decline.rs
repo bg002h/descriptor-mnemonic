@@ -6,8 +6,8 @@
 //! P3 deliberately declined, or by widening a rule §6 scoped narrowly. Each one
 //! names the ruling it rests on, so a future reader cannot delete it as noise.
 //!
-//! `md` adopts `write::write_private` and (FIX_bh1119_md_out_names_input) `write::same_file` with
-//! `write::Endpoint`, and declines the crate's other items.
+//! `md` adopts `write::write_private` and (FIX_bh1119_md_out_names_input)
+//! `write::same_file` with `write::Endpoint`, and declines the crate's other items.
 
 use assert_cmd::Command;
 
@@ -58,7 +58,7 @@ fn md_cli_sources() -> Vec<(String, String)> {
 /// * `remedy::*` — §4 exempts `md` from the argv refusal by name, so there is
 ///   nothing to print a purge recipe for.
 #[test]
-fn md_adopts_exactly_one_crate_item_and_declines_the_other_ten() {
+fn md_adopts_only_the_reviewed_crate_items() {
     let sources = md_cli_sources();
     assert!(
         sources.len() > 10,

@@ -56,7 +56,7 @@ cargo install --path crates/md-cli --no-default-features
 | `md compose --wrapper <W> (--spend-path <SPEC>... \| --scheme <NAME[,...]>)` | Lower an ordered list of spend paths, or one of six named wallet schemes, under `tr`/`wsh`/`sh-wsh`/`sh` into a keyed wallet-policy template with default origins (`--path`, the old spelling of `--spend-path`, and `--preset`, the old spelling of `--scheme`, are still accepted). `--json` for the machine-readable form (with the scheme's parameters, under the key `preset`). `--unspendable liana\|nums` (`tr` only; omitted = `nums`, byte-identical to earlier releases) picks the unspendable internal key when no path supplies a real one: `liana` is Liana's own derived key, which Liana needs to import the wallet. Prints a coordinator verdict on stderr (Liana, Nunchuk, Bitcoin Core, verified versions only); when every coordinator refuses, compose refuses and names `--md-only`. |
 | `md shape-key (<MD1>... \| --descriptor <MULTIPATH-DESCRIPTOR>)` | Print the policy's shape key, the coordinator-independent summary the verdict table is keyed by. |
 | `md vectors [--out DIR]` | Regenerate the project's deterministic test-vector corpus (maintainer tool). |
-| `md repair <STRING>...` | BCH error-correct one or more md1 strings (up to 4 substitution errors per chunk via `BCH(93,80,8)` `t=4` capacity). Atomic per-chunk semantics per plan §1 D28: ANY chunk failing capacity aborts the whole call. Exits 0 when nothing needed correcting, 16 for a correction verified by reassembly (or by it later, for an incomplete set), 20 for a single string's correction (no second check), 22 when a corrected single string still does not decode, and 2 on unrepairable input or a chunk set with a repeated, stray or extra chunk; see the exit table below. `--json` emits a `RepairJson` envelope byte-matching `mnemonic repair --json`. Takes chunked-form and single-string md1 alike (single strings since md-codec v0.35.0). |
+| `md repair <STRING>...` | BCH error-correct one or more md1 strings (up to 4 substitution errors per chunk via `BCH(93,80,8)` `t=4` capacity). Atomic per-chunk semantics per plan §1 D28: ANY chunk failing capacity aborts the whole call. Exits 0 when nothing needed correcting, 16 for a correction verified by reassembly (or by it later, for an incomplete set), 20 for a single string's correction (no second check), 22 when a corrected string or set still does not decode, and 2 on unrepairable input or a chunk set with a repeated, stray or extra chunk; see the exit table below. `--json` emits a `RepairJson` envelope byte-matching `mnemonic repair --json`. Takes chunked-form and single-string md1 alike (single strings since md-codec v0.35.0). |
 | `md compile <EXPR> --context tap\|segwitv0 [--unspendable-key <KEY>]` | Compile a sub-Miniscript-Policy expression into a BIP 388 template. Requires `cli-compiler` feature. `--unspendable-key` is a tap-context-only fallback hint; defaults to BIP-341 NUMS H-point when omitted. |
 
 ### Compile examples
@@ -117,6 +117,11 @@ BSDs. On Windows and other platforms the closed stream is not seen: the
 output is lost and the verb's own code is returned (0 for a clean run).
 
 ### Network selection
+
+When a key’s recorded coin type conflicts with the selected network, md
+refuses with exit 8. Check the origin and intended network first.
+`--accept-coin-type-mismatch` permits this mismatch and prints a warning.
+It does not change the path or override a key-version mismatch.
 
 `md encode`, `md verify`, `md address`, `md descriptor` and `md decompose`
 accept `--network mainnet|testnet|signet|regtest` (default `mainnet`).

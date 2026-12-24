@@ -25,7 +25,8 @@ md-cli 0.22.1 or later. See the CHANGELOG for the full text.
   as `X`/`Y` of `andor`, a `thresh` inside a `thresh`, a `thresh` with a
   `multi`, compound or hashlock child or a key or timelock child outside the
   list of spellings the CHANGELOG gives, and a `thresh` with two key children on
-  one placeholder. A policy that is not valid miniscript has no summary and no
+  one placeholder. This includes a compiled `thresh(1,...)` with a compound
+  alternative such as `and(pk,older(n))`. A policy that is not valid miniscript has no summary and no
   SkeletonKey either. No card, id, address or SkeletonKey text changes for a
   policy that keeps its key.
 - **A build without the `derive` feature gets no summary and no key** (0.49.0):
@@ -45,6 +46,12 @@ md-cli 0.22.1 or later. See the CHANGELOG for the full text.
 
 ### CLI consumers (md-cli)
 
+- In 0.22.0, `md encode` and `md descriptor --emit md1` warn when a card
+  carries fingerprints. `md decode` and `md inspect` flag the privacy risk.
+- In 0.22.0, `md compose` and `md descriptor` report no coordinator verdict
+  for an incomplete threshold summary. The decaying multisig verdict for
+  Liana now says "unproven".
+
 - **BREAKING: exit codes follow the constellation exit-code spec** (0.22.0).
   0 is success, 64 a bad command line (nothing ran), 101 an internal error;
   otherwise the status is a sum of 1 (a check said no), 2 (an input is invalid),
@@ -56,8 +63,9 @@ md-cli 0.22.1 or later. See the CHANGELOG for the full text.
   a template refused only for a path with no signature, an output that is one of
   the inputs); an unreadable input file or failed `--out` write is 32; and
   `descriptor --verify-against` NOT spend-equal is 1 (was 5). `md repair` exits
-  16 for a corrected chunk set, 20 for a corrected single string and 22 for a
-  corrected single string that still does not decode (it was 5). `md repair
+  16 for a corrected chunk set and 20 for a corrected single string (both
+  previously 5). Exit 22 is new for a corrected single string that still
+  does not decode. `md repair
   --json` gains `not_a_card` and `incomplete`.
 - **`md compose --preset` is now `--scheme`** (0.22.0) and **`md compose --path`
   is now `--spend-path`** (0.23.0). The old spellings are still accepted as
@@ -86,8 +94,10 @@ md-cli 0.22.1 or later. See the CHANGELOG for the full text.
   printed the receive descriptor at exit 0.
 - **`md compile` and `md encode --from-policy` write BIP 388's canonical tail on
   a bare placeholder** (0.22.0): `pk(@0)` compiles to `tr(@0/<0;1>/*)`.
-- **A closed stdout is an error** (0.22.0): `md ... >&-` exits 32; it lost its
-  output and exited 0.
+- **A closed stdout is an error** (0.22.0) on Linux, Android, macOS, iOS
+  and the BSDs. A command that writes output exits 32 for `md ... >&-`.
+  On Windows and other platforms the output is lost and the command
+  returns its usual exit code.
 - **`md encode --json --out FILE` writes FILE** (0.22.0), and a failed `--out`
   write no longer destroys the existing file (the write goes to a temporary
   file beside FILE and is renamed over it).
