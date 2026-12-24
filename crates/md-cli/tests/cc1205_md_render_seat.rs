@@ -285,7 +285,7 @@ fn cc1205_md1_template_render_with_a_no_key_path_says_experimental_not_minted() 
 
 // ---- md#2 ----
 
-const MD2_REFUSAL: &str = "md: --key @0: the extended key states depth 3 and child number 0', but the origin this card declares for @0 is `m/84'/1'/5'`, whose step 3 is 5'. An md1 card does not carry a key's depth or child number: a restore rebuilds both from the declared origin, so this card would restore a different xpub under an origin this key was not derived at (`md decompose` and `mk encode` refuse the same record). Declare the origin this key was derived at, in the template or with --path.\n";
+const MD2_REFUSAL: &str = "md: --key @0: the extended key states depth 3 and child number 0', but the origin this card declares for @0 is `m/84'/1'/5'`, whose step 3 is 5'. An md1 card does not carry a key's depth or child number: a restore rebuilds both from the declared origin, so this card would restore a different xpub under an origin this key was not derived at (`md decompose` and `mk encode` refuse the same record). Declare the origin this key was derived at, in the template.\n";
 
 #[test]
 fn cc1205_md2_template_render_refuses_an_origin_the_xpub_header_contradicts() {

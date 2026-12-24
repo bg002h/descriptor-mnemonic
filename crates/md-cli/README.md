@@ -140,6 +140,11 @@ that states no path records none: `md encode` names the standard one, and
 same is in `filled_origins` or `unstated_origins`. Check the named path against
 the one your key was derived at.
 
+`md encode` and `md verify` take `--path` as one path for every key: it
+replaces the paths a template states, and each replacement is named on stderr.
+Where a key states a path, or keys were derived at different paths, write each
+key's path after its placeholder in the template instead.
+
 ### `md repair` — BCH error correction (v0.6.0)
 
 ```sh

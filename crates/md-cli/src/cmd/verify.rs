@@ -59,7 +59,9 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
     )?;
     // Mirrors `md encode --path`; see cmd/address.rs for why a verify without it
     // cannot reach a non-canonical wrapper at all.
-    apply_path_override(&mut expected, args.path, args.network)?;
+    for line in apply_path_override(&mut expected, args.path, args.network)? {
+        eprintln!("{line}");
+    }
     // md#1 (bug hunt 2026-11-25): `md encode` writes a keyed card's missing
     // canonical origin explicitly, so the template is expanded the same way
     // before comparing. A keyless template is unchanged.
@@ -100,9 +102,14 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
             && crate::output_advisory::keyed_slots_without_origin(&decoded).len()
                 == usize::from(decoded.path_decl.n)
         {
+            let how = if crate::parse::path::template_states_a_path(args.template) {
+                "take every path out of the template and pass --path m to verify"
+            } else {
+                "pass --path m to verify"
+            };
             eprintln!(
                 "note: this keyed card records no origin paths. To compare the stored \
-                 representation, pass --path m to verify. A match does not recover the signing path."
+                 representation, {how}. A match does not recover the signing path."
             );
         }
         // F-582: the message named two numbers and no cause, and the most
@@ -157,7 +164,10 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
         // earlier md may hold the coin-0 path. Say so after the MISMATCH line.
         let coin_note = args
             .path
-            .and_then(|p| crate::parse::path::named_path_coin_note(p, args.network))
+            .and_then(|p| {
+                let states = crate::parse::path::template_states_a_path(args.template);
+                crate::parse::path::named_path_coin_note(p, args.network, states)
+            })
             .map(|n| format!("\n{n}"))
             .unwrap_or_default();
         return Err(CliError::Mismatch(format!(

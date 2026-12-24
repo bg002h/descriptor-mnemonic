@@ -54,7 +54,7 @@ fn f220_encode_keyless_names_the_standard_path_and_keeps_the_card() {
          script type is {STD84}."
     );
     assert!(err.contains(&want), "{err}");
-    assert!(err.contains("--path <PATH>"), "{err}");
+    assert!(err.contains("encode again without --path"), "{err}");
 }
 
 #[test]

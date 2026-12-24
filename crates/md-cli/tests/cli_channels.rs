@@ -138,7 +138,7 @@ fn out_suppresses_nothing_on_stderr() {
     );
     assert_eq!(
         out_err,
-        "note: this card has no keys and states no path for @0. The standard path of this script type is m/84'/0'/0' (on a test network m/84'/1'/0'). If a key was derived elsewhere, encode again with --path <PATH>, or write each key's path after its placeholder in the template, so that the card records it.\nnote: stdout is a keyless descriptor template (no keys)\n"
+        "note: this card has no keys and states no path for @0. The standard path of this script type is m/84'/0'/0' (on a test network m/84'/1'/0'). If a key was derived elsewhere, write that key's own path after its placeholder in the template (@N/PATH/<0;1>/*, with ' and not h) and encode again without --path, which puts one path on every key.\nnote: stdout is a keyless descriptor template (no keys)\n"
     );
 }
 

@@ -49,8 +49,9 @@ pub fn filled_on_card_line(d: &Descriptor, filled: &[u8], network: &str) -> Opti
          type, {path}, on the card (coin type for --network {network}). md cannot tell from the \
          key that it was derived there: a key of another purpose or script type is recorded under \
          a wrong path, and a signer will not find it. If {slots} was derived elsewhere, do not \
-         keep this card: encode again with --path <PATH>, or write the path after {slots} in the \
-         template."
+         keep this card: write that key's own path after {slots} in the template \
+         (@N/PATH/<0;1>/*, with ' and not h) and encode again without --path, which puts one \
+         path on every key."
     ))
 }
 
@@ -117,9 +118,9 @@ pub fn unstated_line(d: &Descriptor) -> Option<String> {
     let standard = standard_text(d)?;
     Some(format!(
         "note: this card has no keys and states no path for {slots}. The standard path of this \
-         script type is {standard}. If a key was derived elsewhere, encode again with --path \
-         <PATH>, or write each key's path after its placeholder in the template, so that the card \
-         records it."
+         script type is {standard}. If a key was derived elsewhere, write that key's own path \
+         after its placeholder in the template (@N/PATH/<0;1>/*, with ' and not h) and encode \
+         again without --path, which puts one path on every key."
     ))
 }
 
@@ -145,8 +146,9 @@ pub fn unstated_json(d: &Descriptor) -> Option<serde_json::Value> {
     ))
 }
 
-pub const ENCODE_REMEDY: &str = "if the key was derived elsewhere, encode again with --path <PATH>, \
-                                 or write the path after the placeholder in the template";
+pub const ENCODE_REMEDY: &str = "if the key was derived elsewhere, write its own path after its \
+                                 placeholder in the template and encode again without --path, \
+                                 which puts one path on every key";
 
 /// `md verify`: the card was compared against a path md chose.
 pub fn filled_in_verify_line(d: &Descriptor, filled: &[u8]) -> Option<String> {
@@ -155,9 +157,9 @@ pub fn filled_in_verify_line(d: &Descriptor, filled: &[u8]) -> Option<String> {
     Some(format!(
         "warning: no path was given for {slots}, so md compared the card against the standard one \
          for this script type, {path}. md cannot tell from the key that it was derived there. If \
-         {slots} was derived elsewhere, a card with this path is wrong: verify with --path <PATH> \
-         (or write the path after {slots} in the template), and make a new card if that does not \
-         match."
+         {slots} was derived elsewhere, a card with this path is wrong: write that key's own path \
+         after {slots} in the template (@N/PATH/<0;1>/*, with ' and not h), verify without \
+         --path, which puts one path on every key, and make a new card if that does not match."
     ))
 }
 
@@ -169,12 +171,15 @@ pub fn filled_in_seating_line(d: &Descriptor, filled: &[u8]) -> Option<String> {
     Some(format!(
         "note: the policy card states no path for {slots}, so md wrote {path} for {slots}, the \
          standard one for this script type. Each seated key card states that path; if a key was \
-         derived elsewhere, its key card is wrong: make it again with the right path."
+         derived elsewhere, make its key card again with the right path, and make the policy card \
+         again with each key's path written after its placeholder (@N/PATH/<0;1>/*): this \
+         policy card seats a key card at {path} only."
     ))
 }
 
 pub const SEATING_REMEDY: &str = "the seated key card states this path; if the key was derived \
-                                  elsewhere, make the key card again with the right path";
+                                  elsewhere, make the key card again with the right path, and the \
+                                  policy card again with each key's path in its template";
 
 pub const COMPOSE_REMEDY: &str = "before `md encode`, change the path after the placeholder in the \
                                   template to the one the key was derived at";

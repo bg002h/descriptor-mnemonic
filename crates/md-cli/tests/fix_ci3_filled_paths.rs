@@ -161,7 +161,10 @@ fn bh1125_r1_m4_verify_refuses_a_fill_the_key_header_contradicts() {
     let o = md(&args);
     assert_eq!(o.code, 2, "stdout={} stderr={}", o.stdout, o.stderr);
     assert_eq!(o.stdout, "");
-    assert_names(&o.stderr, &["no origin was given for @0", "--path"]);
+    assert_names(
+        &o.stderr,
+        &["no origin was given for @0", "in the template"],
+    );
 }
 
 #[test]

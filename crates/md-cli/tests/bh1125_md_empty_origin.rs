@@ -134,7 +134,10 @@ fn keyed_mint_refuses_a_key_the_canonical_origin_contradicts() {
         ),
         "{err}"
     );
-    assert!(err.contains("Pass --path"), "{err}");
+    assert!(
+        err.contains("Write the path this key was derived at"),
+        "{err}"
+    );
 }
 
 #[test]
