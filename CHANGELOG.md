@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+### Security
+
+- **Every derivation path that `md` fills in is named.** `md encode` and `md verify` warn on stderr when a key was given without a path and md wrote, or compared against, the standard one for the script type; `md compose` warns that the paths in its template are not read from any key; seating a key card names a path the policy card did not state. `--json` carries the same as `filled_origins`. md cannot tell a purpose or a script type from a key, so check the named path.
+- `md verify` refuses (exit 2) a path it would fill in itself that the key's header contradicts.
+
 ## md-cli [0.26.0] — 2026-12-24
 
 ### Added

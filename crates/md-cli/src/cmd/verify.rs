@@ -64,7 +64,18 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
     // canonical origin explicitly, so the template is expanded the same way
     // before comparing. A keyless template is unchanged.
     if args.path.is_none() {
-        crate::cmd::encode::fill_canonical_origins(&mut expected, args.network);
+        let filled = crate::cmd::encode::fill_canonical_origins(&mut expected, args.network);
+        // bh1125-r1-m4: refuse a filled path the key's header contradicts, and
+        // name the one md filled in. A path the user wrote is not judged here.
+        let filled_keys: Vec<_> = parsed_keys
+            .iter()
+            .filter(|k| filled.contains(&k.i))
+            .cloned()
+            .collect();
+        crate::cmd::encode::refuse_key_origin_contradiction(&expected, &filled_keys, &filled)?;
+        if let Some(line) = crate::origin_notes::filled_in_verify_line(&expected, &filled) {
+            eprintln!("{line}");
+        }
     }
     // F-639 (F-449 stage 2): verify COMPARES two serialisations and mints
     // nothing, so neither side goes through mint-time admission policy --

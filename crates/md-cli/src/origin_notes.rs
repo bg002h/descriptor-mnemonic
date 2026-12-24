@@ -1,0 +1,132 @@
+//! What md says about a derivation path that nobody gave it
+//! (`bh1125-r1-m4-fill-unannounced`): every path md fills in itself is named,
+//! with the value and the way to give the right one. A key's header carries
+//! its depth and child number only, so md cannot tell a purpose or a script
+//! type from the key; only the holder can.
+
+use md_codec::encode::Descriptor;
+use md_codec::origin_path::OriginPath;
+
+/// `m/84'/0'/0'`, the form `md decode` and `md inspect` print.
+pub fn path_text(p: &OriginPath) -> String {
+    let mut s = String::from("m");
+    for c in &p.components {
+        s.push('/');
+        s.push_str(&c.value.to_string());
+        if c.hardened {
+            s.push('\'');
+        }
+    }
+    s
+}
+
+/// `@0, @1`.
+pub fn slots_text(slots: &[u8]) -> String {
+    slots
+        .iter()
+        .map(|i| format!("@{i}"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The path written for the filled slots. md fills the one canonical path of
+/// the wrapper, so every filled slot holds the same one.
+fn filled_path(d: &Descriptor, filled: &[u8]) -> Option<String> {
+    let expanded = md_codec::canonicalize::expand_per_at_n(d).ok()?;
+    let first = filled.first()?;
+    expanded
+        .iter()
+        .find(|e| e.idx == *first)
+        .map(|e| path_text(&e.origin_path))
+}
+
+/// `md encode`: the card about to be written holds a path md chose.
+pub fn filled_on_card_line(d: &Descriptor, filled: &[u8], network: &str) -> Option<String> {
+    let path = filled_path(d, filled)?;
+    let slots = slots_text(filled);
+    Some(format!(
+        "warning: no path was given for {slots}, so md wrote the standard one for this script \
+         type, {path}, on the card (coin type for --network {network}). md cannot tell from the \
+         key that it was derived there: a key of another purpose or script type is recorded under \
+         a wrong path, and a signer will not find it. If {slots} was derived elsewhere, do not \
+         keep this card: encode again with --path <PATH>, or write the path after {slots} in the \
+         template."
+    ))
+}
+
+/// The `filled_origins` member of `md encode --json`.
+#[cfg(feature = "json")]
+pub fn filled_json(d: &Descriptor, filled: &[u8], remedy: &str) -> Option<serde_json::Value> {
+    let path = filled_path(d, filled)?;
+    Some(serde_json::Value::Array(
+        filled
+            .iter()
+            .map(|i| serde_json::json!({ "slot": i, "path": path, "remedy": remedy }))
+            .collect(),
+    ))
+}
+
+pub const ENCODE_REMEDY: &str = "if the key was derived elsewhere, encode again with --path <PATH>, \
+                                 or write the path after the placeholder in the template";
+
+/// `md verify`: the card was compared against a path md chose.
+pub fn filled_in_verify_line(d: &Descriptor, filled: &[u8]) -> Option<String> {
+    let path = filled_path(d, filled)?;
+    let slots = slots_text(filled);
+    Some(format!(
+        "warning: no path was given for {slots}, so md compared the card against the standard one \
+         for this script type, {path}. md cannot tell from the key that it was derived there. If \
+         {slots} was derived elsewhere, a card with this path is wrong: verify with --path <PATH> \
+         (or write the path after {slots} in the template), and make a new card if that does not \
+         match."
+    ))
+}
+
+/// Seating: the policy card states no path, and md writes the standard one.
+/// Seating admits a key card only at that path, so the key cards state it too.
+pub fn filled_in_seating_line(d: &Descriptor, filled: &[u8]) -> Option<String> {
+    let path = filled_path(d, filled)?;
+    let slots = slots_text(filled);
+    Some(format!(
+        "note: the policy card states no path for {slots}, so md wrote {path} for {slots}, the \
+         standard one for this script type. Each seated key card states that path; if a key was \
+         derived elsewhere, its key card is wrong: make it again with the right path."
+    ))
+}
+
+pub const SEATING_REMEDY: &str = "the seated key card states this path; if the key was derived \
+                                  elsewhere, make the key card again with the right path";
+
+pub const COMPOSE_REMEDY: &str = "before `md encode`, change the path after the placeholder in the \
+                                  template to the one the key was derived at";
+
+/// `md compose` writes a path after every placeholder of the template it
+/// prints. Read back from that text, so the line names what was printed.
+pub fn composed_paths(template: &str) -> Vec<(u8, String)> {
+    let Ok(occurrences) = crate::parse::template::lex_placeholders(template) else {
+        return Vec::new();
+    };
+    let mut paths = std::collections::BTreeMap::new();
+    for occ in &occurrences {
+        if let Some(p) = &occ.origin_path {
+            paths.entry(occ.i).or_insert_with(|| format!("m/{p}"));
+        }
+    }
+    paths.into_iter().collect()
+}
+
+pub fn composed_line(paths: &[(u8, String)]) -> Option<String> {
+    if paths.is_empty() {
+        return None;
+    }
+    let list = paths
+        .iter()
+        .map(|(i, p)| format!("@{i} {p}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(format!(
+        "warning: md wrote these paths into the template: {list}. They are not read from any key, \
+         and their coin type is mainnet's. Before `md encode`, check each against the path your \
+         key was derived at, and change it in the template where it differs."
+    ))
+}

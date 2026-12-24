@@ -180,6 +180,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // Bug hunt 2026-11-25 md#2: after `--path` and the md#1 fill, so the
     // origin compared is the one the card will carry.
     refuse_key_origin_contradiction(&descriptor, &parsed_keys, &filled)?;
+    // bh1125-r1-m4: name the path md filled in, after every refusal.
+    let fill_line =
+        crate::origin_notes::filled_on_card_line(&descriptor, &filled, args.network_str);
 
     #[cfg(feature = "json")]
     if args.json {
@@ -205,8 +208,18 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
                 text::fmt_policy_id_fingerprint(&id).into(),
             );
         }
+        if let Some(v) = crate::origin_notes::filled_json(
+            &descriptor,
+            &filled,
+            crate::origin_notes::ENCODE_REMEDY,
+        ) {
+            obj.insert("filled_origins".into(), v);
+        }
         // After every other refusal, before anything is written or printed.
         coin_type_gate()?;
+        if let Some(line) = &fill_line {
+            eprintln!("{line}");
+        }
         crate::output_advisory::emit_fingerprint_privacy_note(
             &descriptor,
             true,
@@ -291,6 +304,9 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // `write_private`; a shell redirect cannot do that, which is why the flag
     // exists at all (F-244).
     let body = render_artifact(&cards, args.group_size, args.separator);
+    if let Some(line) = &fill_line {
+        eprintln!("{line}");
+    }
     crate::output_advisory::emit_fingerprint_privacy_note(
         &descriptor,
         true,
@@ -431,8 +447,8 @@ pub(crate) fn refuse_key_origin_contradiction(
                         "no origin was given for @{i}, so md would write this shape's standard \
                          origin `{origin}` on the card, but the key's own header (depth \
                          {depth}, child number {child}) says it was not derived there. A keyed \
-                         card records each key's origin, and md will not record one the key \
-                         contradicts. Pass --path with the path this key was derived at (or \
+                         card records each key's origin, and md will not record or confirm one \
+                         the key contradicts. Pass --path with the path this key was derived at (or \
                          write it in the template after @{i}).",
                         i = key.i,
                         child = step(key.child_number)

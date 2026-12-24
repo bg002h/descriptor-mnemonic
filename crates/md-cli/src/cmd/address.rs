@@ -49,6 +49,7 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
     // seat identically or one of them derives a different wallet.
     let mut seating_notes: Vec<String> = Vec::new();
     let mut seated = None;
+    let mut filled = Vec::new();
     let descriptor = if args.from_mk1.is_empty() {
         if !args.seats.is_empty() {
             return Err(CliError::Seat(
@@ -77,6 +78,7 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
         })?;
         seating_notes = seating.notes;
         seated = Some(seating.coin_type_mismatches);
+        filled = seating.filled;
         seating.descriptor
     };
     crate::cmd::build::gate_invalid_miniscript(
@@ -132,11 +134,18 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
             .iter()
             .map(|(c, i, a)| serde_json::json!({ "chain": c, "index": i, "address": a }))
             .collect();
-        let v = serde_json::json!({
+        let mut v = serde_json::json!({
             "schema": SCHEMA,
             "network": args.network_str,
             "addresses": addresses,
         });
+        if let Some(f) = crate::origin_notes::filled_json(
+            &descriptor,
+            &filled,
+            crate::origin_notes::SEATING_REMEDY,
+        ) {
+            v["filled_origins"] = f;
+        }
         println!("{}", serde_json::to_string_pretty(&v).unwrap());
         crate::cmd::descriptor::emit_seating_notes(&seating_notes);
         crate::keyless_advisory::emit_card_advisories_as(
@@ -147,6 +156,7 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
         return Ok(0);
     }
     let _ = args.json;
+    let _ = &filled;
 
     // md1 records no network (Brian 2026-11-20): name the one these
     // addresses were rendered for, on stderr so stdout stays the bare list.
