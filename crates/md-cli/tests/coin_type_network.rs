@@ -66,9 +66,9 @@ const SAME_MAINNET: &str = ", and rerun with that key and --network mainnet";
 /// H2's whole refusal lines, one per direction.
 const TPUB_ON_MAINNET: &str = "md: --key @0: expected mainnet xpub version 0488B21E, got 043587CF. \
      This key is for a test network: if the wallet is too, rerun with --network testnet, --network \
-     signet or --network regtest.";
+     signet or --network regtest. Otherwise, export the key again from the signer with the wallet's network chosen.";
 const XPUB_ON_SIGNET: &str = "md: --key @0: expected signet xpub version 043587CF, got 0488B21E. \
-     This key is for mainnet: if the wallet is too, rerun with --network mainnet.";
+     This key is for mainnet: if the wallet is too, rerun with --network mainnet. Otherwise, export the key again from the signer with the wallet's network chosen.";
 
 /// Amendment 3's row for `--from-mk1` and `--from-mk1-file`.
 const CARDS: [&str; 3] = [
