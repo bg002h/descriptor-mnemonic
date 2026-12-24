@@ -176,11 +176,11 @@ needs no unreleased marker and can land with the md PR.
 - T1 `42-md.md:39`: delete the row
   ``| `--force-long-code` | force the long BCH code even when the regular suffices. md no longer has that mode, so the flag is refused with exit 64, judged from the command line before any input is read (even when `--in` names a missing file) |``
 - T2 after the blank line that ends the table (`:45`), insert the paragraph below and then one blank line, so the file reads last table row, blank line, paragraph, blank line, `### Worked example` (a paragraph touching the table fails markdownlint MD055/MD056):
-  ``Hidden: `--force-long-code` (removed in md-cli v0.12.0) is refused with exit 64, judged from the command line before any input is read (even when `--in` names a missing file). md-cli after 0.22.1 no longer lists it in `md encode --help`.``
+  ``Hidden: `--force-long-code` (removed in v0.12.0) is refused with exit 64, judged from the command line before any input is read (even when `--in` names a missing file). md-cli after 0.22.1 no longer lists it in `md encode --help`.``
 - T3 `docs/manual/src/60-appendices/65-bch-codex-primer.md:85-88`@70d5e587, old:
   ``size; no user flag is needed. (`md encode --force-long-code` is``
   ``accepted on the binary as a forward-compat scaffold but is a``
-  ``documented no-op since md-codec v0.12.0; long-code mode for md1``
+  ``documented no-op since v0.12.0; long-code mode for md1``
   ``was dropped on the codec side.)``
   new:
   ``size; no user flag is needed. (`md encode --force-long-code` is``
