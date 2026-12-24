@@ -316,6 +316,8 @@ pub(crate) fn commands(
             out.push(withheld(2, &r2));
         }
         (Err(r1), Err(r2)) => {
+            let r1 = r1.trim_end_matches('.');
+            let r2 = r2.trim_end_matches('.');
             return Err(CliError::Decompose(format!(
                 "--emit commands cannot be produced: no mint route reproduces this descriptor. \
                  route 1: {r1}. route 2: {r2}. The emissions that mint nothing still work: \

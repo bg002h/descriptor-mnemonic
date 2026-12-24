@@ -515,7 +515,7 @@ fn c2_no_mint_route_prints_template_line_only() {
     assert_eq!(
         c2_stderr(&d),
         format!(
-            "{C2_HEAD}:\n    md decompose <DESCRIPTOR> --emit template{TPUB_NET}   # the @i template for --template\nIts mint commands are not printed: --emit commands cannot be produced: no mint route reproduces this descriptor. route 1: md encode refuses it: --key @0: expected an account-level xpub at depth 3 or 4 (this script context conventionally uses 3), got 1. route 2: mk encode refuses it: origin fingerprint deadbeef does not match the xpub: at depth 1 the xpub's parent is the master key, so the fingerprint must be 73c5da0a. The record pairs a key with an origin that is not its own.. The emissions that mint nothing still work: `--emit template`, `--emit keys`, `--emit descriptor`.\n"
+            "{C2_HEAD}:\n    md decompose <DESCRIPTOR> --emit template{TPUB_NET}   # the @i template for --template\nIts mint commands are not printed: --emit commands cannot be produced: no mint route reproduces this descriptor. route 1: md encode refuses it: --key @0: expected an account-level xpub at depth 3 or 4 (this script context conventionally uses 3), got 1. route 2: mk encode refuses it: origin fingerprint deadbeef does not match the xpub: at depth 1 the xpub's parent is the master key, so the fingerprint must be 73c5da0a. The record pairs a key with an origin that is not its own. The emissions that mint nothing still work: `--emit template`, `--emit keys`, `--emit descriptor`.\n"
         )
     );
 }
