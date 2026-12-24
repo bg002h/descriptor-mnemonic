@@ -25,7 +25,8 @@ md-cli 0.22.1 or later. See the CHANGELOG for the full text.
   as `X`/`Y` of `andor`, a `thresh` inside a `thresh`, a `thresh` with a
   `multi`, compound or hashlock child or a key or timelock child outside the
   list of spellings the CHANGELOG gives, and a `thresh` with two key children on
-  one placeholder. A policy that is not valid miniscript has no summary and no
+  one placeholder. This includes a compiled `thresh(1,...)` with a compound
+  alternative such as `and(pk,older(n))`. A policy that is not valid miniscript has no summary and no
   SkeletonKey either. No card, id, address or SkeletonKey text changes for a
   policy that keeps its key.
 - **A build without the `derive` feature gets no summary and no key** (0.49.0):
