@@ -58,7 +58,7 @@ fn md_cli_sources() -> Vec<(String, String)> {
 /// * `remedy::*` — §4 exempts `md` from the argv refusal by name, so there is
 ///   nothing to print a purge recipe for.
 #[test]
-fn md_adopts_exactly_one_crate_item_and_declines_the_other_ten() {
+fn md_adopts_only_the_reviewed_crate_items() {
     let sources = md_cli_sources();
     assert!(
         sources.len() > 10,
