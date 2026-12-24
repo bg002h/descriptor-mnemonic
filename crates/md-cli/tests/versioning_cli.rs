@@ -125,7 +125,8 @@ fn versioning_md_unknown_field_refused_elsewhere() {
         }
         // `descriptor --verify-against` reads a card too; it is one string.
         if cards.len() == 1 {
-            let mut run = vec!["descriptor"];
+            // `KEYED`'s paths are test paths (coin type 1h).
+            let mut run = vec!["descriptor", "--network", "signet"];
             run.extend_from_slice(&KEYED);
             run.extend_from_slice(&["--verify-against", cards[0]]);
             runs.push(run);

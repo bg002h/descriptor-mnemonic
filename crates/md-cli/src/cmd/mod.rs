@@ -122,7 +122,7 @@ pub fn read_template_file(path: &std::path::Path) -> Result<String, CliError> {
 /// on create only -- an existing 0644 target would otherwise stay 0644, which
 /// is the case a re-run actually hits.
 ///
-/// mnemonic-io-lib 0.1.3 writes a temporary beside FILE and renames it over FILE, so a
+/// mnemonic-io-lib writes a temporary beside FILE and renames it over FILE, so a
 /// failed write leaves an existing FILE unchanged. A write error exits 32 with
 /// `md: cannot write the output: the --out file: <error>` plus a state sentence only when a second
 /// look at FILE confirms it (bh-md-C4, R2); a standard-stream name says nothing about the disk.
@@ -275,7 +275,7 @@ impl<'a> InputName<'a> {
 
 // The three functions below are a copy, kept line-for-line, of the private
 // `spelled_alias`, `stdio_alias_of` and `alias_fd` in the vendored
-// mnemonic-io-lib (`vendor/mnemonic-io-lib/src/write.rs`, lines 157-237). md
+// mnemonic-io-lib (`vendor/mnemonic-io-lib/src/write.rs`, lines 517-597). md
 // uses them only to decide whether `--out` is a stream alias. Drop the copy when
 // io-lib exports them (FOLLOWUPS io-lib-stdio-alias-identity).
 

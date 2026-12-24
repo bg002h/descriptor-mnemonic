@@ -88,6 +88,9 @@ pub struct DescriptorArgs<'a> {
     /// existing file path holding one or more, checked against the
     /// composed descriptor for SPEND-EQUALITY. `None` is today's behaviour.
     pub verify_against: Option<&'a str>,
+    pub accept_coin_type_mismatch: bool,
+    /// Whether `--network` was typed.
+    pub network_given: bool,
 }
 
 pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
@@ -120,6 +123,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
     // contract (the descriptor and nothing else); every PHASE B note and
     // the B2 address go to stderr.
     let mut seating_notes: Vec<String> = Vec::new();
+    let mut seated = None;
     let descriptor = if args.from_mk1.is_empty() {
         if !args.seats.is_empty() {
             return Err(CliError::Seat(
@@ -147,6 +151,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
             cmd: "descriptor",
         })?;
         seating_notes = seating.notes;
+        seated = Some(seating.coin_type_mismatches);
         seating.descriptor
     };
     crate::cmd::build::gate_invalid_miniscript(
@@ -195,6 +200,16 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
             .to_string(),
         })
     };
+
+    // After every refusal of the wallet itself, before the first output.
+    crate::coin_type::gate_wallet(
+        &descriptor,
+        seated.as_deref(),
+        args.template.is_some(),
+        args.network,
+        args.network_given,
+        args.accept_coin_type_mismatch,
+    )?;
 
     // R3 — `--verify-against`, admissible on every input mode that reaches
     // here (positional card, --from-mk1 seating, --template): checked once

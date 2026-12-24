@@ -151,8 +151,10 @@ fn regtest_descriptor_decomposes_under_regtest() {
 
 /// `md decompose --network regtest --emit commands` prints a route-1 `md
 /// encode` line carrying tpub keys; md refuses those under its mainnet
-/// default ("expected mainnet xpub version 0488B21E, got 043587CF"), so the
-/// line must carry `--network regtest`. Mutation: drop the flag from
+/// default ("expected mainnet xpub version 0488B21E, got 043587CF. This key
+/// is for a test network: if the wallet is too, rerun with --network testnet,
+/// --network signet or --network regtest."), so the line must carry
+/// `--network regtest`. Mutation: drop the flag from
 /// `cmd/decompose.rs`'s route-1 line -> the executed recipe fails -> red.
 #[test]
 fn decompose_commands_recipe_runs_on_a_test_network() {

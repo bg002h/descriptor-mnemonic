@@ -111,6 +111,9 @@ pub struct Seating {
     pub descriptor: Descriptor,
     /// B1 dispositions then B2's address-0 instruction, in order.
     pub notes: Vec<String>,
+    /// Cards whose own path says the other network than their key, for the
+    /// verb to refuse or warn about before its first output.
+    pub coin_type_mismatches: Vec<crate::coin_type::Mismatch>,
 }
 
 /// Run the whole engine, in PHASE order.
@@ -195,7 +198,21 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
     let mut notes = csid_warnings;
     notes.extend(disposition::notes(&policy, &descriptor, &cards)?);
     notes.push(disposition::address_zero_note(&descriptor, req.network)?);
-    Ok(Seating { descriptor, notes })
+    let coin_type_mismatches = crate::coin_type::mismatches(
+        req.network,
+        cards.iter().map(|c| {
+            (
+                format!("--from-mk1 card {}", c.label()),
+                c.card.origin_fingerprint.map(|f| f.to_bytes()),
+                c.card.origin_path.clone(),
+            )
+        }),
+    );
+    Ok(Seating {
+        descriptor,
+        notes,
+        coin_type_mismatches,
+    })
 }
 
 /// Refuse a card whose xpub network kind differs from `--network`.
