@@ -10,6 +10,7 @@ mod out;
 mod bip388;
 mod clap_text;
 mod cmd;
+mod coin_type;
 #[cfg(feature = "cli-compiler")]
 mod compile;
 mod decompose;
@@ -28,6 +29,11 @@ use std::io::Write;
 use std::process::ExitCode;
 
 use error::CliError;
+
+/// Help of `--accept-coin-type-mismatch`, the toolkit's words.
+const COIN_TYPE_HELP: &str = "Go on when an origin path's coin type (0h or 1h) disagrees with its \
+     key or the network; the output is for the run's network, every path is kept as written, and a \
+     warning is printed each time";
 
 /// CLI-facing network selector. Maps to `bitcoin::Network`.
 #[derive(Copy, Clone, Debug, clap::ValueEnum)]
@@ -211,6 +217,8 @@ enum Command {
         /// when the flag relaxed nothing.
         #[arg(long)]
         experimental: bool,
+        #[arg(long = "accept-coin-type-mismatch", help = COIN_TYPE_HELP)]
+        accept_coin_type_mismatch: bool,
     },
     /// Decode one or more MD backup strings into a wallet policy template.
     #[command(
@@ -657,6 +665,8 @@ enum Command {
         /// policy or on --template, whose parse refuses such policies outright.
         #[arg(long = "allow-invalid-miniscript")]
         allow_invalid_miniscript: bool,
+        #[arg(long = "accept-coin-type-mismatch", help = COIN_TYPE_HELP)]
+        accept_coin_type_mismatch: bool,
     },
 
     /// Derive bitcoin addresses from a wallet-policy-mode descriptor.
@@ -857,6 +867,8 @@ enum Command {
         /// policy or on --template, whose parse refuses such policies outright.
         #[arg(long = "allow-invalid-miniscript")]
         allow_invalid_miniscript: bool,
+        #[arg(long = "accept-coin-type-mismatch", help = COIN_TYPE_HELP)]
+        accept_coin_type_mismatch: bool,
     },
     /// Turn a CONCRETE output descriptor back into the pieces md engraves:
     /// the keyless BIP-388 template, one origin-notated key line per slot, and
@@ -897,6 +909,8 @@ enum Command {
         /// Network the descriptor's extended keys must belong to.
         #[arg(long, value_enum, default_value_t = CliNetwork::Mainnet)]
         network: CliNetwork,
+        #[arg(long = "accept-coin-type-mismatch", help = COIN_TYPE_HELP)]
+        accept_coin_type_mismatch: bool,
     },
     /// Emit a machine-readable JSON description of this CLI's flag surface
     /// (SPEC §7 of the mnemonic-gui v0.2 plan). Consumed by the mnemonic-gui
@@ -996,6 +1010,18 @@ fn main() -> ExitCode {
     ExitCode::from(out::exit_code(code))
 }
 
+/// Whether `--network` was typed on this verb (the coin-type refusal of an md1
+/// card says so, or says that the run is on the default). Only for a verb that
+/// has the flag, after its arguments have parsed.
+fn network_given() -> bool {
+    Cli::command()
+        .get_matches()
+        .subcommand()
+        .is_some_and(|(_, m)| {
+            m.value_source("network") == Some(clap::parser::ValueSource::CommandLine)
+        })
+}
+
 /// The one stderr line `md repair` prints (SPEC_repair_move §6.1).
 pub(crate) const REPAIR_DEPRECATION_NOTE: &str = "note: `md repair` is deprecated and will be \
     removed in a later release; use `mnemonic repair`, which takes the same md1 strings and \
@@ -1054,6 +1080,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             policy_id_fingerprint,
             json,
             experimental,
+            accept_coin_type_mismatch,
         } => {
             // FIX_stdio_contract D10, D9 (§6j J6): `--out -` with `--json` is
             // refused before anything is read; otherwise `--out -` is "no --out",
@@ -1139,6 +1166,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 policy_id_fingerprint,
                 json,
                 experimental,
+                accept_coin_type_mismatch,
             })
         }
         Command::Decode {
@@ -1277,6 +1305,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             verify_against,
             experimental,
             allow_invalid_miniscript,
+            accept_coin_type_mismatch,
         } => {
             // FIX_stdio_contract D9 (§6j J6): `--out -` is "no --out".
             let out_file = out_file.filter(|p| p.as_os_str() != "-");
@@ -1338,6 +1367,8 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 separator,
                 json,
                 verify_against: verify_against.as_deref(),
+                accept_coin_type_mismatch,
+                network_given: network_given(),
             })
         }
         Command::Address {
@@ -1357,6 +1388,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             json,
             experimental,
             allow_invalid_miniscript,
+            accept_coin_type_mismatch,
         } => {
             // FIX_bh1119_md_out_names_input S2/S3: first statement.
             let inputs: Vec<cmd::InputName<'_>> = from_mk1_file
@@ -1390,6 +1422,8 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 index,
                 count,
                 json,
+                accept_coin_type_mismatch,
+                network_given: network_given(),
             })
         }
         Command::Decompose {
@@ -1397,6 +1431,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             in_file,
             emit,
             network,
+            accept_coin_type_mismatch,
         } => {
             // FIX_bh1119_md_out_names_input S3: standard input only when the
             // positional is exactly one `-` (`cmd/decompose.rs:45`).
@@ -1416,6 +1451,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 in_file: in_file.as_deref(),
                 emit,
                 network: network.into(),
+                accept_coin_type_mismatch,
             })
         }
         #[cfg(feature = "json")]

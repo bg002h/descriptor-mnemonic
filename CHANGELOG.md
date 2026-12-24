@@ -6,10 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+## md-cli [0.26.0] — 2026-12-24
+
+### Added
+
+- `--accept-coin-type-mismatch` on `md address`, `md descriptor`, `md decompose` and `md encode`.
+
 ### Changed
 
 - **The refusal of a policy that fails the miniscript type check names the reason**: `the policy fails the miniscript type check: <reason>`.
 - **`md bytecode` applies no rule for new cards to the card it reads.** A card that today's rules would not write, for example one that gives two different keys the same origin, now prints instead of being refused.
+- Network rule, coin type: a written origin path whose coin type (`0h` or `1h`) disagrees with its key, or for a keyed `md1` card with the run's network, is refused (exit 8, nothing written) by `md address`, `md descriptor`, `md decompose` and `md encode --key`, `--from-mk1` cards included. With `--accept-coin-type-mismatch` the run goes on and warns each time.
+- A template ending in `#checksum` is checked against the BIP-380 checksum of the text as typed. The correct one is accepted; any other is refused.
+
+### Security
+
+- `mnemonic-io-lib` 0.1.3 to 0.1.7: `--out` onto a FIFO or character device that other users could have opened is refused.
 
 ## md-cli [0.25.0] — 2026-12-23
 
@@ -81,6 +93,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   same refusal and exit 64 as before. Flag change: the toolkit manual and the mnemonic-gui md schema mirror follow.
 
 ## md-codec [Unreleased]
+
+## md-codec [0.52.0] — 2026-12-24
 
 ### Changed
 

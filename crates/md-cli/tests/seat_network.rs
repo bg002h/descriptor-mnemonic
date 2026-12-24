@@ -64,6 +64,15 @@ fn md(args: &[String]) -> Out {
 }
 
 fn run(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str) -> Out {
+    run_with(verb, cards, net, tag, &[])
+}
+
+/// [`run`] with `--accept-coin-type-mismatch`.
+fn run_accepting(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str) -> Out {
+    run_with(verb, cards, net, tag, &["--accept-coin-type-mismatch"])
+}
+
+fn run_with(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str, extra: &[&str]) -> Out {
     let mut a: Vec<String> = Vec::new();
     // A unique name per call: the tests of this file run in parallel in one
     // process, and several pass the same `tag`, so a shared name let one test
@@ -105,6 +114,7 @@ fn run(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str) -> Out {
     if let Some(n) = net {
         a.extend(["--network".into(), n.into()]);
     }
+    a.extend(extra.iter().map(|s| s.to_string()));
     let o = md(&a);
     let _ = std::fs::remove_file(&file);
     o
@@ -203,7 +213,8 @@ fn the_printed_remedies_seat() {
                 o.stderr
             );
         }
-        let o = run(v, MAIN, Some("mainnet"), "r-m");
+        // These mainnet cards stand at m/48h/1h: the coin-type flag.
+        let o = run_accepting(v, MAIN, Some("mainnet"), "r-m");
         assert_eq!(
             o.code, 0,
             "{v:?} mainnet cards --network mainnet: {}",
@@ -217,7 +228,7 @@ fn the_printed_remedies_seat() {
 #[test]
 fn control_matching_network_kinds_seat() {
     for v in VERBS {
-        let o = run(v, MAIN, None, "c-m-none");
+        let o = run_accepting(v, MAIN, None, "c-m-none");
         assert_eq!(o.code, 0, "{v:?} mainnet cards, no --network: {}", o.stderr);
         for net in ["testnet", "signet", "regtest"] {
             let o = run(v, TEST, Some(net), "c-t");
@@ -232,6 +243,8 @@ fn control_matching_network_kinds_seat() {
 fn control_a_keyed_card_with_no_network_flag_still_renders() {
     let mut a = vec!["address".to_string()];
     a.extend(KEYED_MD1.iter().map(|s| s.to_string()));
+    // This card stands at m/48h/1h, run on the mainnet default.
+    a.push("--accept-coin-type-mismatch".to_string());
     let o = md(&a);
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert!(o.stdout.starts_with("bc1"), "{}", o.stdout);
@@ -245,7 +258,7 @@ fn control_address_prefix_follows_the_network() {
         let o = run(Verb::AddressCards, TEST, Some(net), "p");
         assert!(o.stdout.starts_with(pfx), "{net}: {}", o.stdout);
     }
-    let o = run(Verb::AddressCards, MAIN, None, "p");
+    let o = run_accepting(Verb::AddressCards, MAIN, None, "p");
     assert!(o.stdout.starts_with("bc1"), "{}", o.stdout);
 }
 

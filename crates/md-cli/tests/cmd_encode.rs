@@ -424,7 +424,11 @@ fn encode_rejects_tpub_under_default_mainnet() {
         ])
         .assert()
         .code(8)
-        .stderr(predicate::str::contains("expected mainnet"));
+        .stderr(predicate::str::contains(
+            "md: --key @0: expected mainnet xpub version 0488B21E, got 043587CF. This key is for a \
+             test network: if the wallet is too, rerun with --network testnet, --network signet or \
+             --network regtest.\n",
+        ));
 }
 
 /// v0.18 Item J — `--path` flag now actually affects encode output. Pre-v0.18

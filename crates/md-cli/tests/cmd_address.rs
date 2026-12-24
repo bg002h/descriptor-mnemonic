@@ -51,6 +51,10 @@ fn expected_wpkh_address(account_xpub: &Xpub, chain: u32, index: u32, network: N
 /// (`--force-chunked`), the contractual remedy, and return every chunk line.
 /// `--group-size 0` keeps the strings ungrouped (no separators).
 fn encode_template_with_key(template: &str, key_arg: &str) -> Vec<String> {
+    encode_template_with_key_on(template, key_arg, "mainnet")
+}
+
+fn encode_template_with_key_on(template: &str, key_arg: &str, net: &str) -> Vec<String> {
     let out = Command::cargo_bin("md")
         .unwrap()
         .args([
@@ -58,6 +62,8 @@ fn encode_template_with_key(template: &str, key_arg: &str) -> Vec<String> {
             template,
             "--key",
             key_arg,
+            "--network",
+            net,
             "--force-chunked",
             "--group-size",
             "0",
@@ -553,11 +559,21 @@ fn network_note(net: &str) -> String {
 
 const WATCH_ONLY_NOTE: &str = "note: stdout is watch-only \u{2014} public keys only, cannot spend";
 
+/// The card's path carries the coin type of the network it is run on (the
+/// network rule): a signet run takes a card minted on signet, at 1h.
 fn address_on_card(extra: &[&str]) -> std::process::Output {
-    let xpub = account_xpub("m/84'/0'/0'", Network::Bitcoin);
+    let (xpub, net) = if extra.contains(&"signet") {
+        (account_xpub_testnet("m/84'/1'/0'"), "signet")
+    } else {
+        (account_xpub("m/84'/0'/0'", Network::Bitcoin), "mainnet")
+    };
     let key_arg = format!("@0={xpub}");
     let mut args: Vec<String> = vec!["address".to_string()];
-    args.extend(encode_template_with_key("wpkh(@0/<0;1>/*)", &key_arg));
+    args.extend(encode_template_with_key_on(
+        "wpkh(@0/<0;1>/*)",
+        &key_arg,
+        net,
+    ));
     args.extend(extra.iter().map(|s| s.to_string()));
     Command::cargo_bin("md")
         .unwrap()

@@ -64,6 +64,8 @@ fn mint_keyed() -> Vec<String> {
         "m/84'/0'/0'",
         "--key",
         &format!("@0={KA}"),
+        // A signet key at coin type 0h: the network rule's flag.
+        "--accept-coin-type-mismatch",
     ]);
     assert_eq!(c, 0, "{e}");
     let v: Vec<String> = o.lines().map(str::to_string).collect();
@@ -188,6 +190,7 @@ fn m5_r4_keyed_keyless_card_never_says_cannot_spend() {
         "--key",
         &format!("@0={KA}"),
         "--experimental",
+        "--accept-coin-type-mismatch",
     ]);
     assert_eq!(c, 0, "{e}");
     let chunks: Vec<String> = o.lines().map(str::to_string).collect();

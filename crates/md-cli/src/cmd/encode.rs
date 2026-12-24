@@ -40,6 +40,7 @@ pub struct EncodeArgs<'a> {
     /// Only `top_unsafe` is relaxed; malleability, resource limits, repeated
     /// keys and timelock mixing still apply. See `parse_template_ext`.
     pub experimental: bool,
+    pub accept_coin_type_mismatch: bool,
 }
 
 /// The calls `md encode` makes, in its order, to turn a template plus its
@@ -155,6 +156,18 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         }
     }
     apply_path_override(&mut descriptor, args.path, args.network)?;
+    // The written paths, before the canonical ones are filled in below. The
+    // card drops each key's version, so this is the last place to compare.
+    let keyed: Vec<u8> = parsed_keys.iter().map(|k| k.i).collect();
+    let mismatched = crate::coin_type::keyed_slot_mismatches(&descriptor, &keyed, args.network);
+    let coin_type_gate = || {
+        crate::coin_type::gate(
+            &mismatched,
+            &crate::coin_type::Source::Key,
+            args.network,
+            args.accept_coin_type_mismatch,
+        )
+    };
     // Bug hunt 2026-11-25 md#1 (Brian's ruling): a KEYED card carries every
     // key's origin explicitly. With no `--path`, a canonical wrapper's slots
     // that declare none get the canonical origin written out; a keyless
@@ -192,6 +205,8 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
                 text::fmt_policy_id_fingerprint(&id).into(),
             );
         }
+        // After every other refusal, before anything is written or printed.
+        coin_type_gate()?;
         crate::output_advisory::emit_fingerprint_privacy_note(
             &descriptor,
             true,
@@ -258,6 +273,8 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     } else {
         None
     };
+    // As in the JSON branch: after every other refusal, before any output.
+    coin_type_gate()?;
     if let Some(csid) = chunk_set_id {
         // The chunk-set-id is not deleted -- it is the only thing that tells
         // an operator which chunks belong to one card. It goes to stderr.

@@ -71,7 +71,7 @@ impl SlotDecl {
 /// `crates/md-codec/src/to_miniscript.rs::origin_path_to_derivation`) so a
 /// path this module compares can never disagree with the path the renderer
 /// emits for the same slot.
-fn origin_path_to_derivation(p: &OriginPath) -> DerivationPath {
+pub(crate) fn origin_path_to_derivation(p: &OriginPath) -> DerivationPath {
     let children: Vec<ChildNumber> = p
         .components
         .iter()
