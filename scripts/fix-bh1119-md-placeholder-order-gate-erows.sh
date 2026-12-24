@@ -6,7 +6,7 @@
 # Does NOT cover: the library rows e12-e15, e18 and the unit tests (cargo, FIX section 8), CI.
 set -u
 MD=$(realpath "$1")
-W=$(mktemp -d -p /scratch/cache md-bh-red.XXXXXX); cd "$W" || exit 2
+W=$(mktemp -d "${TMPDIR:-/tmp}/md-bh-red.XXXXXX") || exit 2; cd "$W" || exit 2
 fails=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1: $2"; fails=$((fails+1)); }
