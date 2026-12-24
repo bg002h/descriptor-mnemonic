@@ -287,7 +287,7 @@ descriptor. `<J2>` and `<J2p>` are §2's texts.
 | R2 | `md verify --template … - - < m.txt` | exit 0, `OK` | as R1 |
 | R3 | `md inspect - - < m.txt` | exit 0 | as R1 |
 | R4 | `md bytecode - - < m.txt` | exit 0 | as R1 |
-| R5 | `md repair - - < m.txt` | exit 0, the md1 | as R1 |
+| R5 | `md repair - - < m.txt` | exit 0, the md1 | as R1, followed by the repair deprecation note |
 | R6 | `md decode "$M" - - < m.txt` | exit 2, `md: codec error: wire-format version mismatch: …` | exit 64, `<J2p>` with `the second positional` / `the third positional` |
 | R7 | `md descriptor M --from-mk1-file - --verify-against - < c.txt` | exit 2, `md: expected at least one md1 string …` | exit 64, stdout empty, stderr `md: --from-mk1-file and --verify-against both read stdin, and stdin can be read once. Give `-` to one of them and a file to the other.` |
 | R8 | `md decompose - - < d.txt` | exit 2, `takes ONE descriptor and 2 were supplied …` | exit 64, `<J2p>` with `the first positional` / `the second positional` |
