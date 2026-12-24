@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+### Changed
+
+- **The refusal of a policy that fails the miniscript type check names the reason**: `the policy fails the miniscript type check: <reason>`.
+- **`md bytecode` applies no rule for new cards to the card it reads.** A card that today's rules would not write, for example one that gives two different keys the same origin, now prints instead of being refused.
+
 ## md-cli [0.25.0] — 2026-12-23
 
 ### Changed
@@ -76,6 +81,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   same refusal and exit 64 as before. Flag change: the toolkit manual and the mnemonic-gui md schema mirror follow.
 
 ## md-codec [Unreleased]
+
+### Changed
+
+- **BREAKING: every writer of a new card refuses a tree that is not valid miniscript.** `encode_payload`, `encode_md1_string`, `split` and `Descriptor::canonical_payload_bytes` now run `policy_type_checks`, the check that decides whether a card can be turned back into a descriptor, and return the new `Error::NotMiniscript { reason }`. Before, a hand-built tree such as `and_v` over two `pk` was written, decoded cleanly and could not be restored. The check runs after the older ones, which keep their errors, and the bytes of an accepted card do not change. It also refuses `sortedmulti` anywhere but directly under `wsh` or `sh`, a multisig of more than 20 keys in `wsh` or `sh`, and a script over a script limit.
+- **BREAKING: names and errors.** `Error::NotMiniscript` is new, so an exhaustive match on `Error` needs a new arm. `AuthoringError::NotMiniscript` now carries the same `reason`, and its text ends with it.
+- **BREAKING: without the `derive` feature no new card is written.** The check needs miniscript, so in that build the four writers above always return `Error::NotMiniscript`.
+- Reading, the ids and the `*_unadmitted` writers do not run the check: a card that already exists still decodes and prints. Code that prints such a card again must use `encode_payload_unadmitted` or `split_unadmitted`.
+- Planned release: 0.52.0.
 
 ## md-codec [0.51.0] — 2026-12-23
 
