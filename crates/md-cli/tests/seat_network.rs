@@ -368,3 +368,21 @@ fn uppercase_mk1_file_matches_inline() {
         0
     );
 }
+
+#[test]
+fn descriptor_names_the_network_it_rendered_for() {
+    for net in ["testnet", "signet", "regtest"] {
+        let out = run(Verb::DescriptorFile, TEST, Some(net), "note");
+        assert_eq!(out.code, 0, "{}", out.stderr);
+        assert_eq!(
+            out.stderr
+                .lines()
+                .filter(|s| s.starts_with("note: network "))
+                .collect::<Vec<_>>(),
+            [format!(
+                "note: network {net} (--network, default mainnet): an md1 card does not record its network"
+            )]
+        );
+        assert!(!out.stdout.contains("note: network"));
+    }
+}
