@@ -107,7 +107,8 @@ pub enum CliError {
     /// exactly that reason: it must read as a statement about md's capability,
     /// not about the operator's template. `unsupported` is also the
     /// Principle's word: a BIP-forbidden or wire-inexpressible shape is
-    /// UNSUPPORTED, never "invalid".
+    /// UNSUPPORTED. The render gate separately describes an existing card
+    /// that fails its policy checks as "not valid miniscript".
     ///
     /// Exit code 2, like its `Seat`/`Decompose`/`KeyReuse` siblings: the flags
     /// were spelled correctly; it is the material md declines.
