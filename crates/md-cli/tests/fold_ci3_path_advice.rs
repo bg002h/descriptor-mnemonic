@@ -323,8 +323,8 @@ fn review_c1_mismatch_hints_advise_no_path_flag_beside_a_stated_path() {
     assert_ne!(v.code, 0, "{}", v.stdout);
     assert!(
         v.stderr.contains(
-            "if this card is that old, take --path off and write /48'/0'/0'/2' after each \
-             placeholder in the template."
+            "if this card is that old, take --path off and write m/48'/0'/0'/2' as the path of \
+             each key in the template (@N/48'/0'/0'/2'/<0;1>/*), in place of any path there."
         ),
         "{}",
         v.stderr
@@ -392,4 +392,70 @@ fn review_i1_seating_note_names_both_cards_and_following_it_seats() {
         "{}",
         o.stdout
     );
+}
+
+/// No standard path and none stated: `--path` would put one path on two keys
+/// of different accounts, and nothing on the way would say so.
+#[test]
+fn a_pathless_template_is_told_to_state_each_keys_path() {
+    let first = md(&["encode", "wsh(and_v(v:pk(@0/<0;1>/*),pk(@1/<0;1>/*)))"]);
+    assert_eq!(first.code, 0, "{}", first.stderr);
+    let how = "write each key's path after its placeholder in the template \
+               (@N/PATH/<0;1>/*, with ' and not h)";
+    assert!(first.stderr.contains(how), "{}", first.stderr);
+    assert_no_path_advice(&first);
+    assert!(!first.stderr.contains("--path bip"), "{}", first.stderr);
+
+    let b = with_cards("bytecode", &md1_lines(&first.stdout), &[]);
+    assert_eq!(b.code, 2, "{}", b.stderr);
+    assert!(
+        b.stderr
+            .contains("with each key's own path after its placeholder (@N/PATH/<0;1>/*"),
+        "{}",
+        b.stderr
+    );
+    assert!(!b.stderr.contains("--path"), "{}", b.stderr);
+
+    // Followed: each key keeps its own path, and `md bytecode` reads the card.
+    let again = md(&[
+        "encode",
+        "wsh(and_v(v:pk(@0/48'/1'/1'/2'/<0;1>/*),pk(@1/48'/1'/5'/2'/<0;1>/*)))",
+    ]);
+    assert_eq!(again.code, 0, "{}", again.stderr);
+    let cards = md1_lines(&again.stdout);
+    let shown = with_cards("inspect", &cards, &[]);
+    for p in ["@0: m/48'/1'/1'/2'", "@1: m/48'/1'/5'/2'"] {
+        assert!(shown.stdout.contains(p), "{p}: {}", shown.stdout);
+    }
+    assert_eq!(with_cards("bytecode", &cards, &[]).code, 0);
+}
+
+/// The old-card hint, followed word for word on the old card, says OK.
+#[test]
+fn the_old_card_hint_followed_verifies_the_old_card() {
+    let old = md(&[
+        "encode",
+        "wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))",
+        "--path",
+        "m/48'/0'/0'/2'",
+    ]);
+    let card = md1_lines(&old.stdout);
+    let net = ["--network", "signet"];
+    let mut rest = vec!["--template", BOTH, "--path", "bip48"];
+    rest.extend(net);
+    let hint = with_cards("verify", &card, &rest);
+    assert_eq!(hint.code, 1, "{}", hint.stderr);
+    assert!(
+        hint.stderr
+            .contains("(@N/48'/0'/0'/2'/<0;1>/*), in place of any path there"),
+        "{}",
+        hint.stderr
+    );
+    let mut rest = vec![
+        "--template",
+        "wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))",
+    ];
+    rest.extend(net);
+    let v = with_cards("verify", &card, &rest);
+    assert_eq!((v.code, v.stdout.as_str()), (0, "OK\n"), "{}", v.stderr);
 }

@@ -184,7 +184,10 @@ pub fn named_path_coin_note(
     let current = parse_path_name(arg, network)?;
     let old = parse_path_name(arg, bitcoin::Network::Bitcoin)?;
     let remedy = if template_states {
-        format!("take --path off and write /{old} after each placeholder in the template")
+        format!(
+            "take --path off and write m/{old} as the path of each key in the template \
+             (@N/{old}/<0;1>/*), in place of any path there"
+        )
     } else {
         format!("run the same command with --path \"m/{old}\"")
     };
