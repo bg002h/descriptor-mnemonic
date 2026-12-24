@@ -382,3 +382,13 @@ fn encode_json_requires_support() {
         .stderr(predicates::str::contains("--json"));
     md().args(["encode", "--json", "--help"]).assert().success();
 }
+
+#[test]
+fn encode_explains_multiline_stdin() {
+    md().args(["encode", "--in", "-"])
+        .write_stdin("wpkh(@0/<0;1>/*)\nwpkh(@0/<0;1>/*)\n")
+        .assert()
+        .code(2)
+        .stdout("")
+        .stderr(predicates::str::contains("stdin has multiple lines"));
+}
