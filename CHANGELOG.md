@@ -168,7 +168,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [0.22.0] — 2026-11-30
 
-Pins md-codec `=0.49.0`. Not tagged or published.
+Pins md-codec `=0.49.0`. Tagged `descriptor-mnemonic-md-cli-v0.22.0`. The workflow published no archives (see 0.22.1).
 
 ### Changed
 
@@ -366,8 +366,8 @@ Pins md-codec `=0.49.0`. Not tagged or published.
 ## md-codec [0.49.0] — 2026-11-30
 
 Minor bump: `Branch` gains a public field and is now `#[non_exhaustive]`, `SkeletonError` gains the variant
-`NotMiniscript`, and `policy_shape` returns `complete == false` for some shapes it summarised before. Not tagged or
-published.
+`NotMiniscript`, and `policy_shape` returns `complete == false` for some shapes it summarised before. Tagged
+`md-codec-v0.49.0`.
 
 ### Changed
 - `ComposeError::PresetShape` now displays `scheme: <why>` instead of `preset: <why>`, matching `md compose --scheme`
