@@ -167,3 +167,17 @@ fn reading_verbs_are_unchanged() {
         }
     }
 }
+
+#[test]
+fn missing_keys_take_precedence_over_policy_warning() {
+    let card = "md1pqztvyyy4qqxq69fnf2yuqqqqqzs93e8ar0j8up4k";
+    let d = md_codec::decode_md1_string(card).unwrap();
+    assert!(!md_codec::policy_shape::policy_type_checks(&d));
+    for verb in ["address", "descriptor"] {
+        let (code, out, err) = run(&[verb, card]);
+        assert_eq!(code, 2, "{err}");
+        assert!(out.is_empty());
+        assert!(err.contains("keyless TEMPLATE"), "{err}");
+        assert!(!err.contains("--allow-invalid-miniscript"));
+    }
+}
