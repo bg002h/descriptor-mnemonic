@@ -760,7 +760,17 @@ fn sh_inner_to_descriptor(
                 keys,
                 "sh-sortedmulti",
             )?;
-            miniscript::Descriptor::new_sh_sortedmulti(thresh).map_err(|e| failed(e.to_string()))
+            let desc = miniscript::Descriptor::new_sh_sortedmulti(thresh)
+                .map_err(|e| failed(e.to_string()))?;
+            // Upstream does not check the 520-byte redeem script here (16 to
+            // 20 keys pass) and panics when a key is derived.
+            if let miniscript::Descriptor::Sh(sh) = &desc {
+                if let miniscript::descriptor::ShInner::Ms(ms) = sh.as_inner() {
+                    Legacy::check_global_consensus_validity(ms)
+                        .map_err(|e| failed(e.to_string()))?;
+                }
+            }
+            Ok(desc)
         }
         _ => {
             let ms = node_to_miniscript::<Legacy>(inner, keys)?;

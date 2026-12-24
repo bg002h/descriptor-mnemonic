@@ -453,3 +453,56 @@ fn tie_no_first_address() {
         Err(Error::WalletTieNoAddress)
     );
 }
+
+/// Bare `sh` takes 15 keys at most (one push of 520 bytes). A hand-built
+/// policy with more has no address, and gets an error, not a panic.
+#[test]
+fn tie_too_many_keys_under_sh() {
+    use bitcoin::bip32::ChildNumber;
+    let a = Xpub::from_str(&keys()[&'A']).unwrap();
+    let secp = bitcoin::secp256k1::Secp256k1::verification_only();
+    let xpubs: Vec<String> = (0..20)
+        .map(|index| {
+            let step = [ChildNumber::Normal { index }];
+            a.derive_pub(&secp, &step).unwrap().to_string()
+        })
+        .collect();
+    let policy_with = |n: usize| {
+        let places: Vec<String> = (0..n).map(|i| format!("@{i}/<0;1>/*")).collect();
+        let xpubs: Vec<&str> = xpubs[..n].iter().map(String::as_str).collect();
+        policy_of(&format!("sh(sortedmulti(2,{}))", places.join(",")), &xpubs)
+    };
+    assert!(compute_wallet_tie(&policy_with(15)).is_ok());
+    for n in 16..=20 {
+        let d = policy_with(n);
+        assert_eq!(compute_wallet_tie(&d), Err(Error::WalletTieNoAddress));
+        assert!(matches!(
+            d.derive_address(0, 0, Network::Bitcoin),
+            Err(Error::AddressDerivationFailed { .. })
+        ));
+    }
+}
+
+/// The rule "all keys are one derived key" holds for each alternative alone.
+/// `A/<0;1>` and `A/<0;2>` are one key in the first and two in the second.
+#[test]
+fn tie_one_derived_key_in_one_alternative() {
+    let two = |name: &str| format!("wsh({name}(2,@0/<0;1>/*,@1/<0;2>/*))");
+    let hashed = |name: &str| preimage(&policy(&two(name), "AA")).unwrap();
+    let (sorted, multi) = (hashed("sortedmulti"), hashed("multi"));
+    // 14 + 1, then a length byte and 34 bytes of script for each alternative.
+    assert_eq!(sorted[..50], multi[..50], "receive: one key, index 0");
+    assert_ne!(sorted[50..85], multi[50..85], "change: two keys, index 1");
+}
+
+/// Only the NUMS point itself is left out of `K`. The key with the same x and
+/// the other parity is another public key.
+#[test]
+fn tie_hashes_a_key_of_the_other_parity() {
+    let leaves = "tr(@0/<0;1>/*,{pk(@1/<0;1>/*),pk(@2/<0;1>/*)})";
+    let mut d = policy(leaves, "NAB");
+    let count = |d: &Descriptor| preimage(d).unwrap()[85];
+    assert_eq!(count(&d), 2);
+    d.tlv.pubkeys.as_mut().unwrap()[0].1[32] = 3;
+    assert_eq!(count(&d), 3);
+}
