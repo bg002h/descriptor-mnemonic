@@ -333,7 +333,9 @@ fn c6_bound_nine_refused() {
     ]);
     assert_eq!(rc, 2, "{se}");
     assert!(
-        se.contains("nests 9 `or`s") && se.contains("thresh(1,...)"),
+        se.contains("nests 9 `or`s")
+            && se.contains("thresh(1,...)")
+            && se.contains("device shows no summary"),
         "{se}"
     );
     let (rc, se) = compile(&["compile", &andor(9), "--context", "tap"]);
@@ -628,4 +630,21 @@ fn c6_tap_root_thresh_split_matches_compile_tr() {
         se.contains("a taproot leaf of the policy nests 9 `or`s"),
         "{se}"
     );
+}
+
+#[cfg(feature = "cli-compiler")]
+#[test]
+fn from_policy_matches_release_smoke_card() {
+    md().args([
+        "encode",
+        "--from-policy",
+        "or(pk(@0),and(pk(@1),older(144)))",
+        "--context",
+        "segwitv0",
+        "--group-size",
+        "0",
+    ])
+    .assert()
+    .success()
+    .stdout("md1pqggqpsfs2ye54wqqqqqjqpp0s52ud9m0e4\n");
 }
