@@ -70,8 +70,8 @@ pub fn run(a: DecomposeArgs<'_>) -> Result<u8, CliError> {
     let mismatched = crate::coin_type::mismatches(
         a.network,
         d.occurrences.iter().enumerate().filter_map(|(i, o)| {
-            let (_, path) = o.origin.as_ref()?;
-            Some((format!("key @{i}"), path.clone()))
+            let (fp, path) = o.origin.as_ref()?;
+            Some((format!("key @{i}"), Some(fp.to_bytes()), path.clone()))
         }),
     );
     crate::coin_type::gate(
@@ -80,15 +80,17 @@ pub fn run(a: DecomposeArgs<'_>) -> Result<u8, CliError> {
         a.network,
         a.accept_coin_type_mismatch,
     )?;
-    // Past the gate with a mismatch: the flag was given, and the printed
-    // `md encode --key` line carries it on. The `mk encode` line waits for a
-    // released mk that has the flag.
+    // Past the gate with a mismatch: the flag was given, and every printed
+    // line that checks carries it on, since it would refuse without it.
     let command_lines: Vec<String> = command_lines
         .into_iter()
         .map(|block| {
-            if !mismatched.is_empty() && block.starts_with("md encode ") && block.contains("--key ")
-            {
+            if mismatched.is_empty() {
+                block
+            } else if block.starts_with("md encode ") && block.contains("--key ") {
                 format!("{block} \\\n  --accept-coin-type-mismatch")
+            } else if block.starts_with("mk encode ") {
+                format!("{block} --accept-coin-type-mismatch")
             } else {
                 block
             }

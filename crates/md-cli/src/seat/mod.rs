@@ -203,6 +203,7 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
         cards.iter().map(|c| {
             (
                 format!("--from-mk1 card {}", c.label()),
+                c.card.origin_fingerprint.map(|f| f.to_bytes()),
                 c.card.origin_path.clone(),
             )
         }),

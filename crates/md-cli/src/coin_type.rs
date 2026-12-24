@@ -21,9 +21,13 @@ pub enum Source {
     Md1Card { network_given: bool },
 }
 
-/// One mismatched key: its name, its path, and the path's coin type.
+/// One key to check: its name, its fingerprint if one is known, and its path.
+pub type KeyOrigin = (String, Option<[u8; 4]>, DerivationPath);
+
+/// One mismatched key, and the coin type of its path.
 pub struct Mismatch {
     who: String,
+    fp: Option<[u8; 4]>,
     path: DerivationPath,
     coin: u32,
 }
@@ -47,13 +51,18 @@ fn coin_type(path: &DerivationPath) -> Option<u32> {
 /// network than `network`.
 pub fn mismatches(
     network: bitcoin::Network,
-    keys: impl IntoIterator<Item = (String, DerivationPath)>,
+    keys: impl IntoIterator<Item = KeyOrigin>,
 ) -> Vec<Mismatch> {
     let want = u32::from(network != bitcoin::Network::Bitcoin);
     keys.into_iter()
-        .filter_map(|(who, path)| {
+        .filter_map(|(who, fp, path)| {
             let coin = coin_type(&path)?;
-            (coin != want).then_some(Mismatch { who, path, coin })
+            (coin != want).then_some(Mismatch {
+                who,
+                fp,
+                path,
+                coin,
+            })
         })
         .collect()
 }
@@ -107,7 +116,12 @@ pub fn gate(
     let lines: Vec<String> = found
         .iter()
         .map(|m| {
-            let Mismatch { who, path, coin } = m;
+            let Mismatch {
+                who,
+                fp,
+                path,
+                coin,
+            } = m;
             let path = spelled(path);
             let c = *coin;
             let key = 1 - c;
@@ -136,19 +150,45 @@ pub fn gate(
                     )
                 }
                 Source::Key | Source::Mk1Card => {
+                    // Amendment 3, C1 (with its correction): the key is typed,
+                    // or comes from an mk1 card that sits beside an md1 card.
+                    let (again, remake_same, remake_new) = match source {
+                        Source::Mk1Card => (
+                            "make both cards again, md1 and mk1, with the key and the path it \
+                             shows",
+                            ", and make the mk1 card again from that key",
+                            "make both cards again, the md1 with that path and the mk1 from that \
+                             key",
+                        ),
+                        _ => (
+                            "rerun with the key and the path it shows, without the flag",
+                            ", and rerun with that key",
+                            "rerun with that key and that path",
+                        ),
+                    };
+                    // The fingerprint, not `@<i>`, finds the key in a wallet's
+                    // software. Amendment 5, D4: 00000000 counts as not known.
+                    let which = fp.filter(|f| *f != [0; 4]).map_or_else(
+                        || "this key".to_string(),
+                        |f| format!("the key with fingerprint {}", crate::format::text::hex(&f)),
+                    );
                     let pfx = if key == 0 { "xpub" } else { "tpub" };
-                    let card = if matches!(source, Source::Mk1Card) {
-                        ", and make the mk1 card again from that key"
+                    let (path_net, pfx2) = if c == 0 {
+                        ("mainnet", "an xpub")
                     } else {
-                        ""
+                        ("a test network", "a tpub")
                     };
                     format!(
                         "{head}, but {who} is a {key_class} key ({pfx}). Nothing was written. If \
-                         this wallet already exists, change neither key nor path (another path is \
-                         another wallet): add --accept-coin-type-mismatch; the output is then for \
-                         {net} and this warning is printed every time. Only for a new wallet whose \
-                         path is a mistake: export the key again from its signer at the {key_class} \
-                         path (coin type {key}h){card}."
+                         this wallet already exists, first look up the path of {which} in the \
+                         wallet's own software. If it shows another path, {again}. If it shows \
+                         {path} and the wallet is on {net}, change neither key nor path (another \
+                         path is another wallet): add --accept-coin-type-mismatch; the output is \
+                         then for {net} and this warning is printed every time. If the wallet, old \
+                         or new, is for {path_net}, export the key again at {path} with its signer \
+                         set to {path_net} ({pfx2}){remake_same}. For a new wallet on {net}, export \
+                         the key again from its signer at the {key_class} path (coin type {key}h), \
+                         and {remake_new}."
                     )
                 }
             }
@@ -162,7 +202,7 @@ pub fn gate(
 /// the path declaration. A slot with none comes out empty, which has no coin
 /// type. Unlike `md_codec`'s `expand_per_at_n` this refuses nothing: a missing
 /// origin is for the verb's own checks to name.
-fn slot_origins(d: &md_codec::encode::Descriptor) -> Vec<(String, DerivationPath)> {
+fn slot_origins(d: &md_codec::encode::Descriptor) -> Vec<KeyOrigin> {
     (0..d.n)
         .filter_map(|i| {
             let own = d
@@ -175,8 +215,14 @@ fn slot_origins(d: &md_codec::encode::Descriptor) -> Vec<(String, DerivationPath
                 (None, PathDeclPaths::Shared(p)) => p,
                 (None, PathDeclPaths::Divergent(v)) => v.get(usize::from(i))?,
             };
+            let fp = d
+                .tlv
+                .fingerprints
+                .as_ref()
+                .and_then(|v| v.iter().find(|(idx, _)| *idx == i).map(|(_, f)| *f));
             Some((
                 format!("key @{i}"),
+                fp,
                 crate::seat::satisfy::origin_path_to_derivation(path),
             ))
         })
@@ -197,7 +243,7 @@ pub fn keyed_slot_mismatches(
         network,
         slot_origins(d)
             .into_iter()
-            .filter(|(who, _)| keyed.contains(who)),
+            .filter(|(who, ..)| keyed.contains(who)),
     )
 }
 

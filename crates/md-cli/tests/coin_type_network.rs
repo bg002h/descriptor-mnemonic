@@ -49,13 +49,54 @@ fn md(args: &[&str]) -> Run {
     }
 }
 
-fn s_key(who: &str, path: &str, net: &str) -> String {
+/// The key's name in the refusal's second sentence.
+const FP: &str = "the key with fingerprint 73c5da0a";
+
+/// Amendment 3's row for a typed key and path (and md's descriptors).
+const TYPED: [&str; 3] = [
+    "rerun with the key and the path it shows, without the flag",
+    ", and rerun with that key",
+    "rerun with that key and that path",
+];
+
+/// Amendment 3's row for `--from-mk1` and `--from-mk1-file`.
+const CARDS: [&str; 3] = [
+    "make both cards again, md1 and mk1, with the key and the path it shows",
+    ", and make the mk1 card again from that key",
+    "make both cards again, the md1 with that path and the mk1 from that key",
+];
+
+/// S-KEY for a mainnet xpub at a test-network path.
+fn s_key_from(row: [&str; 3], who: &str, key: &str, path: &str, net: &str) -> String {
+    let [again, same, new] = row;
     format!(
         "md: network mismatch (coin type): {who}'s path {path} is a test-network path (coin type 1h), \
-         but {who} is a mainnet key (xpub). Nothing was written. If this wallet already exists, change \
-         neither key nor path (another path is another wallet): add --accept-coin-type-mismatch; the \
-         output is then for {net} and this warning is printed every time. Only for a new wallet whose \
-         path is a mistake: export the key again from its signer at the mainnet path (coin type 0h)."
+         but {who} is a mainnet key (xpub). Nothing was written. If this wallet already exists, first \
+         look up the path of {key} in the wallet's own software. If it shows another path, {again}. If \
+         it shows {path} and the wallet is on {net}, change neither key nor path (another path is \
+         another wallet): add --accept-coin-type-mismatch; the output is then for {net} and this \
+         warning is printed every time. If the wallet, old or new, is for a test network, export the \
+         key again at {path} with its signer set to a test network (a tpub){same}. For a new wallet on \
+         {net}, export the key again from its signer at the mainnet path (coin type 0h), and {new}."
+    )
+}
+
+fn s_key(who: &str, key: &str, path: &str, net: &str) -> String {
+    s_key_from(TYPED, who, key, path, net)
+}
+
+/// S-KEY for a tpub at a mainnet path.
+fn s_key_tpub(who: &str, key: &str, path: &str, net: &str) -> String {
+    let [again, same, new] = TYPED;
+    format!(
+        "md: network mismatch (coin type): {who}'s path {path} is a mainnet path (coin type 0h), but \
+         {who} is a test-network key (tpub). Nothing was written. If this wallet already exists, first \
+         look up the path of {key} in the wallet's own software. If it shows another path, {again}. If \
+         it shows {path} and the wallet is on {net}, change neither key nor path (another path is \
+         another wallet): add --accept-coin-type-mismatch; the output is then for {net} and this \
+         warning is printed every time. If the wallet, old or new, is for mainnet, export the key \
+         again at {path} with its signer set to mainnet (an xpub){same}. For a new wallet on {net}, \
+         export the key again from its signer at the test-network path (coin type 1h), and {new}."
     )
 }
 
@@ -99,7 +140,7 @@ fn r8d_1_md_address_key_mainnet_xpub_at_coin_1() {
             "--network",
             "mainnet",
         ],
-        &[s_key("key @0", "m/84h/1h/0h", "mainnet")],
+        &[s_key("key @0", FP, "m/84h/1h/0h", "mainnet")],
         "bc1qcr8te4k",
         &[s_ok_test_path("key @0", "m/84h/1h/0h")],
     );
@@ -118,13 +159,7 @@ fn r8d_2_md_address_key_tpub_at_coin_0() {
             "--network",
             "testnet",
         ],
-        &["md: network mismatch (coin type): key @0's path m/84h/0h/0h is a mainnet path (coin type 0h), \
-           but key @0 is a test-network key (tpub). Nothing was written. If this wallet already exists, \
-           change neither key nor path (another path is another wallet): add --accept-coin-type-mismatch; \
-           the output is then for testnet and this warning is printed every time. Only for a new wallet \
-           whose path is a mistake: export the key again from its signer at the test-network path (coin \
-           type 1h)."
-            .to_string()],
+        &[s_key_tpub("key @0", FP, "m/84h/0h/0h", "testnet")],
         "tb1q6rz28mc",
         &["warning: network mismatch (coin type) accepted with --accept-coin-type-mismatch: key @0's path \
            m/84h/0h/0h is a mainnet path; the output is for testnet. A signer or recovery tool that looks \
@@ -158,7 +193,7 @@ fn inline_and_path_flag_origins_are_checked_on_descriptor() {
     ] {
         refused_then_accepted(
             &args,
-            &[s_key("key @0", "m/84h/1h/0h", "mainnet")],
+            &[s_key("key @0", "this key", "m/84h/1h/0h", "mainnet")],
             "wpkh(",
             &[s_ok_test_path("key @0", "m/84h/1h/0h")],
         );
@@ -168,23 +203,25 @@ fn inline_and_path_flag_origins_are_checked_on_descriptor() {
 #[test]
 fn r8d_9_md_address_from_mk1_card_at_coin_1() {
     let who = "--from-mk1 card be01b (stub 00000000)";
-    let refusal = format!(
-        "{}, and make the mk1 card again from that key.",
-        s_key(who, "m/84h/1h/0h", "mainnet").trim_end_matches('.')
-    );
+    let refusal = s_key_from(CARDS, who, FP, "m/84h/1h/0h", "mainnet");
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("k.mk1");
+    std::fs::write(&file, format!("{}\n{}\n", MK_X_C1[0], MK_X_C1[1])).unwrap();
+    let file = file.to_str().unwrap();
     for (verb, first) in [("address", "bc1qcr8te4k"), ("descriptor", "wpkh(")] {
-        refused_then_accepted(
-            &[
-                verb,
-                "md1pqpm6j8pqqxqqn59f2l6ztspjm",
-                "--from-mk1",
-                MK_X_C1[0],
-                MK_X_C1[1],
-            ],
-            std::slice::from_ref(&refusal),
-            first,
-            &[s_ok_test_path(who, "m/84h/1h/0h")],
-        );
+        for cards in [
+            vec!["--from-mk1", MK_X_C1[0], MK_X_C1[1]],
+            vec!["--from-mk1-file", file],
+        ] {
+            let mut args = vec![verb, "md1pqpm6j8pqqxqqn59f2l6ztspjm"];
+            args.extend(cards);
+            refused_then_accepted(
+                &args,
+                std::slice::from_ref(&refusal),
+                first,
+                &[s_ok_test_path(who, "m/84h/1h/0h")],
+            );
+        }
     }
 }
 
@@ -250,17 +287,16 @@ fn r8d_11_md_decompose_every_emit() {
     ] {
         refused_then_accepted(
             &["decompose", &desc, "--emit", emit],
-            &[s_key("key @0", "m/84h/1h/0h", "mainnet")],
+            &[s_key("key @0", FP, "m/84h/1h/0h", "mainnet")],
             first,
             &[s_ok_test_path("key @0", "m/84h/1h/0h")],
         );
     }
-    // The `mk encode` line is today's: the released mk has no such flag yet.
+    // mk checks too, so its line carries the flag (mnemonic-key#65).
     let a = md(&["decompose", &desc, "--emit", "commands", FLAG]);
     assert!(
-        a.out
-            .lines()
-            .any(|l| l == "mk encode --keys keys.txt --from-md1-set policy.md1"),
+        a.out.lines().any(|l| l
+            == "mk encode --keys keys.txt --from-md1-set policy.md1 --accept-coin-type-mismatch"),
         "{}",
         a.out
     );
@@ -305,7 +341,7 @@ fn r8d_13_md_address_path_flag_coin_1_with_xpub() {
             "--count",
             "1",
         ],
-        &[s_key("key @0", "m/84h/1h/0h", "mainnet")],
+        &[s_key("key @0", "this key", "m/84h/1h/0h", "mainnet")],
         "bc1qcr8te4k",
         &[s_ok_test_path("key @0", "m/84h/1h/0h")],
     );
@@ -330,11 +366,8 @@ fn r8d_14_md_address_path_flag_coin_0_with_tpub() {
     let r = md(&args);
     assert_eq!(r.code, 8, "{}{}", r.out, r.err);
     assert_eq!(r.out, "");
-    assert!(
-        r.err.contains("key @0 is a test-network key (tpub)"),
-        "{}",
-        r.err
-    );
+    let refusal = s_key_tpub("key @0", "this key", "m/84h/0h/0h", "signet");
+    assert!(r.err.lines().any(|l| l == refusal), "{}", r.err);
     let a = md(&[&args[..], &[FLAG]].concat());
     assert_eq!(a.code, 0, "{}", a.err);
     assert!(a.out.starts_with("tb1q6rz28mc"), "{}", a.out);
@@ -361,13 +394,8 @@ fn r8d_15_md_encode_with_key() {
             assert_eq!(r.code, 8, "{args:?}: {}{}", r.out, r.err);
             assert_eq!(r.out, "", "{args:?}");
             assert!(!file.exists(), "{args:?}");
-            assert!(
-                r.err
-                    .lines()
-                    .any(|l| l == s_key("key @0", "m/84h/1h/0h", "mainnet")),
-                "{}",
-                r.err
-            );
+            let refusal = s_key("key @0", "this key", "m/84h/1h/0h", "mainnet");
+            assert!(r.err.lines().any(|l| l == refusal), "{}", r.err);
             args.push(FLAG);
             let a = md(&args);
             assert_eq!(a.code, 0, "{args:?}: {}", a.err);
@@ -401,7 +429,7 @@ fn r8d_16_md_encode_path_flag_replaces_the_template_path() {
             "--key",
             &key,
         ],
-        &[s_key("key @0", "m/84h/1h/0h", "mainnet")],
+        &[s_key("key @0", "this key", "m/84h/1h/0h", "mainnet")],
         "md1",
         &[s_ok_test_path("key @0", "m/84h/1h/0h")],
     );
@@ -442,18 +470,24 @@ fn nothing_to_accept_changes_nothing() {
     }
 }
 
-/// The flag never waives the hard mismatch, and a hard refusal prints no soft line.
+/// The flag never waives the hard mismatch, and a hard refusal prints no soft
+/// line. Each input has both faults.
 #[test]
 fn flag_never_waives_a_wrong_key_version() {
-    let key = format!("@0={T0}");
+    let key = format!("@0={T1}");
+    // The published xpub at m/84'/0'/0', stub 00000000 (mk 0.21.0).
+    let xpub_card_at_0h = [
+        "mk1qpe9m4pqqsqsqqqqqpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qjt8k8r9fgxmzmht",
+        "mk1qpe9m4pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0yhwh6mr79jfqallmwff",
+    ];
     for args in [
         vec!["address", "--template", WPKH, "--key", &key, FLAG],
         vec![
             "address",
             "md1pqpm6j8pqqxqqn59f2l6ztspjm",
             "--from-mk1",
-            MK_X_C1[0],
-            MK_X_C1[1],
+            xpub_card_at_0h[0],
+            xpub_card_at_0h[1],
             "--network",
             "signet",
             FLAG,
@@ -464,4 +498,131 @@ fn flag_never_waives_a_wrong_key_version() {
         assert_eq!(r.out, "");
         assert!(!r.err.contains("(coin type)"), "{}", r.err);
     }
+}
+
+/// `--json` is a second road to the same output.
+#[cfg(feature = "json")]
+#[test]
+fn json_output_is_refused_as_the_text_is() {
+    let key = format!("@0={}", X0.replace("84h/0h", "84h/1h"));
+    for verb in ["address", "descriptor"] {
+        refused_then_accepted(
+            &[verb, "--template", WPKH, "--key", &key, "--json"],
+            &[s_key("key @0", FP, "m/84h/1h/0h", "mainnet")],
+            "{",
+            &[s_ok_test_path("key @0", "m/84h/1h/0h")],
+        );
+    }
+}
+
+/// The key is named by its fingerprint when one is known, from `--fingerprint`
+/// as from brackets; 00000000 counts as unknown (Amendment 5, D4).
+#[test]
+fn s_key_names_the_key_by_a_known_fingerprint() {
+    let bare = format!("@0={}", &X1[X1.find(']').unwrap() + 1..]);
+    let zero = format!("@0={}", X1.replace("73c5da0a", "00000000"));
+    let path = "m/84h/1h/0h";
+    for (args, key) in [
+        (
+            vec![
+                "encode",
+                WPKH,
+                "--path",
+                "m/84'/1'/0'",
+                "--key",
+                &bare,
+                "--fingerprint",
+                "@0=73c5da0a",
+            ],
+            FP,
+        ),
+        (
+            vec!["address", "--template", WPKH, "--key", &zero],
+            "this key",
+        ),
+    ] {
+        let r = md(&args);
+        assert_eq!(r.code, 8, "{args:?}: {}{}", r.out, r.err);
+        let refusal = s_key("key @0", key, path, "mainnet");
+        assert!(r.err.lines().any(|l| l == refusal), "{args:?}:\n{}", r.err);
+    }
+}
+
+/// Spec §1: the purposes that carry a coin type, and one that does not.
+#[test]
+fn every_purpose_with_a_coin_type_is_checked() {
+    let bare = &X0[X0.find(']').unwrap() + 1..];
+    for purpose in [44, 45, 48, 49, 84, 86, 87, 352, 270028] {
+        let key = format!("@0=[73c5da0a/{purpose}h/1h/0h]{bare}");
+        let r = md(&["address", "--template", WPKH, "--key", &key]);
+        let want = if purpose == 45 { 0 } else { 8 };
+        assert_eq!(r.code, want, "{purpose}h: {}", r.err);
+    }
+}
+
+/// S-RUN the other way: a card at coin type 0h on a test network is sent to
+/// `--network mainnet`, and that run goes on.
+#[test]
+fn s_run_names_the_mainnet_remedy_for_a_card_at_coin_0() {
+    let key = format!("@0={}", &X0[X0.find(']').unwrap() + 1..]);
+    let minted = md(&["encode", WPKH, "--path", "m/84'/0'/0'", "--key", &key]);
+    assert_eq!(minted.code, 0, "{}", minted.err);
+    let card: Vec<&str> = minted
+        .out
+        .lines()
+        .filter(|l| l.starts_with("md1"))
+        .collect();
+    let mut args = vec!["address"];
+    args.extend(&card);
+    let r = md(&[&args[..], &["--network", "signet"]].concat());
+    assert_eq!(r.code, 8, "{}{}", r.out, r.err);
+    let refusal = "md: network mismatch (coin type): key @0's path m/84h/0h/0h is a mainnet path (coin \
+                   type 0h), but --network is signet. Nothing was written. An md1 card does not say which \
+                   network its keys are for. For a mainnet wallet, rerun with --network mainnet. To use \
+                   this path on signet as it is, add --accept-coin-type-mismatch: the output is then for \
+                   signet and this warning is printed every time.";
+    assert!(r.err.lines().any(|l| l == refusal), "{}", r.err);
+    let a = md(&[&args[..], &["--network", "mainnet"]].concat());
+    assert_eq!(a.code, 0, "{}", a.err);
+    assert!(a.out.starts_with("bc1qcr8te4k"), "{}", a.out);
+}
+
+/// The refusal names the slot of the mismatched key, and only that one.
+#[test]
+fn decompose_names_the_slot_of_the_mismatched_key() {
+    let desc = format!("wsh(sortedmulti(2,{X0}/<0;1>/*,{X1}/<0;1>/*))");
+    let r = md(&["decompose", &desc]);
+    assert_eq!(r.code, 8, "{}{}", r.out, r.err);
+    let lines: Vec<&str> = r.err.lines().filter(|l| l.contains("coin type")).collect();
+    assert_eq!(
+        lines,
+        [s_key("key @1", FP, "m/84h/1h/0h", "mainnet")],
+        "{}",
+        r.err
+    );
+}
+
+/// `md encode` checks the slots that have a key, no other.
+#[test]
+fn md_encode_checks_only_the_slots_with_a_key() {
+    let key = format!("@0={}", &X0[X0.find(']').unwrap() + 1..]);
+    let r = md(&[
+        "encode",
+        "wsh(sortedmulti(2,@0/84'/0'/0'/<0;1>/*,@1/84'/1'/0'/<0;1>/*))",
+        "--key",
+        &key,
+    ]);
+    assert_eq!(r.code, 0, "{}", r.err);
+    assert!(!r.err.contains("coin type"), "{}", r.err);
+}
+
+/// Today's checks come before the coin type's (spec §1).
+#[test]
+fn decompose_commands_own_refusals_come_first() {
+    let bare = &X0[X0.find(']').unwrap() + 1..];
+    let desc = format!("wsh(sortedmulti(2,{bare}/<0;1>/*,{X1}/<0;1>/*))");
+    let r = md(&["decompose", &desc, "--emit", "commands"]);
+    assert_eq!(r.code, 2, "{}{}", r.out, r.err);
+    assert!(r.err.contains("state no origin"), "{}", r.err);
+    assert!(!r.err.contains("coin type"), "{}", r.err);
 }
