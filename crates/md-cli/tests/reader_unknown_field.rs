@@ -61,3 +61,27 @@ fn reader_unknown_version_is_refused() {
         "md: codec error: md1 version 12 is not one this release reads (it reads 1)\n"
     );
 }
+
+#[test]
+fn both_reserved_fields_are_shown_once_in_order() {
+    let card = include_str!("../../../testdata/version-rule.tsv")
+        .lines()
+        .find(|line| line.starts_with("md1-field-4-and-5\t"))
+        .unwrap()
+        .split('\t')
+        .nth(3)
+        .unwrap();
+    for verb in ["decode", "inspect"] {
+        let (code, out, _) = md(&[verb, card]);
+        assert_eq!(code, Some(2));
+        assert_eq!(
+            out.lines()
+                .filter(|l| l.starts_with("unknown field "))
+                .collect::<Vec<_>>(),
+            [
+                "unknown field 0x04: 1 bits, 80",
+                "unknown field 0x05: 2 bits, c0"
+            ]
+        );
+    }
+}
