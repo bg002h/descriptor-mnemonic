@@ -410,3 +410,19 @@ fn refuse_new_zero_wait_and_explain_the_recorded_value_on_read() {
         assert!(err.contains("no waiting time"), "{err}");
     }
 }
+
+#[test]
+#[cfg(feature = "cli-compiler")]
+fn compile_warns_for_unrepresentable_check() {
+    let (code, template, err) = run(&[
+        "compile",
+        "or(pk(@0/<0;1>/*),or(pk(@1/<0;1>/*),pk(@2/<0;1>/*)))",
+        "--context",
+        "segwitv0",
+    ]);
+    assert_eq!(code, 0, "{err}");
+    assert!(err.contains("md1 cannot carry"), "{template}: {err}");
+    let (code, _, err) = run(&["encode", template.trim(), "--path", "bip48"]);
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("thresh(1,"), "{err}");
+}

@@ -616,6 +616,27 @@ pub fn mint_md1_cards(
     }
 }
 
+pub(crate) fn check_over_non_key(n: &Node) -> bool {
+    let kids: &[Node] = match &n.body {
+        Body::Children(c) => c,
+        Body::Variable { children, .. } => children,
+        Body::Tr { tree: Some(t), .. } => std::slice::from_ref(t.as_ref()),
+        _ => &[],
+    };
+    if n.tag == Tag::Check
+        && !matches!(
+            kids,
+            [Node {
+                tag: Tag::PkK | Tag::PkH,
+                body: Body::KeyArg { .. },
+            }]
+        )
+    {
+        return true;
+    }
+    kids.iter().any(check_over_non_key)
+}
+
 /// Mint-time refusals (bug hunt 2026-11-25) for cards md would mint and then
 /// could not turn back into a wallet. Run by [`mint_md1_cards`], so every md
 /// minting surface (`md encode`, `md descriptor --emit md1`) applies them, and
@@ -635,26 +656,6 @@ pub fn mint_md1_cards(
 ///   how a WIF (a single fixed key) is written as an "xpub", and its children
 ///   are keys no wallet watches. `mk address`/`mk derive` refuse such a card.
 pub(crate) fn refuse_unrestorable_card(descriptor: &Descriptor) -> Result<(), CliError> {
-    fn check_over_non_key(n: &Node) -> bool {
-        let kids: &[Node] = match &n.body {
-            Body::Children(c) => c,
-            Body::Variable { children, .. } => children,
-            Body::Tr { tree: Some(t), .. } => std::slice::from_ref(t.as_ref()),
-            _ => &[],
-        };
-        if n.tag == Tag::Check
-            && !matches!(
-                kids,
-                [Node {
-                    tag: Tag::PkK | Tag::PkH,
-                    body: Body::KeyArg { .. },
-                }]
-            )
-        {
-            return true;
-        }
-        kids.iter().any(check_over_non_key)
-    }
     if check_over_non_key(&descriptor.tree) {
         return Err(CliError::Unsupported(
             "this template wraps a fragment other than a single key in `c:` (for example \
@@ -662,7 +663,7 @@ pub(crate) fn refuse_unrestorable_card(descriptor: &Descriptor) -> Result<(), Cl
              `c:pk_k(K)` as the bare key and reads every bare key back as `c:pk_k(K)`, so \
              the inner keys of such a `c:` come back already checked and the card could \
              never be turned into a descriptor or an address. md1 cannot carry this \
-             script. A spelling with `c:` on each key (for example `or_i(pk(..),pk(..))`) \
+             script. For a new any-one-of-three wallet, compiling `thresh(1,pk(@0),pk(@1),pk(@2))` in segwitv0 gives multi(1,...). This \
              is a different script with different addresses: use it only for a wallet \
              that has not received funds yet."
                 .into(),
