@@ -4,6 +4,13 @@ All notable changes to `md-codec` and `md-cli` are documented in this file. Each
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [SemVer](https://semver.org/spec/v2.0.0.html) with the pre-1.0 convention that the second component (`0.X`) is the breaking-change axis.
 
+## md-codec [Unreleased]
+
+### Added
+
+- `compute_wallet_tie(&Descriptor) -> Result<[u8; 4], Error>` (feature `derive`): the four bytes by which a key card names its wallet. One wallet has one tie however it is written; fingerprints, written key paths and the network do not enter. Nothing uses it yet. Test data: `tests/vectors/tie-vectors-mk1-v0_4.tsv`, made without md-codec.
+- Two `Error` variants, `WalletTieKeysMissing { idx }` and `WalletTieNoAddress`. A caller that matches `Error` without a wildcard must add them (md-cli does: both exit 2).
+
 ## md-cli [Unreleased]
 
 ## md-cli [0.26.1] — 2026-12-24

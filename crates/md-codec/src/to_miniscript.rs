@@ -526,7 +526,7 @@ fn use_site_to_derivation_path(u: &UseSitePath, chain: u32) -> Result<Derivation
 /// [`to_miniscript_descriptor_multipath_with_network`] caller). Both callers
 /// have already refused (or resolved) a network before this is reached, so
 /// `network` is a concrete value here, never itself a source of error.
-fn node_to_descriptor(
+pub(crate) fn node_to_descriptor(
     node: &Node,
     keys: &[DescriptorPublicKey],
     network: Network,

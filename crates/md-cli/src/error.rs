@@ -285,7 +285,9 @@ pub(crate) fn codec_class(e: &md_codec::Error) -> u8 {
         | E::UnspendableUseSiteNotCanonical { .. }
         | E::UnspendableNotRootTr
         | E::NotMiniscript { .. }
-        | E::MultisigKeyCount { .. } => crate::exit::INVALID,
+        | E::MultisigKeyCount { .. }
+        | E::WalletTieKeysMissing { .. }
+        | E::WalletTieNoAddress => crate::exit::INVALID,
     }
 }
 

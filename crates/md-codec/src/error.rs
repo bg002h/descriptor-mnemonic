@@ -493,6 +493,21 @@ pub enum Error {
     )]
     HardenedPublicDerivation,
 
+    /// [`crate::compute_wallet_tie`]: an `@N` place holds no key, so the
+    /// wallet has no tie yet. Names the first such place.
+    #[error("no key for @{idx}, so the wallet has no name yet: it needs every key")]
+    WalletTieKeysMissing {
+        /// The first placeholder index without a key.
+        idx: u8,
+    },
+
+    /// [`crate::compute_wallet_tie`]: no address of this wallet can be worked
+    /// out from public keys, so it has no tie.
+    #[error(
+        "this wallet's first address cannot be worked out from public keys, so no card can name it"
+    )]
+    WalletTieNoAddress,
+
     /// Address derivation failed at the miniscript layer (or in the
     /// AST → miniscript converter). Carries a free-form `detail` string
     /// describing the underlying error — typically a `miniscript::Error`,

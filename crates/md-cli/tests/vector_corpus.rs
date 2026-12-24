@@ -42,6 +42,10 @@ fn vectors_output_matches_committed_corpus() {
             // case rather than reading it. Cycle: composer fable review r0,
             // lens 1 C-1.
             "--exclude=compose_refusal_keyless_cap.json",
+            // The wallet-tie vectors of a key card (`compute_wallet_tie`):
+            // hand-copied, made without md-codec, and here for the Go port to
+            // vendor. Their gate is md-codec's `tie_vector_file`.
+            "--exclude=tie-vectors-mk1-v0_4.tsv",
             tmp.path().to_str().unwrap(),
             &committed,
         ])
