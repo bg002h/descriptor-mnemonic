@@ -43,7 +43,7 @@ Next release: 0.28.0
 - In messages a card stands as `75d4f (names 7cb27ebf)` or `75d4f (names no wallet)`; its first four bytes stood there as `stub`.
 - `md decompose --emit commands`: the `mk encode` line of route 2 has `--tie <tie>` in place of `--from-md1-set policy.md1`, which mk refuses for a policy card without keys.
 - `md descriptor --template` with a fingerprint and no path writes the standard path of the script, as `md encode` does, and says so. A key that the path contradicts, or a script with no standard path, is refused.
-- `--path` (encode, verify, vectors): a path with no hardening mark on a step that has one in every wallet (purposes 44, 45, 48, 49, 84, 86, 87) is refused. A path that is meant so goes in the template, after each placeholder.
+- `--path` (encode, verify): a path with no hardening mark on a step that has one in every wallet (purposes 44, 45, 48, 49, 84, 86, 87) is refused. A path that is meant so goes in the template, after each placeholder.
 - `md compile` refuses `older(n)` that waits for no blocks, with the texts of `md encode`, and warns when the wait differs from the number.
 - `md compile` takes only `@N` placeholders as keys, and as hashes only hex of the right length.
 
