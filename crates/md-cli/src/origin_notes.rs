@@ -166,7 +166,9 @@ pub fn filled_in_verify_line(d: &Descriptor, filled: &[u8]) -> Option<String> {
 /// The slots `md descriptor` prints with no `[fingerprint/path]`.
 pub fn slots_without_fingerprint(d: &Descriptor) -> Vec<u8> {
     let fps = d.tlv.fingerprints.as_deref().unwrap_or_default();
-    (0..d.n).filter(|i| fps.iter().all(|(j, _)| j != i)).collect()
+    (0..d.n)
+        .filter(|i| fps.iter().all(|(j, _)| j != i))
+        .collect()
 }
 
 /// `md descriptor`: the keys printed with no origin, and the way to write one.

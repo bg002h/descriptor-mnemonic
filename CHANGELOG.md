@@ -42,6 +42,10 @@ Next release: 0.28.0
 - A place without a card: a note says when two of the cards given name different wallets.
 - In messages a card stands as `75d4f (names 7cb27ebf)` or `75d4f (names no wallet)`; its first four bytes stood there as `stub`.
 - `md decompose --emit commands`: the `mk encode` line of route 2 has `--tie <tie>` in place of `--from-md1-set policy.md1`, which mk refuses for a policy card without keys.
+- `md descriptor --template` with a fingerprint and no path writes the standard path of the script, as `md encode` does, and says so. A key that the path contradicts, or a script with no standard path, is refused.
+- `--path` (encode, verify, vectors): a path with no hardening mark on a step that has one in every wallet (purposes 44, 45, 48, 49, 84, 86, 87) is refused. A path that is meant so goes in the template, after each placeholder.
+- `md compile` refuses `older(n)` that waits for no blocks, with the texts of `md encode`, and warns when the wait differs from the number.
+- `md compile` takes only `@N` placeholders as keys, and as hashes only hex of the right length.
 
 ### Removed
 
@@ -52,6 +56,11 @@ Next release: 0.28.0
 - A card that fits no place, among 13 or more cards for places at one path without fingerprints, kept `md address` and `md descriptor` busy for minutes to hours. It is refused at once.
 - **The "spend with NO key" warning was missing on cards that `md encode` refuses for another reason**, for example height and time locks in one path of another branch. Such cards can come from another program. Every verb that prints the warning now looks at each branch and each taproot leaf by itself. What cannot be checked is said: "md could not check whether every way to spend needs a signature"; a card with keys then gets no `watch-only` note.
 - That warning gave `older(n)` as n blocks. It now gives the wait that the chain enforces (BIP 68: the low 16 bits, bit 22 for units of 512 seconds): `older(65680)` is 144 blocks, and `older(65536)` is no wait at all.
+- **`md compile` printed a private key or seed words given as a policy key, or as a hash, on stdout and called the output keyless.** It is refused, and the message does not repeat it.
+- `md descriptor --template` with a fingerprint and no path printed an account key as `[fingerprint]xpub`, which names it as the master key; no signer finds such a key.
+- The advice for a key without an origin could not be run on a card. It now prints a whole command, and names each key that has no fingerprint; before, one fingerprint silenced it.
+- `md decode`, `md inspect`, `md address` and `md descriptor` name the real wait of an `older(n)` whose number is not the wait.
+- Commands that md prints run in a shell as printed: the `md address` line of `md decode` (its path lost its marks), and the lines of `md bytecode`, `md repair`, `md encode` for a concrete descriptor and `md descriptor --emit md1`.
 
 ## md-cli [0.27.0] — 2026-12-24
 

@@ -397,9 +397,15 @@ fn w7_compile_refuses_no_wait_and_names_a_short_one() {
         assert!(compiled.stdout.is_empty());
     }
     // What `md compile` says of a short wait is what `md encode` then does.
-    let o = md(&["compile", "and(pk(@0),older(210000))", "--context", "segwitv0"]);
+    let o = md(&[
+        "compile",
+        "and(pk(@0),older(210000))",
+        "--context",
+        "segwitv0",
+    ]);
     assert!(
-        o.stderr.contains("`md encode` refuses to make a card with it."),
+        o.stderr
+            .contains("`md encode` refuses to make a card with it."),
         "{}",
         o.stderr
     );
