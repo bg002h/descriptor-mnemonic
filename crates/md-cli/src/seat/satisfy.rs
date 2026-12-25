@@ -255,9 +255,27 @@ pub fn check_no_impossible_card_pair(cards: &[DecodedCard]) -> Result<(), CliErr
 /// The wording is "forbidden by BIP 388" / "unsupported" and never
 /// "invalid", per the operator ruling recorded in SPEC A3.
 pub fn check_no_repeated_xpub(cards: &[DecodedCard]) -> Result<(), CliError> {
+    repeated_xpub(cards, |_, _| true)
+}
+
+/// The same check for more cards than places, among the cards that the list by
+/// wallet (X1) shows in one group: a wallet named by both, or none named by
+/// either.
+pub fn check_no_repeated_xpub_in_one_group(cards: &[DecodedCard]) -> Result<(), CliError> {
+    repeated_xpub(cards, |a, b| {
+        let (a, b) = (&a.card.wallet_ties, &b.card.wallet_ties);
+        (a.is_empty() && b.is_empty()) || a.iter().any(|t| b.contains(t))
+    })
+}
+
+fn repeated_xpub(
+    cards: &[DecodedCard],
+    counts: impl Fn(&DecodedCard, &DecodedCard) -> bool,
+) -> Result<(), CliError> {
     for (a, first) in cards.iter().enumerate() {
         for second in cards.iter().skip(a + 1) {
-            if first.card.xpub.public_key == second.card.xpub.public_key
+            if counts(first, second)
+                && first.card.xpub.public_key == second.card.xpub.public_key
                 && first.card.xpub.chain_code == second.card.xpub.chain_code
             {
                 return Err(CliError::Seat(format!(

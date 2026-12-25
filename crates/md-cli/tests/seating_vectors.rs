@@ -1085,7 +1085,7 @@ fn v_collide_surplus_variant_b_seats_then_refuses_leftover_with_distinguishable_
         .unwrap();
     assert_eq!(o.status.code(), Some(2));
     let e = err_of(&o);
-    assert!(e.contains("2 key cards for 1 places"), "{e}");
+    assert!(e.contains("2 key cards for 1 place."), "{e}");
     // Both collided cards seated (auto-partition ran, SPEC §2), then BOTH
     // are the leftover -- named by their DISTINGUISHABLE ordinal labels,
     // never the bare (ambiguous) "12345" a pre-P1 build could never even

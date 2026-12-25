@@ -7,7 +7,11 @@ spec's own programs (tie2.py, example.py). Test-network keys only, all from fixe
 
   wallet-tie-oracle.py rows              the fixture cards.txt of the test wallet_tie.rs
   wallet-tie-oracle.py sets SEED N       N random sets with the output they must give (sets.txt)
+  wallet-tie-oracle.py more-sets SEED N  the same for the kinds of more_set (more.txt): --seat, shared
+                                         set ids, tap trees, cards that do not fit, damaged strings,
+                                         many orders, mainnet
   wallet-tie-oracle.py run MD SEED N [BITCOIN-CLI ARGS...]
+  wallet-tie-oracle.py more MD SEED N [BITCOIN-CLI ARGS...]
                                          runs md on N random sets, compares, and counts; the
                                          addresses of the seated ones also against Bitcoin Core
 """
@@ -161,8 +165,8 @@ def taphash(t, alt, ix):
 
 
 def address(s, hrp):
-    if s[:2] == b"\xa9\x14": return b58e(b"\xc4" + s[2:22])
-    if s[:2] == b"\x76\xa9": return b58e(b"\x6f" + s[3:23])
+    if s[:2] == b"\xa9\x14": return b58e((b"\5" if hrp == "bc" else b"\xc4") + s[2:22])
+    if s[:2] == b"\x76\xa9": return b58e((b"\0" if hrp == "bc" else b"\x6f") + s[3:23])
     v = 0 if s[0] == 0 else s[0] - 0x50
     n = int.from_bytes(s[2:], "big"); bits = len(s[2:]) * 8; pad = -bits % 5; n <<= pad
     d = [v] + [n >> i & 31 for i in range(bits + pad - 5, -1, -5)]
@@ -301,10 +305,17 @@ def keys_of(p):
     return [k for x in p for k in keys_of(x)] if isinstance(p, tuple) else []
 
 
+def liana(p):
+    """Liana's unspendable internal key: chain code = SHA-256 of the leaf keys (33 bytes) in written order, public key 02||NUMS"""
+    c = sha(b"".join(NODE[k[0]][1] for k in keys_of(p[2]))); name = f"liana {c.hex()}:m"
+    NODE[name] = c, b"\2" + NUMS
+    return name, (0, 1)
+
+
 def spk(p, alt, ix):
     op = p[0]
     if op == "tr":
-        x = NUMS if p[1] == "NUMS" else pub(p[1], alt, ix("", (p[1],), alt, None))[1:]
+        x = NUMS if p[1] == "NUMS" else pub(liana(p), alt, ix("", (), alt, None))[1:] if p[1] == "LIANA" else pub(p[1], alt, ix("", (p[1],), alt, None))[1:]
         t = tag(b"TapTweak", x + (taphash(p[2], alt, ix) if p[2] else b""))
         return b"\x51\x20" + tweak_add(b"\x02" + x, int.from_bytes(t, "big"))[1:]
     sh = lambda s: b"\xa9\x14" + rip(sha(s)) + b"\x87"
@@ -334,11 +345,11 @@ tie = lambda p: sha(preimage(p))[:4].hex()
 first = lambda p, i, hrp="tb": address(spk(p, 0, lambda *_: i), hrp)
 
 
-def text(p, key):
+def text(p, key, mark=lambda p: "UNSPENDABLE(liana)"):
     """a policy as written: md's template, or a descriptor for Bitcoin Core"""
-    t = lambda n: text(n, key); op = p[0]
+    t = lambda n: text(n, key, mark); op = p[0]
     if op == "{}": return "{" + ",".join(map(t, p[1:])) + "}"
-    if op == "tr": return "tr(" + (NUMS.hex() if p[1] == "NUMS" else key(p[1])) + ("," + t(p[2]) if p[2] else "") + ")"
+    if op == "tr": return "tr(" + (NUMS.hex() if p[1] == "NUMS" else mark(p) if p[1] == "LIANA" else key(p[1])) + ("," + t(p[2]) if p[2] else "") + ")"
     if op in ("pk", "pkh", "wpkh", "sh(wpkh"): return op + "(" + key(p[1]) + ")" * (1 + op.count("("))
     if "multi" in op: return f"{op}({p[1]},{','.join(map(key, p[2]))})"
     if op in ("older", "after"): return f"{op}({p[1]})"
@@ -350,41 +361,66 @@ def text(p, key):
 
 def form(p):
     """the policy with the keys of each sorted multisig in one order: what `md` compares orders by"""
+    if isinstance(p, tuple) and p[:2] == ("tr", "LIANA"): return p                        # its internal key follows the written order
     if isinstance(p, tuple) and p and isinstance(p[0], str) and p[0].startswith("sorted"): return p[0], p[1], tuple(sorted(p[2]))
     return tuple(map(form, p)) if isinstance(p, tuple) else p
 
 
 # ---- 3.3: the card
 class Card:
-    def __init__(self, name, ties, with_fp=True):
+    def __init__(self, name, ties, with_fp=True, csid=None, version="043587cf"):
         self.key, self.ties, self.path, self.fp = name, sorted(set(ties)), path_of(name), FP[name] if with_fp else None
         body = bytes([8 | (4 if with_fp else 0) | (2 if ties else 0)])
         if ties: body += bytes([len(self.ties)]) + b"".join(map(bytes.fromhex, self.ties))
-        body += (self.fp or b"") + pbytes(self.path) + bytes.fromhex("043587cf") + PARENT[name] + b"".join(NODE[name])
-        self.strings, h = encode(body, 1), sha(body)
-        self.id = "%05x" % (h[0] << 12 | h[1] << 4 | h[2] >> 4)
+        body += (self.fp or b"") + pbytes(self.path) + bytes.fromhex(version) + PARENT[name] + b"".join(NODE[name])
+        self.body, self.strings, h = body, encode(body, 1, csid), sha(body)
+        self.id = self.name = "%05x" % (h[0] << 12 | h[1] << 4 | h[2] >> 4 if csid is None else csid)
 
-    names = property(lambda s: f"{s.id} names {', '.join(s.ties)}" if s.ties else f"{s.id} names no wallet")
+    said = property(lambda s: f"names {', '.join(s.ties)}" if s.ties else "names no wallet")
+    names = property(lambda s: f"{s.name} {s.said}")
+    label = property(lambda s: f"{s.name} ({s.said})")
+
+
+def number(cards):
+    """cards that share a set id are told apart by #1, #2 in the order of their content; all cards in the order of their ids"""
+    cards = sorted(cards, key=lambda c: (c.id, c.body))
+    for c in cards:
+        same = [x for x in cards if x.id == c.id]
+        c.name = c.id if len(same) == 1 else f"{c.id}#{same.index(c) + 1}"
+    return cards
 
 
 # ---- 5.1 to 5.4: the verdict and its lines
-def verdict(shape, places, strings, cards, accept):
+def verdict(shape, places, strings, cards, accept, seats=(), hrp="tb"):
     """places: (fingerprint or None, path); strings: all strings in the order given; cards: the cards they make.
     Returns kind, exit, lines, the seated policy or None. A line that ends in ~ is the start of a refusal that is as before."""
-    n, p = len(cards), len(places); no = "md: seating refused: "
-    given = sorted(cards, key=lambda c: min(strings.index(s) for s in c.strings)); cards = sorted(cards, key=lambda c: c.id)
+    n, p = len(cards), len(places); no = "md: seating refused: "; cards = number(cards); pairs = list(itertools.combinations(cards, 2))
+    crowd = [i for i in sorted({c.id for c in cards}) if sum(c.id == i for c in cards) > 5]
+    if crowd: return "over 5 cards with one id", 2, [f"{no}chunk-set {crowd[0]}: these pieces~"], None
+    for a, b in pairs:
+        if a.fp and (a.fp, a.path) == (b.fp, b.path) and a.key != b.key: return "impossible pair", 2, [f"{no}cards {a.label} and {b.label} both declare origin ~"], None
+    for a, b in pairs:                                                         # among too many cards: only two that the list by wallet does not part
+        if a.key == b.key and (n <= p or set(a.ties) & set(b.ties) or not a.ties + b.ties): return "one key twice", 2, [f"{no}cards {a.label} and {b.label} carry the SAME ~"], None
+    fits = [[j for j, c in enumerate(cards) if c.path == path and (fp is None or c.fp == fp)] for fp, path in places]; pinned = {}
+    for i, name in seats:                                                      # --seat takes one of the cards that fit, or is refused
+        if pinned.setdefault(i, name) != name: return "--seat refused", 2, [f"{no}--seat @{i}: named twice~"], None
+        if i >= p: return "--seat refused", 2, [f"{no}--seat @{i}: this policy has {p} slot~"], None
+        at = [j for j, c in enumerate(cards) if c.name == name]
+        if not at: return "--seat refused", 2, [f"{no}--seat @{i}: ~"], None
+        if at[0] not in fits[i]: return "--seat refused", 2, [f"{no}--seat @{i}: card {cards[at[0]].label} cannot sit~"], None
+    for i, name in pinned.items(): fits[i] = [j for j, c in enumerate(cards) if c.name == name]
     if n > p:
-        by = [f"{t}: " + ", ".join(c.id for c in given if t in c.ties) for t in sorted({t for c in cards for t in c.ties})]
-        free = [c.id for c in given if not c.ties]
-        end = (f"Give the cards of one wallet. A wallet made after its cards were cut can need cards from another group: if a group has fewer than {p} cards, try it with cards of the others." if by else
-               f"None names its wallet, so md cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try {p} cards at a time and compare the first address with one you know.")
-        return ("X1" if by else "X3"), 2, [f"{no}{n} key cards for {p} places. By the wallet they name: {'; '.join(by + (['none: ' + ', '.join(free)] if free else []))}. {end}"], None
-    if len({c.key for c in cards}) < n: return "one key twice", 2, [no + "cards ~"], None
-    fits = [[j for j, c in enumerate(cards) if c.path == path and (fp is None or c.fp == fp)] for fp, path in places]
-    orders = list(itertools.islice(matchings(fits, n), 721))
+        first_at = lambda c: min(strings.index(s) for x in cards if x.id == c.id for s in x.strings); given = sorted(cards, key=first_at)
+        by = [f"{t}: " + ", ".join(c.name for c in given if t in c.ties) for t in sorted({t for c in cards for t in c.ties})]
+        free = [c.name for c in given if not c.ties]; some = f"{p} card" + "s" * (p > 1)
+        end = (f"Give the cards of one wallet. A wallet made after its cards were cut can need cards from another group: if a group has fewer than {some}, try it with cards of the others." if by else
+               f"None names its wallet, so md cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try {some} at a time and compare the first address with one you know.")
+        return ("X1" if by else "X3"), 2, [f"{no}{n} key cards for {p} place{'s' * (p > 1)}. By the wallet they name: {'; '.join(by + (['none: ' + ', '.join(free)] if free else []))}. {end}"], None
+    alone = n == p and any(all(j not in f for f in fits) for j in range(n))   # a card for no place: no order, known at once
+    orders = [] if alone else list(itertools.islice(matchings(fits, n), 721))
     if len(orders) > 720: return "over 720 orders", 2, [no + "this card set admits more than 720~"], None
     if not orders:
-        pair = next(((a.id, b.id) for a, b in itertools.combinations(cards, 2) if a.ties and b.ties and not set(a.ties) & set(b.ties)), None)
+        pair = next(((a.name, b.name) for a, b in pairs if a.ties and b.ties and not set(a.ties) & set(b.ties)), None)
         return "N1" if pair else "place without a card", 2, ([f"note: key cards {pair[0]} and {pair[1]} name different wallets"] if pair else []) + [no + "this card set does not seat.~"], None
     seated = [seat(shape, [cards[j].key for j in o]) for o in orders]
     unclear = f"{no}this card set has {len(orders)} complete candidate assignments~"
@@ -395,26 +431,30 @@ def verdict(shape, places, strings, cards, accept):
         if len(hit) > 1 or (not hit and len(set(ties.values())) > 1 and accept): return "orders, not decided", 2, [unclear], None
         if hit: seated = [s for s in seated if ties[s] in hit]
         elif len(set(ties.values())) > 1:
-            return "V2 several orders", 2, [f"{no}in none of the {len(orders)} orders in which they fit do the keys make a wallet that a key card names: {'; '.join(c.names for c in cards)}. {V2END}"], None
+            return "V2 several orders", 2, [f"{no}in none of the {len(orders)} orders in which they fit do the keys make a wallet that a key card names: {'; '.join(c.names for c in cards)}. {V2_ORDERS_SEAT if seats else V2_ORDERS}"], None
         decided = "V5 "
     else: decided = ""
     s = seated[0]; T = tie(s); say = [c for c in cards if T in c.ties]; one = n == p == 1
-    old = ["note: address %d (chain 0, index %d) is %s — compare against your wallet software before trusting." % (i, i, first(s, i)) for i in (0, 1)]
+    old = ["note: address %d (chain 0, index %d) is %s — compare against your wallet software before trusting." % (i, i, first(s, i, hrp)) for i in (0, 1)]
     if say:                                                                    # V1
-        ids = ", ".join(c.id for c in say)
+        ids = ", ".join(c.name for c in say)
         lines = [f"note: the key makes wallet {T}, and the key card names it: {ids}" if one else f"note: the keys make wallet {T}, and {len(say)} of {n} key cards name it: {ids}"]
-        lines += [f"note: key card {c.id} names no wallet; its key is one of this wallet's" for c in cards if not c.ties]
-        lines += [f"warning: key card {c.id} names another wallet ({', '.join(c.ties)}), not the one that these keys make. That is right only if its key is also used in wallet {T}. Compare the first address with one you know before you trust it." for c in cards if c.ties and T not in c.ties]
+        lines += [f"note: key card {c.name} names no wallet; its key is one of this wallet's" for c in cards if not c.ties]
+        lines += [f"warning: key card {c.name} names another wallet ({', '.join(c.ties)}), not the one that these keys make. That is right only if its key is also used in wallet {T}. Compare the first address with one you know before you trust it." for c in cards if c.ties and T not in c.ties]
         return decided + "V1", 0, lines + old[:1], s
     if named:                                                                  # V2
         facts = f"the keys make wallet {T}, and no key card names it: {'; '.join(c.names for c in cards)}. "
         if accept: return "V2 accepted", 0, ["warning: " + facts + "Accepted by --accept-tie-mismatch. Compare the first address with one you know before you trust it."] + old[:1], s
-        return "V2", 2, [no + facts + V2END], None
+        return "V2", 2, [no + facts + (V2_SEAT if seats else V2_END)], None
     return "V3", 0, ["warning: the key card names no wallet, so nothing shows that it belongs to this policy. Compare the first two addresses with ones you know before you trust it." if one else
                      "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it."] + old, s
 
 
-V2END = "A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first address before you trust it."
+V2_END = "A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first address before you trust it."
+V2_ORDERS = "A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it."
+SEATED = "A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. "
+V2_SEAT = SEATED + "If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first address before you trust it."
+V2_ORDERS_SEAT = SEATED + "If you know which place each card has, say it for every place with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it."
 
 
 def matchings(fits, n):
@@ -456,15 +496,16 @@ def shape_of(r, n):
     return ("wsh", ("or_d", some(0, m), ("and_v", some(m, n), wait)))
 
 
-Set = collections.namedtuple("Set", "shape places strings cards accept wallets plan")
+# seats: (place, card name) for --seat; sent: the strings as typed, when they are not `strings`; broken: they make no cards
+Set = collections.namedtuple("Set", "shape places strings cards accept wallets plan keys seats net sent broken", defaults=[(), (), "signet", None, False])
 
 
-def one_set(r):
-    n = r.choices([1, r.randint(2, 5), r.randint(6, 9), r.randint(10, 15)], [15, 55, 15, 15])[0]
+def one_set(r, shape_of=shape_of, n=None, PATHS=PATHS, version="043587cf"):
+    n = n or r.choices([1, r.randint(2, 5), r.randint(6, 9), r.randint(10, 15)], [15, 55, 15, 15])[0]
     shape = shape_of(r, n); fps = r.choices(["all", "some", "none"], [15, 12, 73])[0]
-    group = 1 if r.random() < .55 else r.randint(2, len(PATHS)); paths = r.sample(PATHS, group)
+    group = 1 if r.random() < .55 or len(PATHS) < 2 else r.randint(2, len(PATHS)); paths = r.sample(PATHS, group)
     where = [r.choice(paths) for _ in range(n)]
-    if n > 6 and r.random() < .95: where = r.sample(PATHS * 2, n)              # two places a path at most: at most 128 orders
+    if n > 6 and r.random() < .95 and len(PATHS) > 1: where = r.sample(PATHS * 2, n)              # two places a path at most: at most 128 orders
     who = r.sample(range(MASTERS), n) if r.random() < .8 else None
     while who is None:                                                         # one person with several keys
         who = [r.randrange(MASTERS) for _ in range(n)]
@@ -506,18 +547,94 @@ def one_set(r):
         if s == "none": t = []
         if s == "others": t = [r.choice([T[id(W2)], T[id(W3)], stray])]
         if s == "several": t += r.sample(list(T.values()) + [stray, "00000000"], r.randint(1, 3))
-        c = Card(x, t, r.random() < (.98 if any(has) else .85))
+        c = Card(x, t, r.random() < (.98 if any(has) else .85), version=version)
         if all(c.strings != o.strings for o in cards): cards.append(c)
-    if len({c.id for c in cards}) < len(cards): return one_set(r)              # two cards with one set id: not of this test
+    if len({c.id for c in cards}) < len(cards): return one_set(r, shape_of, n, PATHS, version)  # two cards with one set id: not of this test
     r.shuffle(cards); strings = [s for c in cards for s in c.strings]
     if r.random() < .3: r.shuffle(strings)
     if r.random() < .1: strings += r.sample(strings, r.randint(1, len(strings)))
-    return Set(shape, places, strings, cards, r.random() < .25, [seat(shape, w) for w in (W, W2, W3)], plan)
+    return Set(shape, places, strings, cards, r.random() < .25, [seat(shape, w) for w in (W, W2, W3)], plan, tuple(W))
 
 
-def sets(seed, n):
+def tap_shape(r, n):
+    """a tree of any form under a key, the NUMS point or Liana's key"""
+    inside = r.choice(["LIANA", "LIANA", "NUMS", "key"]) if n > 1 else r.choice(["LIANA", "NUMS"])
+    alts = (0, 1) if inside == "LIANA" else r.choice([(0, 1), (0, 1), (0, 1, 2), (0, 2), None]); at = lambda i: ("@", i, alts)
+    wait = lambda: (("older", r.choice([1, 144, 65535])) if r.random() < .6 else ("after", r.choice([500, 900000, 1893456000])))
+
+    def leaf(ks):
+        some = ("pk", at(ks[0])) if len(ks) == 1 else ("multi_a", r.randint(1, len(ks)), tuple(map(at, ks)))
+        if len(ks) > 1 and inside != "LIANA" and r.random() < .5: return ("sortedmulti_a",) + some[1:]  # md refuses it under Liana's key
+        return ("and_v", some, wait()) if r.random() < .4 else some
+
+    def tree(ks, deep=0):
+        if len(ks) == 1 or deep > 5 or r.random() < .35: return leaf(ks)
+        m = r.randint(1, len(ks) - 1)
+        return "{}", tree(ks[:m], deep + 1), tree(ks[m:], deep + 1)
+    ks = list(range(n))
+    return ("tr", at(0), tree(ks[1:])) if inside == "key" else ("tr", inside, tree(ks))
+
+
+def typed(r, s):
+    """the strings of a set as a person may give them; True if they cannot be read"""
+    out = list(s.strings); i = r.randrange(len(out)); how = r.choice(["wrong characters", "capitals", "groups", "one missing", "too many wrong"])
+    wrong = lambda x, k: "".join(r.choice(AL.replace(c, "")) if j in at else c for at in [set(r.sample(range(4, len(x)), min(k, len(x) - 4)))] for j, c in enumerate(x))
+    if how == "wrong characters": out[i] = wrong(out[i], r.randint(1, 4))
+    if how == "capitals": out[i] = out[i].upper()
+    if how == "groups": out[i] = r.choice(" -").join(out[i][j:j + 5] for j in range(0, len(out[i]), 5))
+    if how == "one missing": out = [x for x in out if x != out[i]]
+    if how == "too many wrong": bad = wrong(out[i], r.randint(12, 30)); out = [bad if x == out[i] else x for x in out]
+    return s._replace(sent=tuple(out), plan=how, broken=how in ("one missing", "too many wrong"))
+
+
+def more_set(r):
+    """the kinds that one_set leaves out"""
+    kind = r.choices(["seat", "shared ids", "tap", "no fit", "typed", "many orders", "mainnet"], [30, 15, 20, 10, 8, 7, 10])[0]
+    if kind == "tap": s = one_set(r, tap_shape, r.choice([1, 2, 2, 3, 3, 4, 5, 6]))
+    elif kind == "many orders":
+        s = one_set(r, n=r.randint(6, 8), PATHS=PATHS[:1])
+    elif kind == "mainnet": s = one_set(r, PATHS=[re.sub("/1'", "/0'", x, count=1) for x in PATHS], version="0488b21e")._replace(net="mainnet")
+    else: s = one_set(r)
+    version = "0488b21e" if kind == "mainnet" else "043587cf"; cards = s.cards
+    if kind == "shared ids":
+        ids = [0x12345, 0x54321]; cards = [Card(c.key, c.ties, bool(c.fp), r.choice(ids) if r.random() < .8 else None) for c in cards]
+    if kind == "no fit":
+        cards = list(cards); j = r.randrange(len(cards)); c = cards[j]; how = r.choice(["no fingerprint", "other path", "other key under one origin"])
+        if how == "no fingerprint": cards[j] = Card(c.key, c.ties, False)
+        if how == "other path": cards[j] = Card(key(int(c.key.split(":")[0]), r.choice(PATHS)), c.ties, bool(c.fp))
+        if how == "other key under one origin":
+            other = key(r.randrange(MASTERS), c.path); fake = f"{c.key.split(':')[0]} as {other}"
+            if other != c.key:
+                NODE[fake], FP[fake], PARENT[fake] = NODE[other], FP[c.key], PARENT[other]
+                g = Card(fake, r.choice([c.ties, [], ["%08x" % r.getrandbits(32)]]))
+                if r.random() < .5: cards.append(g)
+                else: cards[r.randrange(len(cards))] = g
+    if cards is not s.cards:
+        if len({c.body for c in cards}) < len(cards) or len({c.id for c in cards}) < len(cards) and kind != "shared ids": return more_set(r)
+        strings = [x for c in cards for x in c.strings]
+        if r.random() < .3: r.shuffle(strings)
+        s = s._replace(cards=cards, strings=strings)
+    s = s._replace(plan=f"{kind}: {s.plan}")
+    if kind == "typed": s = typed(r, s); s = s._replace(plan="typed: " + s.plan)
+    if kind == "seat" or r.random() < .35:
+        cards = number(s.cards); n = len(s.places); seats = []; how = r.choice(["right", "right", "part", "part", "any", "any", "swapped", "not there"])
+        fit = lambda i: [c for c in cards if c.path == s.places[i][1] and s.places[i][0] in (None, c.fp)]
+        for i in range(n):
+            mine = [c for c in fit(i) if c.key == s.keys[i]]
+            if how in ("right", "swapped") and mine: seats.append((i, mine[0].name))
+            if how == "part" and mine and r.random() < .5: seats.append((i, mine[0].name))
+            if how == "any" and fit(i) and r.random() < .6: seats.append((i, r.choice(fit(i)).name))
+        if how == "swapped" and len(seats) > 1:
+            a, b = r.sample(range(len(seats)), 2); (i, x), (j, y) = seats[a], seats[b]; seats[a], seats[b] = (i, y), (j, x)
+        if how == "not there": seats.append(r.choice([(n, cards[0].name), (0, "fffff"), (r.randrange(n), r.choice(cards).name), (r.randrange(n), cards[-1].id)]))
+        if r.random() < .05 and seats: seats.append((seats[0][0], r.choice(cards).name))
+        r.shuffle(seats); s = s._replace(seats=tuple(seats), plan=f"{s.plan}, --seat {how}")
+    return s
+
+
+def sets(seed, n, one=one_set):
     r = random.Random(seed)
-    for _ in range(n): yield one_set(r)
+    for _ in range(n): yield one(r)
 
 
 def arguments(s):
@@ -526,10 +643,16 @@ def arguments(s):
     return text(s.shape, at), [f"@{i}={fp.hex()}" for i, (fp, _) in enumerate(s.places) if fp]
 
 
+def judge(s):
+    if s.broken: return "strings that make no card", 2, ["md: ~"], None
+    return verdict(s.shape, s.places, s.strings, s.cards, s.accept, s.seats, "bc" if s.net == "mainnet" else "tb")
+
+
 def show(s, name):
-    kind, code, lines, p = verdict(s.shape, s.places, s.strings, s.cards, s.accept); t, fps = arguments(s)
-    out = [f"set {name}: {s.plan}; {kind}", "template " + t] + ["fingerprint " + f for f in fps] + ["mk1 " + x for x in s.strings] + ["accept"] * s.accept
-    return "\n".join(out + [f"exit {code}"] + ["line " + x for x in lines] + (["address " + first(p, i) for i in (0, 1)] if p else [])) + "\n"
+    kind, code, lines, p = judge(s); t, fps = arguments(s); hrp = "bc" if s.net == "mainnet" else "tb"
+    out = [f"set {name}: {s.plan}; {kind}", "template " + t] + ["fingerprint " + f for f in fps] + ["mk1 " + x for x in s.sent or s.strings] + ["accept"] * s.accept
+    out += [f"seat @{i}={x}" for i, x in s.seats] + [f"network {s.net}"] * (s.net != "signet")
+    return "\n".join(out + [f"exit {code}"] + ["line " + x for x in lines] + (["address " + first(p, i, hrp) for i in (0, 1)] if p else [])) + "\n"
 
 
 def rows():
@@ -542,25 +665,29 @@ def rows():
     for name, x, ties in [("A", "A", [one]), ("B", "B", [one]), ("C", "C", [one]), ("D", "D", [two])] + [(c + "0", c, []) for c in "ABCD"] + \
             [(c + "_acb", c, [acb]) for c in "ABC"] + [("A_two_orders", "A", [acb, abc]), ("A_wpkh", "A", [wp]), ("A_both", "A", [one, two])]:
         c = Card(K[x], ties); print("\t".join([name, c.id, ",".join(c.ties) or "-", " ".join(c.strings)]))
+    fake, d = "A as " + K["D"], K["D"]; NODE[fake], FP[fake], PARENT[fake] = NODE[d], FP[K["A"]], PARENT[d]   # one origin, another key
+    c = Card(fake, [one]); print("\t".join(["A_other_key", c.id, one, " ".join(c.strings)]))
 
 
 SAID = re.compile(r"(note: the keys? makes? wallet|note: key cards? |warning: key card |warning: no key card |warning: the key card |warning: the keys make |note: address \d|md: )")
 
 
-def run(md, seed, n, core):
+def run(md, seed, n, core, one=one_set):
     def go(*a): return subprocess.run([md, *a], capture_output=True, text=True)
-    all_sets = list(sets(seed, n)); count, by_plan = collections.Counter(), collections.Counter(); asked = []
+    all_sets = list(sets(seed, n, one)); count, by_plan = collections.Counter(), collections.Counter(); asked = []
 
     def check(s):
-        kind, code, want, p = verdict(s.shape, s.places, s.strings, s.cards, s.accept); t, fps = arguments(s); net = ["--network", "signet"]
+        kind, code, want, p = judge(s); t, fps = arguments(s); net = ["--network", s.net]; hrp = "bc" if s.net == "mainnet" else "tb"
         o = go("encode", t, *net, *[x for f in fps for x in ("--fingerprint", f)]); assert o.returncode == 0, (t, o.stderr)
-        a = o.stdout.split() + ["--from-mk1", *s.strings] + net + ["--accept-tie-mismatch"] * s.accept
+        a = o.stdout.split() + ["--from-mk1", *(s.sent or s.strings)] + net + ["--accept-tie-mismatch"] * s.accept + [x for i, y in s.seats for x in ("--seat", f"@{i}={y}")]
         for verb in (["address", "--count", "2"], ["descriptor"]):
             o = go(verb[0], *a, *verb[1:]); said = [x for x in o.stderr.splitlines() if SAID.match(x)]
-            same = len(said) == len(want) and all(g.startswith(w[:-1]) if w.endswith("~") else g == w for g, w in zip(said, want))
+            # md hides a run of more than three card ids that were typed in --seat too: "(not echoed)" stands for them
+            like = lambda g, w: re.fullmatch(".*".join(map(re.escape, g.split("(not echoed)"))) if s.seats else re.escape(g), w)
+            same = len(said) == len(want) and all(g.startswith(w[:-1]) if w.endswith("~") else like(g, w) for g, w in zip(said, want))
             assert o.returncode == code and same, ("\n".join([show(s, "that differs"), "GOT", str(o.returncode)] + said))
             assert (o.stdout == "") == (p is None)
-            if p and verb[0] == "address": assert o.stdout.split() == [first(p, 0), first(p, 1)]
+            if p and verb[0] == "address": assert o.stdout.split() == [first(p, 0, hrp), first(p, 1, hrp)]
         return s, kind, p, said
     with ThreadPoolExecutor(os.cpu_count() // 2) as x: done = list(x.map(check, all_sets))
     foreign = collections.Counter()
@@ -568,6 +695,8 @@ def run(md, seed, n, core):
         count[kind] += 1; by_plan[f"{s.plan}: {kind}"] += 1
         if not p: continue
         asked.append(p)
+        if not any(x.startswith("warning: ") for x in said):                   # no warning: the cards that name a wallet name this one
+            assert any(c.ties for c in s.cards) and all(tie(p) in c.ties or not c.ties for c in s.cards), show(s, "seated without a warning")
         # Above all: a card whose key is not of the wallet that the holder means (wallet one) is never seated in silence.
         strange = [c for c in s.cards if c.key not in [k[0] for k in keys_of(s.wallets[0])]]
         if strange:
@@ -582,7 +711,8 @@ def run(md, seed, n, core):
     if core:
         rpc = lambda *a: subprocess.run([*core, *a], capture_output=True, text=True, check=True).stdout.strip()
         def ask(p):
-            d = text(p, lambda k: tpub(k[0]) + (f"/{k[1][0]}" if k[1] else "") + "/*")
+            at = lambda k: tpub(k[0]) + (f"/{k[1][0]}" if k[1] else "") + "/*"
+            d = text(p, at, lambda t: b58e(bytes.fromhex("043587cf") + bytes(9) + b"".join(NODE[liana(t)[0]])) + "/0/*")
             sum_ = re.search(r'"checksum": "(\w+)"', rpc("getdescriptorinfo", d))[1]
             return re.findall(r'"(\w+)"', rpc("deriveaddresses", f"{d}#{sum_}", "[0,1]")) == [first(p, i, "bcrt") for i in (0, 1)]
         some = list(dict.fromkeys(asked))[:1000]
@@ -597,5 +727,9 @@ if __name__ == "__main__":
         print(f"# {a[2]} random sets of key cards with what md must say, made by scripts/wallet-tie-oracle.py sets {a[1]} {a[2]} (not by md or mk).")
         print("# A line that ends in ~ is the start of a refusal that is as before.\n")
         for i, s in enumerate(sets(int(a[1]), int(a[2]))): print(show(s, i))
+    elif a[:1] == ["more-sets"] and len(a) == 3:
+        print(f"# {a[2]} random sets of the kinds that sets.txt leaves out, made by scripts/wallet-tie-oracle.py more-sets {a[1]} {a[2]} (not by md or mk).\n")
+        for i, s in enumerate(sets(int(a[1]), int(a[2]), more_set)): print(show(s, i))
     elif a[:1] == ["run"] and len(a) >= 4: run(a[1], int(a[2]), int(a[3]), a[4:])
+    elif a[:1] == ["more"] and len(a) >= 4: run(a[1], int(a[2]), int(a[3]), a[4:], more_set)
     else: sys.exit(__doc__)

@@ -104,23 +104,24 @@ pub fn more_cards_than_places(places: usize, cards: &[DecodedCard]) -> CliError 
     if !untied.is_empty() {
         groups.push(format!("none: {untied}"));
     }
+    let plural = if places == 1 { "" } else { "s" };
     let end = if ties.is_empty() {
         format!(
             "None names its wallet, so md cannot tell which belong together. If you know an \
              address of the wallet and have one of its seeds, let mnemonic restore search: give \
              it the seed with --from, each other key card once with --cosigner, and \
-             --search-cosigner-subset and --search-address. Without a seed, try {places} cards \
-             at a time and compare the first address with one you know."
+             --search-cosigner-subset and --search-address. Without a seed, try {places} \
+             card{plural} at a time and compare the first address with one you know."
         )
     } else {
         format!(
             "Give the cards of one wallet. A wallet made after its cards were cut can need cards \
-             from another group: if a group has fewer than {places} cards, try it with cards of \
-             the others."
+             from another group: if a group has fewer than {places} card{plural}, try it with \
+             cards of the others."
         )
     };
     CliError::Seat(format!(
-        "{} key cards for {places} places. By the wallet they name: {}. {end}",
+        "{} key cards for {places} place{plural}. By the wallet they name: {}. {end}",
         cards.len(),
         groups.join("; ")
     ))
@@ -218,7 +219,7 @@ mod tests {
         let per_slot = candidates(&decls, &cards);
         match decide(&policy, &decls, &cards, &per_slot, false).unwrap() {
             Outcome::NoPerfectMatching => refusal(&decls, &cards, &per_slot).to_string(),
-            Outcome::Seated(_) => panic!("this fixture must NOT seat"),
+            other => panic!("this fixture must not seat for want of a card: {other:?}"),
         }
     }
 

@@ -55,6 +55,9 @@ pub enum Outcome {
     Seated(Vec<usize>),
     /// No perfect matching exists. A4 diagnoses which side is unsatisfied.
     NoPerfectMatching,
+    /// V2 over several orders: this many fit, a card is tied, and none names
+    /// the wallet of any of them.
+    NoOrderNamed(usize),
 }
 
 /// Result of the bounded enumeration.
@@ -88,11 +91,11 @@ pub fn candidates(decls: &[SlotDecl], cards: &[DecodedCard]) -> Vec<Vec<usize>> 
 /// slot count has none, and the search says so immediately rather than
 /// enumerating maximal-but-not-perfect assignments nobody asked for.
 ///
-/// Forward checking (every unassigned slot must still have an unused
-/// candidate) is what keeps the search from paying for dead ends before it
-/// reaches the bound; without it a graph with many candidates and few
-/// matchings can burn exponential time under a bound expressed in COMPLETE
-/// matchings.
+/// Before each step [`can_complete`] asks whether the rest can still be filled,
+/// so every branch taken ends in a matching. To ask only that each unassigned
+/// slot has an unused candidate is not enough: one card that fits no slot,
+/// among 14 slots at one path, then costs the search 13! steps before it finds
+/// that there is no matching.
 fn enumerate(per_slot: &[Vec<usize>], n_cards: usize) -> Enumerated {
     let n_slots = per_slot.len();
     if n_slots != n_cards {
@@ -136,7 +139,7 @@ fn dfs(
         }
         used[card] = true;
         current[slot] = card;
-        if forward_check(per_slot, slot + 1, used) {
+        if can_complete(per_slot, slot + 1, used) {
             dfs(per_slot, slot + 1, used, current, found, over);
         }
         used[card] = false;
@@ -147,10 +150,29 @@ fn dfs(
     }
 }
 
-fn forward_check(per_slot: &[Vec<usize>], from: usize, used: &[bool]) -> bool {
-    per_slot[from..]
-        .iter()
-        .all(|cands| cands.iter().any(|c| !used[*c]))
+/// Whether the slots from `from` on can each get an unused card of their own:
+/// a maximum bipartite matching by augmenting paths.
+fn can_complete(per_slot: &[Vec<usize>], from: usize, used: &[bool]) -> bool {
+    fn place(
+        per_slot: &[Vec<usize>],
+        slot: usize,
+        seen: &mut [bool],
+        holder: &mut [Option<usize>],
+    ) -> bool {
+        for &card in &per_slot[slot] {
+            if seen[card] {
+                continue;
+            }
+            seen[card] = true;
+            if holder[card].is_none_or(|h| place(per_slot, h, seen, holder)) {
+                holder[card] = Some(slot);
+                return true;
+            }
+        }
+        false
+    }
+    let mut holder = vec![None; used.len()];
+    (from..per_slot.len()).all(|slot| place(per_slot, slot, &mut used.to_vec(), &mut holder))
 }
 
 /// The slot-ordered list of seated chunk-set ids — A3's tie-break key.
@@ -215,7 +237,7 @@ pub fn decide(
                     .collect(),
                 ByTie::OneWalletUnnamed => matchings,
                 ByTie::NoneNamed if !accept_tie_mismatch => {
-                    return Err(crate::seat::disposition::no_order_named(orders, cards));
+                    return Ok(Outcome::NoOrderNamed(orders));
                 }
                 ByTie::NoneNamed | ByTie::Undecided => {
                     return Err(ambiguity_refusal(decls, cards, per_slot, orders));
@@ -599,6 +621,31 @@ mod tests {
         match enumerate(&per_slot7, 7) {
             Enumerated::OverBound => {}
             Enumerated::All(v) => panic!("7! = 5040 must trip the bound, got {}", v.len()),
+        }
+    }
+
+    #[test]
+    fn a_card_that_fits_no_slot_among_twenty_like_slots_is_known_at_once() {
+        // 19 cards for 20 places at one path, and one card for none of them:
+        // no matching, found without trying the 19! ways to come near one.
+        let per_slot: Vec<Vec<usize>> = (0..20).map(|_| (0..19).collect()).collect();
+        match enumerate(&per_slot, 20) {
+            Enumerated::All(v) => assert!(v.is_empty()),
+            Enumerated::OverBound => panic!("there is no matching"),
+        }
+        // The same behind the bound: slots 0 to 5 are free, the rest hold one card short.
+        let per_slot: Vec<Vec<usize>> = (0..20)
+            .map(|i| {
+                if i < 6 {
+                    (0..6).collect()
+                } else {
+                    (6..19).collect()
+                }
+            })
+            .collect();
+        match enumerate(&per_slot, 20) {
+            Enumerated::All(v) => assert!(v.is_empty()),
+            Enumerated::OverBound => panic!("there is no matching"),
         }
     }
 

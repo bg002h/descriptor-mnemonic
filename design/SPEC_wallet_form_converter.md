@@ -173,9 +173,12 @@ SEAT).
 
 **A1 — the ties of the cards.** Decode each card's `wallet_ties`
 (`Vec<[u8;4]>`, zero or more; `SPEC_mk1_optional_wallet_tie_v0_4.md`).
-They play no part in A2. More cards than places is refused before
-anything else is looked at, sorted by the wallet each card names (X1 to
-X3 of that spec); before A4's refusal of a missing place, a note says
+They play no part in A2. More cards than places is refused before A2,
+sorted by the wallet each card names (X1 to X3 of that spec). Two
+refusals come before it, because no choice of cards by wallet mends
+them: two cards that declare one origin with two keys, and two cards
+with one key that name a wallet in common or both name none. Before A4's
+refusal of a missing place, a note says
 when two cards name different wallets (N1).
 
 **A2 — seat by declared origin: the DECLARATION is the CONSTRAINT

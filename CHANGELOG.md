@@ -24,6 +24,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+Next release: 0.28.0
+
 ### Added
 
 - `md address` and `md descriptor` compare the wallet that the key cards make together with the wallet the cards name (the wallet tie of mk1 version 1). A note says how many cards name it; a card that names other wallets only, or none, is listed.
@@ -36,7 +38,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Key cards are read as mk1 version 1.** Cards of version 0 (mk-cli 0.23.0 and earlier) are refused.
 - Cards that name a wallet, none of them the one the keys make, are refused (exit 2, nothing on stdout). Before, a warning was printed.
 - Cards that name no wallet: a warning, with addresses 0 and 1 to compare.
-- More key cards than places: the refusal sorts the cards by the wallet they name.
+- More key cards than places: the refusal sorts the cards by the wallet they name. Two cards that declare one origin with two keys, and two cards of one group with one key, are still refused first, by name.
 - A place without a card: a note says when two of the cards given name different wallets.
 - In messages a card stands as `75d4f (names 7cb27ebf)` or `75d4f (names no wallet)`; its first four bytes stood there as `stub`.
 - `md decompose --emit commands`: the `mk encode` line of route 2 has `--tie <tie>` in place of `--from-md1-set policy.md1`, which mk refuses for a policy card without keys.
@@ -44,6 +46,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Removed
 
 - The rule that took a chunk-set id for one made by `mnemonic bundle` when it lay within 32 of the card's first tie; such a card now gets the warning of every other card with a chosen id.
+
+### Fixed
+
+- A card that fits no place, among 13 or more cards for places at one path without fingerprints, kept `md address` and `md descriptor` busy for minutes to hours. It is refused at once.
 
 ## md-cli [0.27.0] — 2026-12-24
 

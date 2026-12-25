@@ -188,16 +188,18 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
         directive::apply(&directives, &decls, &cards, &per_slot)
     };
 
-    // X1: more cards than places. Ahead of the card-set checks, which name two
-    // cards of a drawer that holds several wallets: one key in two wallets
-    // stands there on two cards, each right (J8).
+    // Card-set checks. Two keys under one origin are a fault however many
+    // cards there are.
+    satisfy::check_no_impossible_card_pair(&cards)?;
+
+    // X1: more cards than places. One key on two cards is no fault here, since
+    // each can name its own wallet (J8). Only two that the list by wallet does
+    // not part are refused first: the list would advise to give both.
     if cards.len() > decls.len() {
+        satisfy::check_no_repeated_xpub_in_one_group(&cards)?;
         seats()?;
         return Err(complete::more_cards_than_places(decls.len(), &cards));
     }
-
-    // Card-set checks.
-    satisfy::check_no_impossible_card_pair(&cards)?;
     satisfy::check_no_repeated_xpub(&cards)?;
 
     // A2, A5, A3.
@@ -205,6 +207,13 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
     let assignment =
         match matching::decide(&policy, &decls, &cards, &per_slot, req.accept_tie_mismatch)? {
             matching::Outcome::Seated(a) => a,
+            matching::Outcome::NoOrderNamed(orders) => {
+                return Err(disposition::no_order_named(
+                    orders,
+                    &cards,
+                    !req.seats.is_empty(),
+                ));
+            }
             matching::Outcome::NoPerfectMatching => {
                 if let Some(note) = complete::different_wallets_note(&cards) {
                     eprintln!("{note}");
@@ -222,6 +231,7 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
         &cards,
         req.network,
         req.accept_tie_mismatch,
+        !req.seats.is_empty(),
     )?);
     // bh1125-r1-m4: every path md fills in is named.
     notes.extend(crate::origin_notes::filled_in_seating_line(
