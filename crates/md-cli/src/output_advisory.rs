@@ -27,7 +27,7 @@ pub enum OutputClass {
 pub fn emit_output_class_advisory<W: Write>(class: OutputClass, stderr: &mut W) {
     let line = match class {
         OutputClass::PrivateKeyMaterial => {
-            "warning: stdout carries private key material (can spend) \u{2014} redirect or encrypt (e.g. '> file.txt' or '| age -e ...')"
+            "warning: stdout carries private key material (can spend) \u{2014} encrypt it (e.g. '| age -e ...')"
         }
         OutputClass::WatchOnly => {
             "note: stdout is watch-only \u{2014} public keys only, cannot spend"
