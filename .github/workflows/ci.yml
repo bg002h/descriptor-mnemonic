@@ -18,12 +18,11 @@ env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: "-D warnings"
 
-# Cancel a pull request's superseded run when a newer commit is pushed to it.
-# Every other event gets a group of its own (the run id), so pushes, tags,
-# schedules and dispatches are never cancelled.
+# Supersede checks for the same pushed branch or pull request only.
+# Give schedules and manual runs distinct groups, even on the same ref.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 'latest' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
