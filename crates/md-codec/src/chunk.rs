@@ -467,26 +467,7 @@ pub fn reassemble_with_opts(
 
     // Decode payload, honoring `opts` (P0.2). bit_len = bytes.len() * 8;
     // TLV-rollback handles trailing padding.
-    let decode = |options| decode_payload_with_opts(&full_bytes, full_bytes.len() * 8, options);
-    let descriptor = match decode(opts) {
-        Err(original @ Error::UnknownTlv { .. }) if !opts.allow_unknown_fields => {
-            // An unknown field still refuses the set. Only change the
-            // diagnostic if a complete parse proves a set-id mismatch.
-            let mut inspect = opts;
-            inspect.allow_unknown_fields = true;
-            if let Ok(id) = decode(inspect).and_then(|d| compute_md1_encoding_id(&d)) {
-                let derived = derive_chunk_set_id(&id);
-                if derived != expected_csid {
-                    return Err(Error::ChunkSetIdMismatch {
-                        expected: expected_csid,
-                        derived,
-                    });
-                }
-            }
-            return Err(original);
-        }
-        other => other?,
-    };
+    let descriptor = decode_payload_with_opts(&full_bytes, full_bytes.len() * 8, opts)?;
 
     // Cross-chunk integrity check — UNCONDITIONAL regardless of `opts`
     // (the content-id oracle; P0.2 funds-load-bearing invariant).

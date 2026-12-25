@@ -400,27 +400,3 @@ fn empty_origin_override_still_rejects_under_partial_mode() {
         "empty-override must stay FATAL even in partial-allowing decode mode, got {err:?}"
     );
 }
-
-#[test]
-fn unknown_field_must_not_hide_inconsistent_chunk_set_id() {
-    let row = include_str!("../../../testdata/version-rule.tsv")
-        .lines()
-        .find(|line| line.starts_with("md1-field-4-set\t"))
-        .unwrap();
-    let original: Vec<_> = row.split('\t').nth(3).unwrap().split(',').collect();
-    assert!(matches!(
-        reassemble(&original),
-        Err(Error::UnknownTlv { tag: 4 })
-    ));
-    let changed: Vec<_> = original
-        .iter()
-        .map(|chunk| restamp_chunk_header(chunk, |h| h.chunk_set_id ^= 1))
-        .collect();
-    let refs: Vec<_> = changed.iter().map(String::as_str).collect();
-    for opts in [DecodeOpts::default(), DecodeOpts::partial()] {
-        assert!(matches!(
-            reassemble_with_opts(&refs, opts),
-            Err(Error::ChunkSetIdMismatch { .. })
-        ));
-    }
-}
