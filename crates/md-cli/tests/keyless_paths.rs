@@ -149,6 +149,48 @@ fn keyless_check_that_cannot_be_made_is_said() {
     assert_lines("andor", "decode", &cards, &[UNCHECKED.to_string()]);
 }
 
+/// md cannot read these scripts at all, or finds the open path in a plain `sh()`.
+#[test]
+fn keyless_check_of_unreadable_and_plain_sh_cards_is_said() {
+    let older = |v| Node {
+        tag: Tag::Older,
+        body: Body::Timelock(v),
+    };
+    let key = || Node {
+        tag: Tag::PkK,
+        body: Body::KeyArg { index: 0 },
+    };
+    let verify = |n| node(Tag::Verify, vec![n]);
+    let raw_hash = Node {
+        tag: Tag::RawPkH,
+        body: Body::Hash160Body([7; 20]),
+    };
+    // With bit 31 the chain skips the lock (BIP 112): this path is open now.
+    let bit_31 = node(Tag::OrI, vec![key(), older((1 << 31) | 144)]);
+    let no_wait = node(Tag::OrI, vec![key(), older(0)]);
+    let badly_typed = node(Tag::OrB, vec![key(), older(144)]);
+    let raw = node(Tag::AndV, vec![verify(raw_hash), key()]);
+    for (name, script) in [
+        ("bit 31", bit_31),
+        ("older(0)", no_wait),
+        ("badly typed", badly_typed),
+        ("raw key hash", raw),
+    ] {
+        let cards = card(&node(Tag::Wsh, vec![script]), 1, None);
+        let cards: Vec<&str> = cards.iter().map(String::as_str).collect();
+        for verb in ["decode", "inspect", "bytecode"] {
+            assert_lines(name, verb, &cards, &[UNCHECKED.to_string()]);
+        }
+    }
+    let mixed = node(Tag::AndV, vec![verify(older(TIME | 144)), older(144)]);
+    let signed = node(Tag::AndV, vec![verify(key()), mixed]);
+    let script = node(Tag::OrI, vec![signed, older(144)]);
+    let cards = card(&node(Tag::Sh, vec![script]), 1, None);
+    let cards: Vec<&str> = cards.iter().map(String::as_str).collect();
+    let want = one_lock("older(144)", "is 144 blocks after each coin confirms.");
+    assert_lines("plain sh", "decode", &cards, &[want]);
+}
+
 /// BIP 68: the low 16 bits are the wait and bit 22 is its unit.
 #[test]
 fn keyless_warning_gives_the_wait_of_the_chain() {
@@ -253,6 +295,7 @@ struct Maker {
     /// Percent of the places for a B that get [`Maker::mixed`].
     mixes: u32,
     keys: u8,
+    liana: bool,
 }
 
 fn node(tag: Tag, children: Vec<Node>) -> Node {
@@ -270,6 +313,49 @@ fn zero() -> Node {
 }
 
 impl Maker {
+    /// A W: `a:` over a Bdu, or `s:` over a Bdu that takes one stack item.
+    fn w(&mut self, depth: u32) -> Node {
+        if self.rng.chance(40) {
+            let one = if self.rng.chance(50) {
+                let index = self.key();
+                Node {
+                    tag: Tag::PkK,
+                    body: Body::KeyArg { index },
+                }
+            } else if self.rng.chance(50) {
+                self.hash()
+            } else {
+                // s:nl:older
+                let either = node(Tag::OrI, vec![zero(), self.lock()]);
+                node(Tag::ZeroNotEqual, vec![either])
+            };
+            return node(Tag::Swap, vec![one]);
+        }
+        let child = self.du(depth);
+        node(Tag::Alt, vec![child])
+    }
+
+    /// nj:and_v(v:X,B) with X a key or a hash, so that the first item is not 0.
+    fn j(&mut self, depth: u32) -> Node {
+        let index = self.rng.below(2);
+        let first = if index == 0 {
+            self.hash()
+        } else {
+            self.signature_n()
+        };
+        let rest = self.b(depth);
+        let both = node(Tag::AndV, vec![node(Tag::Verify, vec![first]), rest]);
+        node(Tag::ZeroNotEqual, vec![node(Tag::NonZero, vec![both])])
+    }
+
+    fn signature_n(&mut self) -> Node {
+        let index = self.key();
+        Node {
+            tag: Tag::PkH,
+            body: Body::KeyArg { index },
+        }
+    }
+
     fn key(&mut self) -> u8 {
         if self.keys > 0 && self.rng.chance(8) {
             return self.rng.below(u32::from(self.keys)) as u8;
@@ -280,9 +366,16 @@ impl Maker {
 
     fn signature(&mut self) -> Node {
         if self.rng.chance(25) {
-            let n = self.rng.range(1, 3);
+            let most = if self.rng.chance(10) { 12 } else { 3 };
+            let n = self.rng.range(1, most);
             let indices = (0..n).map(|_| self.key()).collect();
-            let tag = if self.tap { Tag::MultiA } else { Tag::Multi };
+            let sorted = self.rng.chance(50) && !self.liana;
+            let tag = match (self.tap, sorted) {
+                (true, true) => Tag::SortedMultiA,
+                (true, false) => Tag::MultiA,
+                (false, true) => Tag::SortedMulti,
+                (false, false) => Tag::Multi,
+            };
             let k = self.rng.range(1, n) as u8;
             return Node {
                 tag,
@@ -435,18 +528,14 @@ impl Maker {
             };
         }
         let d = depth - 1;
+        if self.rng.chance(12) {
+            return self.j(d);
+        }
         match self.rng.below(6) {
             0..=2 => {
                 let n = self.rng.range(2, 4);
                 let children = (0..n)
-                    .map(|i| {
-                        let child = self.du(d);
-                        if i == 0 {
-                            child
-                        } else {
-                            node(Tag::Alt, vec![child])
-                        }
-                    })
+                    .map(|i| if i == 0 { self.du(d) } else { self.w(d) })
                     .collect();
                 let k = self.rng.range(1, n) as u8;
                 Node {
@@ -456,8 +545,8 @@ impl Maker {
             }
             3 => {
                 let first = self.du(d);
-                let second = self.du(d);
-                node(Tag::OrB, vec![first, node(Tag::Alt, vec![second])])
+                let second = self.w(d);
+                node(Tag::OrB, vec![first, second])
             }
             4 => {
                 let any = self.b(d);
@@ -486,18 +575,21 @@ impl Maker {
 
     fn wallet(&mut self) -> Node {
         if self.tap {
-            let internal_key = if self.rng.chance(50) {
+            self.liana = self.rng.chance(20);
+            let internal_key = if self.liana {
+                InternalKey::LianaUnspendable
+            } else if self.rng.chance(50) {
                 InternalKey::NumsPoint
             } else {
                 InternalKey::Slot(self.key())
             };
-            let tree = Some(Box::new(self.leaves(2)));
+            let tree = Some(Box::new(self.leaves(3)));
             return Node {
                 tag: Tag::Tr,
                 body: Body::Tr { internal_key, tree },
             };
         }
-        let deep = self.rng.range(1, 3);
+        let deep = self.rng.range(1, 4);
         let script = self.b(deep);
         match self.rng.below(6) {
             0 => node(Tag::Sh, vec![node(Tag::Wsh, vec![script])]),
@@ -724,7 +816,7 @@ fn xpub(i: u8) -> Xpub {
     Xpub::from_priv(&secp, &key)
 }
 
-const MOST_KEYS: u8 = 15;
+const MOST_KEYS: u8 = 28;
 
 fn card(tree: &Node, keys: u8, xpubs: Option<&[Xpub]>) -> Vec<String> {
     let origin = |i: u32| OriginPath {
@@ -788,6 +880,7 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
         after,
         mixes,
         keys: 0,
+        liana: false,
     };
     let (wallet, locks, hashes) = loop {
         maker.keys = 0;
@@ -795,7 +888,7 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
         let (mut locks, mut hashes) = (Vec::new(), 0);
         collect(&wallet, &mut locks, &mut hashes);
         if (1..=MOST_KEYS).contains(&maker.keys)
-            && locks.len() <= 6
+            && locks.len() <= 12
             && locks.len() + hashes as usize > 0
         {
             break (wallet, locks, hashes);
@@ -848,7 +941,10 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
     // The brute force and miniscript's satisfier agree on the script itself.
     // Not asked for `j:`: this miniscript has no way to leave a `j:` unsatisfied,
     // though BIP 379 gives one (an empty push).
-    let mut script = template.to_string();
+    let mut script = template.replace(
+        "UNSPENDABLE(liana)",
+        "50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0",
+    );
     for i in (0..keys).rev() {
         let key = if tap {
             xpubs[usize::from(i)]
@@ -962,9 +1058,10 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
         for verb in ["address", "descriptor", "inspect", "bytecode"] {
             let (code, keyed) = md(verb, &cards);
             if code != 0 {
-                // Refused: a tap leaf that can never be satisfied, and one key at
-                // two places.
+                // Refused: a tap leaf that can never be satisfied, a sortedmulti
+                // below the top, and one key at two places.
                 if keyed.contains("--allow-invalid-miniscript")
+                    || keyed.contains("No flag renders it")
                     || keyed.contains("declines to mint or compose this shape")
                 {
                     continue;
