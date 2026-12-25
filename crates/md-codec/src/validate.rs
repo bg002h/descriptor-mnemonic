@@ -212,9 +212,6 @@ pub fn validate_use_site_overrides_canonical(
     Ok(())
 }
 
-/// Check the root tag of each tap leaf against §6.3.1. This traverses tap
-/// branches, stopping at each script root. Descendant script fragments are
-/// checked separately during conversion to Tap miniscript.
 /// Refuse an `older()` whose written value is not the delay consensus enforces.
 ///
 /// BIP-68 gives a relative locktime only 16 bits of magnitude plus a units
