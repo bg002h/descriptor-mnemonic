@@ -172,8 +172,8 @@ fn emit_commands_prints_runnable_md_and_mk_lines() {
         "the keyed command must carry the per-slot fingerprints: {stdout}"
     );
     assert!(
-        stdout.contains("--from-md1-set"),
-        "the split command must bind the mk1 cards to the policy card: {stdout}"
+        stdout.contains("mk encode --keys keys.txt --tie e1031af3\n"),
+        "the split command must tie the mk1 cards to the wallet: {stdout}"
     );
 }
 

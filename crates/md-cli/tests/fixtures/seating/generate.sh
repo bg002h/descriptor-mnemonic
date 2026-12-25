@@ -28,7 +28,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../../../.." && pwd)"
 MD="${MD:-$ROOT/target/debug/md}"
 MK="${MK:-/scratch/code/shibboleth/mnemonic-key/target/debug/mk}"
-DATE="2026-08-30"
+DATE="2026-12-24"
 
 for b in "$MD" "$MK"; do
   [ -x "$b" ] || { echo "missing binary: $b (see the header of this script)" >&2; exit 1; }
@@ -43,10 +43,22 @@ xpub_of() { printf '%s\n' "${KEYLINE[$1]}" | sed 's/^\[[^]]*\]//'; }
 fp_of()   { printf '%s\n' "${KEYLINE[$1]}" | sed 's/^\[\([0-9a-f]*\)\/.*/\1/'; }
 path_of() { printf '%s\n' "${KEYLINE[$1]}" | sed 's/^\[[0-9a-f]*\/\([^]]*\)\].*/\1/'; }
 
-mint() { # mint <xpub> <origin-path> <stub> [extra mk encode flags...]
-  local xpub="$1" path="$2" stub="$3"; shift 3
-  "$MK" encode --xpub "$xpub" --origin-path "$path" --policy-id-stub "$stub" \
+mint() { # mint <xpub> <origin-path> <tie, or - for an untied card> [extra mk encode flags...]
+  local xpub="$1" path="$2" tie="$3"; shift 3
+  local names=(--tie "$tie"); [ "$tie" != - ] || names=(--untied)
+  "$MK" encode --xpub "$xpub" --origin-path "$path" "${names[@]}" \
         --group-size 0 "$@" 2>/dev/null
+}
+
+# The tie of a wallet, by which its key cards name it: `md inspect` of the
+# policy card that holds every key.
+tie_of() { # tie_of <template> <key index 0..10 for @0> [for @1 ...]
+  local tpl="$1" args=() i=0 k t; shift
+  for k in "$@"; do args+=(--key "@$i=$(xpub_of "$k")"); i=$((i + 1)); done
+  # shellcheck disable=SC2046
+  t=$("$MD" inspect $("$MD" encode "$tpl" "${args[@]}" --group-size 0 2>/dev/null) 2>/dev/null | sed -n 's/^wallet-tie: //p')
+  [[ "$t" =~ ^[0-9a-f]{8}$ ]] || { echo "no tie for $tpl" >&2; return 1; }
+  printf '%s\n' "$t"
 }
 
 # A depth-5 child of pathological key <i>, at relative m/<c>.
@@ -60,11 +72,16 @@ mint() { # mint <xpub> <origin-path> <stub> [extra mk encode flags...]
 # ONE declared origin constructible from 11 keys.
 child_of() { # child_of <parent 0..10> <child index>
   local i="$1" c="$2" tmp
-  tmp=$(mint "$(xpub_of "$i")" "m/$(path_of "$i")" 00000000 \
+  tmp=$(mint "$(xpub_of "$i")" "m/$(path_of "$i")" - \
               --origin-fingerprint "$(fp_of "$i")")
   # shellcheck disable=SC2086
   "$MK" derive --path "m/$c" $tmp 2>/dev/null | awk '/^child_xpub/{print $2}'
 }
+
+# The pathological wallet's tie, from its card with all eleven keys.
+# shellcheck disable=SC2046
+PATHOLOGICAL_TIE=$("$MD" inspect $(grep '^md1' "$HERE/../pathological/keyed-card.txt") 2>/dev/null | sed -n 's/^wallet-tie: //p')
+[ ${#PATHOLOGICAL_TIE} -eq 8 ] || { echo "no tie for the pathological wallet" >&2; exit 1; }
 
 header() { # header <file> <row> <description>
   {
@@ -86,9 +103,9 @@ f="$HERE/v-collide.txt"
 header "$f" V-COLLIDE "two DIFFERENT cards pinned to one chunk-set id (0x12345)"
 {
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35 --chunk-set-id 0x12345"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie 5b48af35 --chunk-set-id 0x12345"
   echo "#   mk encode --xpub <KEY 2> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/1'/2' --policy-id-stub 5b48af35 --chunk-set-id 0x12345"
+  echo "#     --origin-path m/48'/0'/1'/2' --tie 5b48af35 --chunk-set-id 0x12345"
   echo "# Card A's chunks come FIRST so a test may take them alone and prove each card"
   echo "# decodes by itself — the refusal is the MERGED group, not a broken card."
   mint "$(xpub_of 0)" "m/$(path_of 0)" 5b48af35 --origin-fingerprint "$(fp_of 0)" --chunk-set-id 0x12345
@@ -107,9 +124,9 @@ header "$f" V-IMPOSS "two cards, identical [73c5da0a/48'/0'/0'/2'], different xp
   echo "#   md encode \"wsh(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*))\" \\"
   echo "#     --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a"
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie 5b48af35"
   echo "#   mk encode --xpub <KEY 2> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35   <-- the lie"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie 5b48af35   <-- the lie"
   "$MD" encode "wsh(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*))" \
         --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --group-size 0 2>/dev/null
   mint "$(xpub_of 0)" "m/48'/0'/0'/2'" 5b48af35 --origin-fingerprint 73c5da0a
@@ -126,7 +143,7 @@ header "$f" V-DOOR "policy declaring two identical fingerprint-bearing slots"
   echo "#   md encode \"wsh(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))\" \\"
   echo "#     --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a"
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie 5b48af35"
   "$MD" encode "wsh(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))" \
         --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --group-size 0 2>/dev/null
   mint "$(xpub_of 0)" "m/48'/0'/0'/2'" 5b48af35 --origin-fingerprint 73c5da0a
@@ -142,9 +159,9 @@ header "$f" V-FPFREE-CARD "fingerprint-free CARD against a fingerprint-BEARING d
   echo "#   md encode \"wsh(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*))\" \\"
   echo "#     --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a"
   echo "#   mk encode --xpub <KEY 1> --privacy-preserving \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie 5b48af35"
   echo "#   mk encode --xpub <KEY 2> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/1'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/1'/2' --tie 5b48af35"
   "$MD" encode "wsh(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*))" \
         --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a --group-size 0 2>/dev/null
   mint "$(xpub_of 0)" "m/48'/0'/0'/2'" 5b48af35 --privacy-preserving
@@ -187,37 +204,38 @@ echo "kept (frozen, not regenerable): $f"
 # The SEAT side of the key-reuse boundary: fingerprint-free declarations at ONE
 # path, two DIFFERENT masters. Pairwise-distinct keys, not reuse — and the
 # sortedmulti group makes both assignments the same wallet, so it must SEAT.
+BOUND_TIE=$(tie_of "wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))" 0 4)
 f="$HERE/v-bound-seat.txt"
 header "$f" V-BOUND-SEAT "fingerprint-free same-path declarations, two different masters"
 {
   echo "#   md encode \"wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))\""
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie $BOUND_TIE"
   echo "#   mk encode --xpub <KEY 5> --origin-fingerprint b8688df1 \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie $BOUND_TIE"
   "$MD" encode "wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))" \
         --group-size 0 2>/dev/null
-  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" 5b48af35 --origin-fingerprint "$(fp_of 0)"
-  mint "$(xpub_of 4)" "m/48'/0'/0'/2'" 5b48af35 --origin-fingerprint "$(fp_of 4)"
+  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" $BOUND_TIE --origin-fingerprint "$(fp_of 0)"
+  mint "$(xpub_of 4)" "m/48'/0'/0'/2'" $BOUND_TIE --origin-fingerprint "$(fp_of 4)"
 } >> "$f"
 echo "wrote: $f"
 
 # ── V-BOUND-REF ─────────────────────────────────────────────────────────────
 # The REFUSE side, sitting adjacent so the boundary is pinned from BOTH
-# directions: the SAME xpub offered as two cards (distinguished by their
-# stubs, so they are two cards and not one duplicate the pipeline collapses).
+# directions: the SAME xpub offered as two cards (one tied and one untied, so
+# they are two cards and not one duplicate the pipeline collapses).
 f="$HERE/v-bound-ref.txt"
 header "$f" V-BOUND-REF "the same xpub offered as two cards, for two slots"
 {
   echo "#   md encode \"wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))\""
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie 5b48af35"
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 00000000"
+  echo "#     --origin-path m/48'/0'/0'/2' --untied"
   "$MD" encode "wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))" \
         --group-size 0 2>/dev/null
   mint "$(xpub_of 0)" "m/48'/0'/0'/2'" 5b48af35 --origin-fingerprint "$(fp_of 0)"
-  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" 00000000 --origin-fingerprint "$(fp_of 0)"
+  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" - --origin-fingerprint "$(fp_of 0)"
 } >> "$f"
 echo "wrote: $f"
 
@@ -240,9 +258,9 @@ header "$f" V-BOUND-REF-PATHS "the same xpub declared at two DIFFERENT paths"
 {
   echo "#   md encode \"wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*))\""
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie 5b48af35"
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/1'/2' --policy-id-stub 5b48af35   <-- KEY 1 again"
+  echo "#     --origin-path m/48'/0'/1'/2' --tie 5b48af35   <-- KEY 1 again"
   "$MD" encode "wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*))" \
         --group-size 0 2>/dev/null
   mint "$(xpub_of 0)" "m/48'/0'/0'/2'" 5b48af35 --origin-fingerprint "$(fp_of 0)"
@@ -260,13 +278,13 @@ header "$f" V-USP "use-site-path swap: same origin, <0;1> vs <2;3>"
 {
   echo "#   md encode \"wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<2;3>/*))\""
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --untied"
   echo "#   mk encode --xpub <KEY 5> --origin-fingerprint b8688df1 \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --untied"
   "$MD" encode "wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<2;3>/*))" \
         --group-size 0 2>/dev/null
-  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" 5b48af35 --origin-fingerprint "$(fp_of 0)"
-  mint "$(xpub_of 4)" "m/48'/0'/0'/2'" 5b48af35 --origin-fingerprint "$(fp_of 4)"
+  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" - --origin-fingerprint "$(fp_of 0)"
+  mint "$(xpub_of 4)" "m/48'/0'/0'/2'" - --origin-fingerprint "$(fp_of 4)"
 } >> "$f"
 echo "wrote: $f"
 
@@ -275,26 +293,27 @@ echo "wrote: $f"
 # @0 declares fingerprint 73c5da0a; @1 declares the same path and NO
 # fingerprint. Card A (73c5da0a) satisfies both slots, card B (b8688df1)
 # satisfies only @1 — one perfect matching.
+MIX_TIE=$(tie_of "wsh(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))" 0 4)
 f="$HERE/v-mix.txt"
 header "$f" V-MIX "mixed declarations (one fp-bearing, one fp-free), unique matching"
 {
   echo "#   md encode \"wsh(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))\" \\"
   echo "#     --fingerprint @0=73c5da0a"
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie $MIX_TIE"
   echo "#   mk encode --xpub <KEY 5> --origin-fingerprint b8688df1 \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie $MIX_TIE"
   "$MD" encode "wsh(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))" \
         --fingerprint @0=73c5da0a --group-size 0 2>/dev/null
-  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" 5b48af35 --origin-fingerprint "$(fp_of 0)"
-  mint "$(xpub_of 4)" "m/48'/0'/0'/2'" 5b48af35 --origin-fingerprint "$(fp_of 4)"
+  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" $MIX_TIE --origin-fingerprint "$(fp_of 0)"
+  mint "$(xpub_of 4)" "m/48'/0'/0'/2'" $MIX_TIE --origin-fingerprint "$(fp_of 4)"
 } >> "$f"
 echo "wrote: $f"
 
 # ── the fingerprint-free depth-5 families ───────────────────────────────────
 # Four, five and twelve distinct cards at ONE declared origin. See child_of.
 mint_child() { # mint_child <parent 0..10> <child index> <declared path>
-  mint "$(child_of "$1" "$2")" "m/$3" 5b48af35 --privacy-preserving
+  mint "$(child_of "$1" "$2")" "m/$3" - --privacy-preserving
 }
 
 # ── V-R2-ORD ────────────────────────────────────────────────────────────────
@@ -308,7 +327,7 @@ header "$f" V-R2-ORD "r2's three-orders counterexample: two multi groups, four f
   echo "#   md encode \"wsh(or_i(multi(2,@0/$PA/<0;1>/*,@1/$PA/<0;1>/*),multi(2,@2/$PA/<0;1>/*,@3/$PA/<0;1>/*)))\""
   echo "#   for parent in 1 2 3 4: mk encode --privacy-preserving \\"
   echo "#     --xpub \$(mk derive --path m/0 <parent's card>) \\"
-  echo "#     --origin-path m/$PA --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/$PA --untied"
   "$MD" encode "wsh(or_i(multi(2,@0/$PA/<0;1>/*,@1/$PA/<0;1>/*),multi(2,@2/$PA/<0;1>/*,@3/$PA/<0;1>/*)))" \
         --group-size 0 2>/dev/null
   for p in 0 1 2 3; do mint_child "$p" 0 "$PA"; done
@@ -325,7 +344,7 @@ header "$f" V-R4-IK "taproot internal key vs leaf repartition, five fp-free card
   echo "#   md encode \"tr(@0/$PA/<0;1>/*,{sortedmulti_a(2,@1/$PA/<0;1>/*,@2/$PA/<0;1>/*),sortedmulti_a(2,@3/$PA/<0;1>/*,@4/$PA/<0;1>/*)})\""
   echo "#   for parent in 1..5: mk encode --privacy-preserving \\"
   echo "#     --xpub \$(mk derive --path m/0 <parent's card>) \\"
-  echo "#     --origin-path m/$PA --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/$PA --untied"
   "$MD" encode "tr(@0/$PA/<0;1>/*,{sortedmulti_a(2,@1/$PA/<0;1>/*,@2/$PA/<0;1>/*),sortedmulti_a(2,@3/$PA/<0;1>/*,@4/$PA/<0;1>/*)})" \
         --group-size 0 2>/dev/null
   for p in 0 1 2 3 4; do mint_child "$p" 0 "$PA"; done
@@ -343,7 +362,7 @@ header "$f" V-GRP "two sortedmulti_a groups of DIFFERENT arity (2-of-2 and 1-of-
   echo "#   md encode \"tr(@0/$PA/<0;1>/*,{sortedmulti_a(2,@1/$PA/<0;1>/*,@2/$PA/<0;1>/*),sortedmulti_a(1,@3/$PA/<0;1>/*,@4/$PA/<0;1>/*)})\""
   echo "#   for parent in 1..5: mk encode --privacy-preserving \\"
   echo "#     --xpub \$(mk derive --path m/0 <parent's card>) \\"
-  echo "#     --origin-path m/$PA --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/$PA --untied"
   "$MD" encode "tr(@0/$PA/<0;1>/*,{sortedmulti_a(2,@1/$PA/<0;1>/*,@2/$PA/<0;1>/*),sortedmulti_a(1,@3/$PA/<0;1>/*,@4/$PA/<0;1>/*)})" \
         --group-size 0 2>/dev/null
   for p in 0 1 2 3 4; do mint_child "$p" 0 "$PA"; done
@@ -384,7 +403,7 @@ header "$f" V-LEFTOVER "one extra foreign card, at an origin the policy never de
 {
   echo "#   mk encode --privacy-preserving \\"
   echo "#     --xpub \$(mk derive --path m/0 <KEY 5's card>) \\"
-  echo "#     --origin-path m/48'/0'/9'/2'/0 --policy-id-stub 5b48af35"
+  echo "#     --origin-path m/48'/0'/9'/2'/0 --tie 5b48af35"
   echo "# Append to tests/fixtures/pathological/backup-strings.txt's mk1 half."
   mint "$(child_of 4 0)" "m/48'/0'/9'/2'/0" 5b48af35 --privacy-preserving
 } >> "$f"
@@ -430,8 +449,8 @@ header "$f" V-UNFILLED "the pathological set minus the card for 48'/0'/3'/2'"
 echo "wrote: $f"
 
 # ── the B1 family ───────────────────────────────────────────────────────────
-# All four share ONE policy so the three dispositions differ only in the stub
-# each card was minted against, which is the variable B1 is about.
+# All four share ONE policy and one pair of keys; they differ only in the wallet
+# that the cards name, which is what B1 is about.
 B1_TPL="wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*))"
 B1_FPS=(--fingerprint @0=73c5da0a --fingerprint @1=73c5da0a)
 
@@ -446,22 +465,19 @@ id_of() { # id_of <field> <md1 strings...>
   "$MD" inspect $* 2>/dev/null | awk -v f="$field:" '$1 == f {print substr($2,1,8)}'
 }
 
-B1_KEYED=$(b1_keyed 73c5da0a)
-# shellcheck disable=SC2086
-B1_WALLET_ID=$(id_of wallet-policy-id $B1_KEYED)
+B1_TIE=$(tie_of "$B1_TPL" 0 1)
 # shellcheck disable=SC2086
 B1_SHAPE_ID=$(id_of wallet-descriptor-template-id $(b1_keyless))
-[ ${#B1_WALLET_ID} -eq 8 ] || { echo "wallet-policy-id extraction failed" >&2; exit 1; }
 [ ${#B1_SHAPE_ID} -eq 8 ]  || { echo "template-id extraction failed" >&2; exit 1; }
 
-b1_fixture() { # b1_fixture <file> <row> <desc> <stub> <extra provenance line>
+b1_fixture() { # b1_fixture <file> <row> <desc> <tie> <extra provenance line>
   header "$1" "$2" "$3"
   {
     echo "#   md encode \"$B1_TPL\" --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a"
     echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-    echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub $4"
+    echo "#     --origin-path m/48'/0'/0'/2' --tie $4"
     echo "#   mk encode --xpub <KEY 2> --origin-fingerprint 73c5da0a \\"
-    echo "#     --origin-path m/48'/0'/1'/2' --policy-id-stub $4"
+    echo "#     --origin-path m/48'/0'/1'/2' --tie $4"
     echo "# $5"
     b1_keyless
     mint "$(xpub_of 0)" "m/48'/0'/0'/2'" "$4" --origin-fingerprint 73c5da0a
@@ -471,24 +487,24 @@ b1_fixture() { # b1_fixture <file> <row> <desc> <stub> <extra provenance line>
 }
 
 b1_fixture "$HERE/v-b1-wallet.txt" V-B1-WALLET \
-  "cards stubbed with the COMPOSED wallet id -> wallet-confirmed" \
-  "$B1_WALLET_ID" \
-  "Stub $B1_WALLET_ID is the top 4 bytes of this composition's WalletPolicyId (measured with md inspect on the keyed card built from the same template + keys)."
+  "cards tied to the wallet that these keys make -> V1" \
+  "$B1_TIE" \
+  "$B1_TIE is that wallet's tie (md inspect on the card with both keys)."
 
 b1_fixture "$HERE/v-b1-shape.txt" V-B1-SHAPE \
-  "cards stubbed with this policy's own template id -> shape-confirmed" \
+  "cards that hold this policy's own template id as a tie -> V2, refused" \
   "$B1_SHAPE_ID" \
-  "Stub $B1_SHAPE_ID is the top 4 bytes of this policy's WalletDescriptorTemplateId."
+  "$B1_SHAPE_ID is the top 4 bytes of this policy's WalletDescriptorTemplateId, which a card of mk1 version 0 could hold. It fits every wallet of the shape and names none."
 
 b1_fixture "$HERE/v-b1-warn.txt" V-B1-WARN \
-  "cards stubbed 232214e4 -- neither this shape nor this wallet" \
+  "cards tied 232214e4, another wallet -> V2, a warning with --accept-tie-mismatch" \
   232214e4 \
-  "232214e4 is SPEC A1's measured value: the stub a card minted --from-md1 <the pathological KEYED card> carries. It matches neither the template id nor the composed wallet id, and all three are legitimate. The permanent row for the r3-C3 counterexample."
+  "232214e4 is no value of this wallet: neither its tie, nor its template id, nor its wallet policy id."
 
 b1_fixture "$HERE/v-b1-cross.txt" V-B1-CROSS \
-  "cards stubbed with a DIFFERENT wallet's shape id" \
-  5b48af35 \
-  "5b48af35 is the PATHOLOGICAL policy's template id -- a real shape id, belonging to another wallet entirely. Cross-shape: warn, never refuse."
+  "cards tied to a DIFFERENT wallet -> V2, refused" \
+  "$PATHOLOGICAL_TIE" \
+  "$PATHOLOGICAL_TIE is the tie of the PATHOLOGICAL wallet, a real one of another shape."
 
 # The keyed card for the cross-form spend-equality row, deliberately minted
 # with DIFFERENT origin metadata (fingerprint b8688df1 on both slots) so the
@@ -507,67 +523,61 @@ header "$f" V-SPENDEQ "the same wallet as a KEYED card, with different origin me
 echo "wrote: $f"
 
 # ── V-CE1 ───────────────────────────────────────────────────────────────────
-# A fingerprint-FREE policy, the genuine pair, and a FOREIGN card carrying the
-# SAME stub at @0's path. The foreign card seats (A2's third cell -- the named
-# residue) and the derived address differs. Both halves are the row.
+# A fingerprint-FREE policy, the genuine pair, and a FOREIGN card at @0's path.
+# The foreign card fits (A2's third cell -- the named residue) and makes another
+# wallet. Tied, it is refused (V2); untied, md warns (V3).
 CE1_TPL="wsh(multi(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*))"
-# shellcheck disable=SC2086
-CE1_SHAPE=$(id_of wallet-descriptor-template-id $("$MD" encode "$CE1_TPL" --group-size 0 2>/dev/null))
-[ ${#CE1_SHAPE} -eq 8 ] || { echo "CE1 template-id extraction failed" >&2; exit 1; }
+CE1_TIE=$(tie_of "$CE1_TPL" 0 1)
+CE1_FOREIGN_TIE=$(tie_of "$CE1_TPL" 4 2)
 
 f="$HERE/v-ce1.txt"
-header "$f" V-CE1 "fingerprint-free policy + the GENUINE pair (stub $CE1_SHAPE)"
+header "$f" V-CE1 "fingerprint-free policy + the GENUINE pair (tie $CE1_TIE)"
 {
   echo "#   md encode \"$CE1_TPL\"        (no --fingerprint: fp-free declarations)"
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub $CE1_SHAPE"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie $CE1_TIE"
   echo "#   mk encode --xpub <KEY 2> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/1'/2' --policy-id-stub $CE1_SHAPE"
+  echo "#     --origin-path m/48'/0'/1'/2' --tie $CE1_TIE"
   "$MD" encode "$CE1_TPL" --group-size 0 2>/dev/null
-  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" "$CE1_SHAPE" --origin-fingerprint "$(fp_of 0)"
-  mint "$(xpub_of 1)" "m/48'/0'/1'/2'" "$CE1_SHAPE" --origin-fingerprint "$(fp_of 1)"
+  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" "$CE1_TIE" --origin-fingerprint "$(fp_of 0)"
+  mint "$(xpub_of 1)" "m/48'/0'/1'/2'" "$CE1_TIE" --origin-fingerprint "$(fp_of 1)"
 } >> "$f"
 echo "wrote: $f"
 
 f="$HERE/v-ce1-foreign.txt"
-header "$f" V-CE1 "the FOREIGN card: another master, @0's path, the SAME stub"
+header "$f" V-CE1 "the FOREIGN card: another master, @0's path, tied to its own wallet"
 {
   echo "#   mk encode --xpub <KEY 5> --origin-fingerprint b8688df1 \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub $CE1_SHAPE"
-  echo "# Substitute it for v-ce1.txt's first card. Nothing in the engine can"
-  echo "# tell it apart -- the policy declares no fingerprint to discriminate"
-  echo "# with, and that is the policy AUTHOR's accepted risk (SPEC A2, r5 M2)."
-  mint "$(xpub_of 4)" "m/48'/0'/0'/2'" "$CE1_SHAPE" --origin-fingerprint "$(fp_of 4)"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie $CE1_FOREIGN_TIE"
+  echo "# Substitute it for v-ce1.txt's first card. $CE1_FOREIGN_TIE is the tie of a wallet that"
+  echo "# is NOT made then: KEY 5 at @0 and KEY 3 at @1. The policy declares no"
+  echo "# fingerprint to discriminate with, so the card fits (SPEC A2, r5 M2)."
+  mint "$(xpub_of 4)" "m/48'/0'/0'/2'" "$CE1_FOREIGN_TIE" --origin-fingerprint "$(fp_of 4)"
 } >> "$f"
 echo "wrote: $f"
 
 # ── V-LEGACY-P2SH (whole-diff review r1 I3) ─────────────────────────────────
 # `sh(sortedmulti(...))` -- CE1's own template, re-wrapped in legacy P2SH
 # instead of wsh -- fingerprint-bearing so ONE card each seats unambiguously,
-# no stub-matching needed. Exists so `--emit md1` has a legacy-P2SH policy it
+# no tie needed. Exists so `--emit md1` has a legacy-P2SH policy it
 # can seat from a split card set: F-A4's footgun advisory fires only on the
 # top-level bare sh(multi)/sh(sortedmulti) shape, and no fixture in this
 # directory carried it before this row.
 LEGACY_P2SH_TPL="sh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*))"
-LEGACY_P2SH_KEYED=$("$MD" encode "$LEGACY_P2SH_TPL" --key "@0=$(xpub_of 0)" \
-      --key "@1=$(xpub_of 1)" --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a \
-      --group-size 0 2>/dev/null)
-# shellcheck disable=SC2086
-LEGACY_P2SH_WALLET_ID=$(id_of wallet-policy-id $LEGACY_P2SH_KEYED)
-[ ${#LEGACY_P2SH_WALLET_ID} -eq 8 ] || { echo "V-LEGACY-P2SH wallet-policy-id extraction failed" >&2; exit 1; }
+LEGACY_P2SH_TIE=$(tie_of "$LEGACY_P2SH_TPL" 0 1)
 
 f="$HERE/v-legacy-p2sh.txt"
-header "$f" V-LEGACY-P2SH "a bare sh(sortedmulti(...)) policy, seated from two fp-bearing cards (stub $LEGACY_P2SH_WALLET_ID)"
+header "$f" V-LEGACY-P2SH "a bare sh(sortedmulti(...)) policy, seated from two fp-bearing cards (tie $LEGACY_P2SH_TIE)"
 {
   echo "#   md encode \"$LEGACY_P2SH_TPL\" --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a"
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub $LEGACY_P2SH_WALLET_ID"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie $LEGACY_P2SH_TIE"
   echo "#   mk encode --xpub <KEY 2> --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/1'/2' --policy-id-stub $LEGACY_P2SH_WALLET_ID"
+  echo "#     --origin-path m/48'/0'/1'/2' --tie $LEGACY_P2SH_TIE"
   "$MD" encode "$LEGACY_P2SH_TPL" --fingerprint @0=73c5da0a --fingerprint @1=73c5da0a \
         --group-size 0 2>/dev/null
-  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" "$LEGACY_P2SH_WALLET_ID" --origin-fingerprint 73c5da0a
-  mint "$(xpub_of 1)" "m/48'/0'/1'/2'" "$LEGACY_P2SH_WALLET_ID" --origin-fingerprint 73c5da0a
+  mint "$(xpub_of 0)" "m/48'/0'/0'/2'" "$LEGACY_P2SH_TIE" --origin-fingerprint 73c5da0a
+  mint "$(xpub_of 1)" "m/48'/0'/1'/2'" "$LEGACY_P2SH_TIE" --origin-fingerprint 73c5da0a
 } >> "$f"
 echo "wrote: $f"
 
@@ -577,30 +587,30 @@ echo "wrote: $f"
 # targets below were MEASURED against vendored mk-codec 0.5.0 + mk 0.13.0
 # (2026-08-31): `m/48'/0'/0'/2'` is the ONLY standard-table entry among the
 # pathological paths (1-byte indicator); `m/48'/0'/1'/2'` falls through to
-# the explicit-path encoding (larger), which is why a 1-stub card at the
+# the explicit-path encoding (larger), which is why a 1-tie card at the
 # first path is 2 chunks and at the second is 3 (already true of the
-# shipped v-collide.txt). Stub counts for the many-stub rows were found by
+# shipped v-collide.txt). Tie counts for the many-tie rows were found by
 # direct measurement, not derived from the byte-length model in prose
 # (`crates/md-cli/design/agent-reports/R0-seat-auto-partition-r3.md` P-i is
 # a different path/fp shape and does not transfer):
-#   N=13  stubs, path 0 (std),      fp present -> n=3  (row 3 / row 9 shape)
-#   N=120 stubs, path 0 (std),      fp present -> n=11 (row 4 floor)
-#   N=128 stubs, path 0 (std),      fp present -> n=12 (row 4 boundary)
-# DISTINCT stub lists (r3-M1/NEW-M1/r3-I2): each card's stub list starts
-# with that card's own index byte, so no two cards' stub lists agree at ANY
+#   N=13  ties, path 0 (std),      fp present -> n=3  (row 3 / row 9 shape)
+#   N=120 ties, path 0 (std),      fp present -> n=11 (row 4 floor)
+#   N=128 ties, path 0 (std),      fp present -> n=12 (row 4 boundary)
+# DISTINCT tie lists (r3-M1/NEW-M1/r3-I2): each card's tie list starts
+# with that card's own index byte, so no two cards' tie lists agree at ANY
 # position -- the per-index piece count is the full card count, never
 # collapsed by an accidental shared prefix.
 AP_PATH0="m/48'/0'/0'/2'"   # standard-table indicator -> smallest bytecode
-AP_PATH1="m/48'/0'/1'/2'"   # explicit-path -> one chunk larger at 1 stub
+AP_PATH1="m/48'/0'/1'/2'"   # explicit-path -> one chunk larger at 1 tie
 
-mint_manystub() { # mint_manystub <xpub> <path> <fp> <chunk-set-id> <card-index 1..> <stub-count>
+mint_manytie() { # mint_manytie <xpub> <path> <fp> <chunk-set-id> <card-index 1..> <tie-count>
   local xpub="$1" path="$2" fp="$3" csid="$4" card="$5" n="$6"
-  local stubs=()
+  local ties=()
   for j in $(seq 1 "$n"); do
-    stubs+=(--policy-id-stub "$(printf '%02x%06x' "$card" "$j")")
+    ties+=(--tie "$(printf '%02x%06x' "$card" "$j")")
   done
   "$MK" encode --xpub "$xpub" --origin-path "$path" --origin-fingerprint "$fp" \
-        --chunk-set-id "$csid" --group-size 0 "${stubs[@]}" 2>/dev/null
+        --chunk-set-id "$csid" --group-size 0 "${ties[@]}" 2>/dev/null
 }
 
 # Flip ONE bech32 data-part character (well within the BCH t=4 correction
@@ -620,7 +630,7 @@ flip_one_char() { # flip_one_char <mk1-string> <offset-into-data-part>
 }
 
 # ── V-AP-CANONICAL — row 1 / row 12's new minimal 2-slot fixture ───────────
-# Two DIFFERENT 1-stub cards, BOTH at the standard-table path (2 chunks
+# Two DIFFERENT 1-tie cards, BOTH at the standard-table path (2 chunks
 # each -- "2x2"), pinned to ONE chunk-set id. A 2-slot sortedmulti template
 # at that SAME declared origin (fp-free, V-BOUND-SEAT's shape) so either
 # assignment order seats identically once P1 seats via reuse-free auto-
@@ -628,19 +638,20 @@ flip_one_char() { # flip_one_char <mk1-string> <offset-into-data-part>
 # pinned id (each keeps its own content-derived id, so they do NOT collide)
 # -- the byte-identity comparison P1's e2e row 1 needs.
 AP_CANON_TPL="wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))"
+AP_CANON_TIE=$(tie_of "$AP_CANON_TPL" 0 1)
 AP_CANON_ID=0xA1001
 
 f="$HERE/v-ap-canonical.txt"
-header "$f" V-AP-CANONICAL "row 1: two 1-stub 2-chunk cards, PINNED to one id (0x$(printf %x $AP_CANON_ID))"
+header "$f" V-AP-CANONICAL "row 1: two 1-tie 2-chunk cards, PINNED to one id (0x$(printf %x $AP_CANON_ID))"
 {
   echo "#   md encode \"$AP_CANON_TPL\""
   echo "#   mk encode --xpub <KEY 0> --origin-fingerprint <KEY 0's fp> \\"
-  echo "#     --origin-path $AP_PATH0 --policy-id-stub 5b48af35 --chunk-set-id $AP_CANON_ID"
+  echo "#     --origin-path $AP_PATH0 --tie $AP_CANON_TIE --chunk-set-id $AP_CANON_ID"
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint <KEY 1's fp> \\"
-  echo "#     --origin-path $AP_PATH0 --policy-id-stub 5b48af35 --chunk-set-id $AP_CANON_ID"
+  echo "#     --origin-path $AP_PATH0 --tie $AP_CANON_TIE --chunk-set-id $AP_CANON_ID"
   "$MD" encode "$AP_CANON_TPL" --group-size 0 2>/dev/null
-  mint "$(xpub_of 0)" "$AP_PATH0" 5b48af35 --origin-fingerprint "$(fp_of 0)" --chunk-set-id $AP_CANON_ID
-  mint "$(xpub_of 1)" "$AP_PATH0" 5b48af35 --origin-fingerprint "$(fp_of 1)" --chunk-set-id $AP_CANON_ID
+  mint "$(xpub_of 0)" "$AP_PATH0" $AP_CANON_TIE --origin-fingerprint "$(fp_of 0)" --chunk-set-id $AP_CANON_ID
+  mint "$(xpub_of 1)" "$AP_PATH0" $AP_CANON_TIE --origin-fingerprint "$(fp_of 1)" --chunk-set-id $AP_CANON_ID
 } >> "$f"
 echo "wrote: $f"
 
@@ -649,15 +660,15 @@ header "$f" V-AP-CANONICAL-CONTROL "the SAME two cards, UNPINNED (natural, non-c
 {
   echo "#   md encode \"$AP_CANON_TPL\""
   echo "#   mk encode --xpub <KEY 0> --origin-fingerprint <KEY 0's fp> \\"
-  echo "#     --origin-path $AP_PATH0 --policy-id-stub 5b48af35   (no --chunk-set-id)"
+  echo "#     --origin-path $AP_PATH0 --tie $AP_CANON_TIE   (no --chunk-set-id)"
   echo "#   mk encode --xpub <KEY 1> --origin-fingerprint <KEY 1's fp> \\"
-  echo "#     --origin-path $AP_PATH0 --policy-id-stub 5b48af35   (no --chunk-set-id)"
+  echo "#     --origin-path $AP_PATH0 --tie $AP_CANON_TIE   (no --chunk-set-id)"
   echo "# P1's e2e row 1 asserts this control's seating is byte-identical to"
   echo "# v-ap-canonical.txt's (descriptor, address, WalletPolicyId) once the"
   echo "# pinned pair is auto-partitioned apart."
   "$MD" encode "$AP_CANON_TPL" --group-size 0 2>/dev/null
-  mint "$(xpub_of 0)" "$AP_PATH0" 5b48af35 --origin-fingerprint "$(fp_of 0)"
-  mint "$(xpub_of 1)" "$AP_PATH0" 5b48af35 --origin-fingerprint "$(fp_of 1)"
+  mint "$(xpub_of 0)" "$AP_PATH0" $AP_CANON_TIE --origin-fingerprint "$(fp_of 0)"
+  mint "$(xpub_of 1)" "$AP_PATH0" $AP_CANON_TIE --origin-fingerprint "$(fp_of 1)"
 } >> "$f"
 echo "wrote: $f"
 
@@ -673,7 +684,7 @@ header "$f" V-AP-BCHTWIN "v-ap-canonical.txt's card 0, both chunks, 1-char BCH-c
   echo "# (well inside the BCH t=4 correction radius), so decode_string corrects"
   echo "# it back to the identical 5-bit data -- SPEC §1's canonical-piece key is"
   echo "# therefore unchanged, and the twin must collapse to ONE piece, not two."
-  card0=$(mint "$(xpub_of 0)" "$AP_PATH0" 5b48af35 --origin-fingerprint "$(fp_of 0)" --chunk-set-id $AP_CANON_ID)
+  card0=$(mint "$(xpub_of 0)" "$AP_PATH0" $AP_CANON_TIE --origin-fingerprint "$(fp_of 0)" --chunk-set-id $AP_CANON_ID)
   while IFS= read -r line; do
     [ -n "$line" ] || continue
     flip_one_char "$line" 20
@@ -682,44 +693,44 @@ header "$f" V-AP-BCHTWIN "v-ap-canonical.txt's card 0, both chunks, 1-char BCH-c
 echo "wrote: $f"
 
 # ── V-AP-SHARED — row 3 ──────────────────────────────────────────────────────
-# Two cards SHARING an identical 13-stub list (chunk 0 is a pure function of
-# the stub list at N=13 -- measured n=3; r3-M4/NEW-I1's threshold), each
+# Two cards SHARING an identical 13-tie list (chunk 0 is a pure function of
+# the tie list at N=13 -- measured n=3; r3-M4/NEW-I1's threshold), each
 # card's OTHER two chunks distinct (different fp/xpub). Pinned to one id.
 AP_SHARED_ID=0xA1002
 f="$HERE/v-ap-shared.txt"
-header "$f" V-AP-SHARED "row 3: two cards sharing 13 identical stubs (chunk 0), n=3, pinned"
+header "$f" V-AP-SHARED "row 3: two cards sharing 13 identical ties (chunk 0), n=3, pinned"
 {
-  echo "# Both cards carry the SAME 13 policy-id-stub values (chunk 0 is a pure"
-  echo "# function of header+stubs at N=13 -- measured), different fingerprints"
+  echo "# Both cards carry the SAME 13 ties (chunk 0 is a pure"
+  echo "# function of header+ties at N=13 -- measured), different fingerprints"
   echo "# and xpubs, one pinned chunk-set id ($(printf %x $AP_SHARED_ID))."
-  stubs=(); for j in $(seq 1 13); do stubs+=(--policy-id-stub "$(printf '5a%06x' "$j")"); done
+  ties=(); for j in $(seq 1 13); do ties+=(--tie "$(printf '5a%06x' "$j")"); done
   "$MK" encode --xpub "$(xpub_of 0)" --origin-path "$AP_PATH0" --origin-fingerprint "$(fp_of 0)" \
-        --chunk-set-id $AP_SHARED_ID --group-size 0 "${stubs[@]}" 2>/dev/null
+        --chunk-set-id $AP_SHARED_ID --group-size 0 "${ties[@]}" 2>/dev/null
   "$MK" encode --xpub "$(xpub_of 1)" --origin-path "$AP_PATH0" --origin-fingerprint "$(fp_of 1)" \
-        --chunk-set-id $AP_SHARED_ID --group-size 0 "${stubs[@]}" 2>/dev/null
+        --chunk-set-id $AP_SHARED_ID --group-size 0 "${ties[@]}" 2>/dev/null
 } >> "$f"
 echo "wrote: $f"
 
 # ── V-AP-FLOOR / V-AP-BOUNDARY — row 4 ──────────────────────────────────────
-# 3 cards, DISTINCT stub lists (own card-index byte leads every stub), one
+# 3 cards, DISTINCT tie lists (own card-index byte leads every tie), one
 # pinned id: N=120 -> n=11 (floor, seats within budget); N=128 -> n=12
 # (boundary, the first refusing size -- measured, matches the spec text's
-# "128-stub mint (n=12)" exactly).
-mint_ap_set() { # mint_ap_set <file> <label> <desc> <chunk-set-id> <stub-count>
+# "128-tie mint (n=12)" exactly).
+mint_ap_set() { # mint_ap_set <file> <label> <desc> <chunk-set-id> <tie-count>
   local f="$1" label="$2" desc="$3" csid="$4" n="$5"
   header "$f" "$label" "$desc"
   {
-    echo "# 3 cards, $n policy-id-stubs each, card i's stub j = 0x{i:02x}{j:06x}"
+    echo "# 3 cards, $n ties each, card i's tie j = 0x{i:02x}{j:06x}"
     echo "# (DISTINCT at every position across cards), one pinned chunk-set id"
     echo "# ($(printf %x "$csid"))."
     for i in 0 1 2; do
-      mint_manystub "$(xpub_of "$i")" "$AP_PATH0" "$(fp_of "$i")" "$csid" "$i" "$n"
+      mint_manytie "$(xpub_of "$i")" "$AP_PATH0" "$(fp_of "$i")" "$csid" "$i" "$n"
     done
   } >> "$f"
   echo "wrote: $f"
 }
 mint_ap_set "$HERE/v-ap-floor.txt" V-AP-FLOOR \
-  "row 4 floor: 3 cards, n=11, distinct stub lists -> seats within budget" 0xA1003 120
+  "row 4 floor: 3 cards, n=11, distinct tie lists -> seats within budget" 0xA1003 120
 mint_ap_set "$HERE/v-ap-boundary.txt" V-AP-BOUNDARY \
   "row 4 boundary: same shape at n=12 -> budget refusal (first refusing size)" 0xA1004 128
 
@@ -733,7 +744,7 @@ header "$f" V-AP-GROUPCAP "3+3 two-class group, one pinned id (Sigma k = 6)"
 {
   echo "# Class A (2-chunk, $AP_PATH0): KEY 0,1,2. Class B (3-chunk, $AP_PATH1): KEY 3,4,5."
   echo "# All six pinned to chunk-set $(printf %x $AP_GROUPCAP_ID); one distinct"
-  echo "# policy-id-stub per card so every card is trivially distinguishable."
+  echo "# tie per card so every card is trivially distinguishable."
   for i in 0 1 2; do
     mint "$(xpub_of "$i")" "$AP_PATH0" "$(printf 'a0%06x' "$i")" \
          --origin-fingerprint "$(fp_of "$i")" --chunk-set-id $AP_GROUPCAP_ID
@@ -774,27 +785,28 @@ echo "wrote: $f"
 # DISTINCT fingerprints on the two account-0 slots -- without that they would
 # be indistinguishable and the mint is refused.
 #
-# The report's own template stub is b02b4403 and this template reproduces it,
+# The report's own template id starts b02b4403 and this template reproduces it,
 # which is what says the shape is the reported one: the template id is
 # key-stable, so the substituted fingerprints (the report's 3f635a63 is not in
 # keys.txt) do not move it.
 C13_TPL="wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*,@2/48'/0'/1'/2'/<0;1>/*))"
+C13_TIE=$(tie_of "$C13_TPL" 0 4 9)
 f="$HERE/v-partial-c13.txt"
 header "$f" V-PARTIAL-C13 "partial template: @0 and @1 seated, @2 unseated at the lowest free account"
 {
   echo "#   md encode \"$C13_TPL\" \\"
   echo "#     --fingerprint @0=73c5da0a --fingerprint @1=b8688df1"
   echo "#   mk encode --xpub <KEY 1>  --origin-fingerprint 73c5da0a \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub b02b4403"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie $C13_TIE"
   echo "#   mk encode --xpub <KEY 5>  --origin-fingerprint b8688df1 \\"
-  echo "#     --origin-path m/48'/0'/0'/2' --policy-id-stub b02b4403"
+  echo "#     --origin-path m/48'/0'/0'/2' --tie $C13_TIE"
   echo "#   mk encode --xpub <KEY 10> --origin-fingerprint 28645006 \\"
-  echo "#     --origin-path m/48'/0'/1'/2' --policy-id-stub b02b4403"
+  echo "#     --origin-path m/48'/0'/1'/2' --tie $C13_TIE"
   echo "# KEY 10 is the HOST-minted completion card for the unseated slot."
   "$MD" encode "$C13_TPL" \
         --fingerprint @0=73c5da0a --fingerprint @1=b8688df1 --group-size 0 2>/dev/null
-  mint "$(xpub_of 0)" "m/$(path_of 0)" b02b4403 --origin-fingerprint "$(fp_of 0)"
-  mint "$(xpub_of 4)" "m/$(path_of 4)" b02b4403 --origin-fingerprint "$(fp_of 4)"
-  mint "$(xpub_of 9)" "m/$(path_of 9)" b02b4403 --origin-fingerprint "$(fp_of 9)"
+  mint "$(xpub_of 0)" "m/$(path_of 0)" $C13_TIE --origin-fingerprint "$(fp_of 0)"
+  mint "$(xpub_of 4)" "m/$(path_of 4)" $C13_TIE --origin-fingerprint "$(fp_of 4)"
+  mint "$(xpub_of 9)" "m/$(path_of 9)" $C13_TIE --origin-fingerprint "$(fp_of 9)"
 } >> "$f"
 echo "wrote: $f"

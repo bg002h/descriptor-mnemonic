@@ -65,5 +65,6 @@ expression: body
   "wallet_policy_id": {
     "fingerprint": "0xa2d6a0f6",
     "hex": "a2d6a0f6a82ac162594c39db8a21566d"
-  }
+  },
+  "wallet_tie": null
 }

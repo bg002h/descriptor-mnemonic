@@ -353,8 +353,10 @@ fn v_ord_stdout_carries_the_descriptor_and_nothing_else() {
     assert!(!stdout.contains("warning:"));
 
     let stderr = err_of(&o);
-    assert!(stderr.contains("composed wallet id ced22709"), "{stderr}");
-    assert!(stderr.contains("SHAPE-CONFIRMED"), "{stderr}");
+    assert!(
+        stderr.contains("note: the keys make wallet d3fa9cc3, and 11 of 11 key cards name it: "),
+        "{stderr}"
+    );
     assert!(
         stderr.contains(
             "note: address 0 (chain 0, index 0) is \
@@ -366,12 +368,24 @@ fn v_ord_stdout_carries_the_descriptor_and_nothing_else() {
 }
 
 #[test]
-fn v_b1_warn_reaches_stderr_without_failing_the_command() {
+fn v_b1_warn_is_refused_and_warned_of_with_accept_tie_mismatch() {
     let o = seat_cmd("descriptor", V_B1_WARN, &mk1(V_B1_WARN), &[])
         .output()
         .unwrap();
-    assert!(o.status.success(), "a stub warning is never a refusal");
-    assert!(err_of(&o).contains("verify address 0 before trusting"));
+    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(out_of(&o), "");
+    assert!(err_of(&o).contains("and no key card names it: "));
+
+    let o = seat_cmd(
+        "descriptor",
+        V_B1_WARN,
+        &mk1(V_B1_WARN),
+        &["--accept-tie-mismatch"],
+    )
+    .output()
+    .unwrap();
+    assert!(o.status.success(), "{}", err_of(&o));
+    assert!(err_of(&o).contains("Accepted by --accept-tie-mismatch."));
     assert!(out_of(&o).starts_with("wsh(sortedmulti(2,"));
 }
 
@@ -436,7 +450,7 @@ fn v_seat_bad_a_contradicting_seat_refuses_from_the_command_line() {
             .unwrap();
         let e = err_of(&o);
         // M1 (whole-diff review): the "are:" list now renders each card's
-        // FULL label (`DecodedCard::label`, e.g. "12345 (stub abcdef01)"),
+        // FULL label (`DecodedCard::label`, e.g. "12345 (names abcdef01)"),
         // not a bare id -- V_MIX has no collision here, so the label's
         // leading token IS still a valid `--seat @i=<id>` value; take just
         // that token.
@@ -785,7 +799,7 @@ fn v_grp_reaches_the_command() {
     // Review r1 M1: pin the measured matching count, a full chunk-set id,
     // and both remedies at the CLI level, matching the sibling rows' depth.
     assert!(e.contains("120 complete candidate assignments"), "{e}");
-    assert!(e.contains("card 34128 (stub 5b48af35)"), "{e}");
+    assert!(e.contains("card 4b291 (names no wallet)"), "{e}");
     assert!(e.contains("re-mint the POLICY card"), "{e}");
     assert!(e.contains("--seat '@i=<chunk-set-id>'"), "{e}");
 }
@@ -801,17 +815,13 @@ fn v_unfilled_reaches_the_command_naming_the_slot() {
 
 #[test]
 fn v_leftover_reaches_the_command_naming_the_card() {
-    // The pathological set PLUS one extra card. The extra card's xpub is a
-    // depth-5 child, deliberately not one of the eleven, so the engine
-    // reaches A4 rather than stopping at A3's pairwise-distinct check.
+    // The pathological set PLUS one extra card: more cards than places are
+    // sorted by the wallet they name.
     let e = refusal_of(PATHOLOGICAL, &mk1(V_LEFTOVER));
-    assert!(e.contains("0 slot(s) unfilled"), "{e}");
-    assert!(e.contains("1 card(s) left over"), "{e}");
-    assert!(e.contains("11 slots, 12 cards supplied"), "{e}");
-    assert!(e.contains("which wallet do these belong to"), "{e}");
+    assert!(e.contains("12 key cards for 11 places"), "{e}");
     assert!(
-        e.contains("48'/0'/9'/2'/0"),
-        "names its declared origin: {e}"
+        e.contains("By the wallet they name: 5b48af35: c9616; d3fa9cc3: "),
+        "{e}"
     );
 }
 
@@ -869,7 +879,7 @@ fn v_ce1_reaches_the_command_and_seats() {
 // on an equivalent inline fixture) — this is purely a full-pipeline
 // fixture-authoring defect in a DIFFERENT, orthogonal check.
 #[test]
-fn row1_canonical_collision_reaches_the_command_byte_identical_to_the_unpinned_control() {
+fn row1_canonical_collision_reaches_the_command_with_the_wallet_of_the_unpinned_control() {
     let pinned = seat_cmd("descriptor", V_AP_ROW1_E2E, &mk1(V_AP_ROW1_E2E), &[])
         .output()
         .unwrap();
@@ -879,8 +889,20 @@ fn row1_canonical_collision_reaches_the_command_byte_identical_to_the_unpinned_c
         .unwrap();
     assert!(control.status.success(), "{}", err_of(&control));
 
-    // stdout (the descriptor) byte-identical.
-    assert_eq!(out_of(&pinned), out_of(&control));
+    // stdout: the same keys. Their order in a sortedmulti follows the set ids,
+    // which differ, and changes no address (compared below).
+    let keys = |o: &std::process::Output| {
+        let line = out_of(o);
+        let (body, _) = line.trim().rsplit_once('#').unwrap();
+        let mut keys: Vec<String> = body
+            .trim_end_matches(')')
+            .split(',')
+            .map(str::to_string)
+            .collect();
+        keys.sort();
+        keys
+    };
+    assert_eq!(keys(&pinned), keys(&control));
 
     // Address byte-identical too.
     let pinned_addr = seat_cmd("address", V_AP_ROW1_E2E, &mk1(V_AP_ROW1_E2E), &[])
@@ -893,13 +915,18 @@ fn row1_canonical_collision_reaches_the_command_byte_identical_to_the_unpinned_c
     assert!(control_addr.status.success(), "{}", err_of(&control_addr));
     assert_eq!(out_of(&pinned_addr), out_of(&control_addr));
 
-    // WalletPolicyId (the "composed wallet id" B1 note) byte-identical.
+    // The same wallet by name: the verdict line up to the cards' ids.
     let pinned_err = err_of(&pinned);
     let control_err = err_of(&control);
     let wallet_id_line = |s: &str| {
         s.lines()
-            .find(|l| l.starts_with("note: composed wallet id"))
+            .find(|l| l.starts_with("note: the keys make wallet "))
+            .and_then(|l| l.split_once(": "))
             .unwrap()
+            .1
+            .split_once(':')
+            .unwrap()
+            .0
             .to_string()
     };
     assert_eq!(wallet_id_line(&pinned_err), wallet_id_line(&control_err));
@@ -988,7 +1015,7 @@ fn arm1_merged_v_ap_incomplete_reaches_the_command() {
 /// (chunk-set 33333), reaching the real CLI.
 #[test]
 fn arm2_incomplete_reaches_the_command() {
-    let card = "mk1qpxvenpqqsq4kj90xdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5drdl5w8ame3clux"
+    let card = "mk1ppxvenpqpcq4kj90xdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5ltx3h0jezk9yfhp"
         .to_string();
     let o = seat_cmd("descriptor", V_ARM_THROWAWAY_POLICY, &[card], &[])
         .output()
@@ -1017,9 +1044,9 @@ fn arm2_incomplete_reaches_the_command() {
 #[test]
 fn arm3_terminal_reaches_the_command() {
     let cards = vec![
-        "mk1qpyg3zpqqsq4kj90xfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5fkjjqxnyhx4glde"
+        "mk1ppyg3zpqpcq4kj90xfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5m7eur8xqwfp5fx7"
             .to_string(),
-        "mk1qpyg3zppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rlhgvt7a4x7n4h7uagdls".to_string(),
+        "mk1ppyg3zppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rlhgvt7a9vclku58c99xp".to_string(),
     ];
     let o = seat_cmd("descriptor", V_ARM_THROWAWAY_POLICY, &cards, &[])
         .output()
@@ -1058,17 +1085,12 @@ fn v_collide_surplus_variant_b_seats_then_refuses_leftover_with_distinguishable_
         .unwrap();
     assert_eq!(o.status.code(), Some(2));
     let e = err_of(&o);
-    assert!(e.contains("1 slot(s) unfilled"), "{e}");
-    assert!(e.contains("2 card(s) left over"), "{e}");
-    assert!(e.contains("1 slots, 2 cards supplied"), "{e}");
+    assert!(e.contains("2 key cards for 1 places"), "{e}");
     // Both collided cards seated (auto-partition ran, SPEC §2), then BOTH
     // are the leftover -- named by their DISTINGUISHABLE ordinal labels,
     // never the bare (ambiguous) "12345" a pre-P1 build could never even
     // reach this far to produce.
-    assert!(e.contains("12345#1 (stub 5b48af35)"), "{e}");
-    assert!(e.contains("12345#2 (stub 5b48af35)"), "{e}");
-    assert!(e.contains("[73c5da0a/48'/0'/0'/2']"), "{e}");
-    assert!(e.contains("[73c5da0a/48'/0'/1'/2']"), "{e}");
+    assert!(e.contains("5b48af35: 12345#1, 12345#2."), "{e}");
 }
 
 // ─── SPEC row 10, surplus variant (c): different-id extra card — the
@@ -1103,7 +1125,7 @@ fn v_csid_seat_warning_fires_on_pinned_mismatch_and_composes_identically() {
     .output()
     .unwrap();
     assert!(warned.status.success(), "{}", err_of(&warned));
-    let clean = seat_cmd("descriptor", V_USP, &mk1(V_USP), &["--seat", "@0=69f0e"])
+    let clean = seat_cmd("descriptor", V_USP, &mk1(V_USP), &["--seat", "@0=e905f"])
         .output()
         .unwrap();
     assert!(clean.status.success(), "{}", err_of(&clean));
@@ -1124,7 +1146,7 @@ fn v_csid_seat_warning_fires_on_pinned_mismatch_and_composes_identically() {
         "exactly one mismatch note, for the one mismatching group: {e}"
     );
     assert!(matches[0].contains("(99999)"), "{}", matches[0]);
-    assert!(matches[0].contains("computes 69f0e"), "{}", matches[0]);
+    assert!(matches[0].contains("computes e905f"), "{}", matches[0]);
     assert!(matches[0].starts_with("warning:"), "{}", matches[0]);
 }
 
@@ -1132,7 +1154,7 @@ fn v_csid_seat_warning_fires_on_pinned_mismatch_and_composes_identically() {
 /// pinned, so the warning never fires.
 #[test]
 fn v_csid_seat_no_warning_on_a_clean_card_set() {
-    let o = seat_cmd("descriptor", V_USP, &mk1(V_USP), &["--seat", "@0=69f0e"])
+    let o = seat_cmd("descriptor", V_USP, &mk1(V_USP), &["--seat", "@0=e905f"])
         .output()
         .unwrap();
     assert!(o.status.success(), "{}", err_of(&o));

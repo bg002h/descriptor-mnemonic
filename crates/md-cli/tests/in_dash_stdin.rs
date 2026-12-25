@@ -11,9 +11,8 @@ use std::process::{Command, Stdio};
 const MD1: &str = "md1pqqgqpsqw3qj3kpgceney";
 const TPL: &str = "wpkh(@0/<0;1>/*)";
 const DESC: &str = "wpkh(xpub661MyMwAqRbcFtXgS5sYJABqqG9YLmC4Q1Rdap9gSE8NqtwybGhePY2gZ29ESFjqJoCu1Rupje8YtGqsefD265TMg7usUDFdp6W1EGMcet8/<0;1>/*)";
-const MK1_A: &str = "mk1qpqns3pqqsq52a6af4eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qkeqmdaqv4gxj2wu";
-const MK1_B: &str =
-    "mk1qpqns3pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nvzwz8qpqu9p8uylelrd5";
+const MK1_A: &str = "mk1pp5duzpqp3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q7nzlkkvyrxqhaav3c8ckvw3";
+const MK1_B: &str = "mk1pp5duzppd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nw3hsg5uw46qyr4qnykx2";
 
 #[derive(Debug, PartialEq)]
 struct Res {
