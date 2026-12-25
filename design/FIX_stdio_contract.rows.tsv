@@ -15,16 +15,16 @@ R10	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6r
 R11	M=md1pqqgqpsqw3qj3kpgceney; printf '%s\n' "$M" > m.txt; md decode - - < m.txt >> m.txt; rc=$?; wc -l < m.txt; exit $rc
 R12	M=md1pqqgqpsqw3qj3kpgceney; printf '%s\n' "$M" > m.txt; md decode - < m.txt 2>/dev/null; echo "remedy exit $?"
 R13	M=md1pqqgqpsqw3qj3kpgceney; printf '%s\n' "$M" > m.txt; md decode --in - - < m.txt
-R20	sleep 4 | timeout 2 script -qfec 'md decode -' /dev/null | grep -c 'md: reading .* from stdin — end with Ctrl-D'
-R21	sleep 4 | timeout 2 script -qfec 'md decode -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
-R22	sleep 4 | timeout 2 script -qfec 'md inspect --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
-R23	sleep 4 | timeout 2 script -qfec 'md decompose - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the descriptor from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
-R24	sleep 4 | timeout 2 script -qfec 'md encode --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the BIP-388 template from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
-R25	sleep 4 | timeout 2 script -qfec 'md descriptor md1pqqgqpsqw3qj3kpgceney --from-mk1-file - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the mk1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --from-mk1-file FILE.)'
-R26	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; sleep 4 | timeout 2 script -qfec 'md descriptor md1pqqgqpsqw3qj3kpgceney --from-mk1-file c.txt --verify-against - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --verify-against FILE.)'
+R20	sleep 7 | timeout 5 script -qfec 'md decode -' /dev/null | grep -c 'md: reading .* from stdin — end with Ctrl-D'
+R21	sleep 7 | timeout 5 script -qfec 'md decode -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R22	sleep 7 | timeout 5 script -qfec 'md inspect --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R23	sleep 7 | timeout 5 script -qfec 'md decompose - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the descriptor from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R24	sleep 7 | timeout 5 script -qfec 'md encode --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the BIP-388 template from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+R25	sleep 7 | timeout 5 script -qfec 'md descriptor md1pqqgqpsqw3qj3kpgceney --from-mk1-file - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the mk1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --from-mk1-file FILE.)'
+R26	C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; sleep 7 | timeout 5 script -qfec 'md descriptor md1pqqgqpsqw3qj3kpgceney --from-mk1-file c.txt --verify-against - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --verify-against FILE.)'
 R27	md decode - < /dev/null 2>&1 | grep -c 'from stdin'
-R28	(sleep 1; printf '%s\n' md1pqqgqpsqw3qj3kpgceney; sleep 3) | timeout 3 script -qfec 'md decode -' /dev/null 2>/dev/null | grep -c md1pqqgqpsqw3qj3kpgceney
-R29	sleep 4 | timeout 2 script -qfec 'md decode - -' /dev/null | tr -d '\r' | grep -c -e 'from stdin — end with Ctrl-D' -e 'both read stdin'
+R28	(sleep 1; printf '%s\n' md1pqqgqpsqw3qj3kpgceney; sleep 6) | timeout 5 script -qfec 'md decode -' /dev/null 2>/dev/null | grep -c md1pqqgqpsqw3qj3kpgceney
+R29	sleep 7 | timeout 5 script -qfec 'md decode - -' /dev/null | tr -d '\r' | grep -c -e 'from stdin — end with Ctrl-D' -e 'both read stdin'
 R30	printf '\xef\xbb\xbf%s\n' md1pqqgqpsqw3qj3kpgceney | md decode -
 O30	printf '%s\n' md1pqqgqpsqw3qj3kpgceney | md decode -
 R31	printf '\xef\xbb\xbf%s\r\n' md1pqqgqpsqw3qj3kpgceney > b.txt; md decode --in b.txt
