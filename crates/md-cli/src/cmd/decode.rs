@@ -104,18 +104,12 @@ pub fn run(
     // read miniscript. The decode side is where the audience least able to do
     // that is standing.
     //
-    // SAME PREDICATE AS F-599, not a second implementation: re-parse the
-    // rendered template WITHOUT `--experimental`. Failing there means the
-    // signature rule is what rejects it -- that flag relaxes exactly one rule.
-    // A template that parses cleanly says nothing, so this cannot become noise.
-    if crate::keyless_advisory::needs_no_key(&template) {
-        eprintln!(
-            "{}",
-            crate::keyless_advisory::render_keyless_warning(
-                &template,
-                crate::keyless_advisory::Verb::Decode
-            )
-        );
+    // A card on which every way to spend needs a signature gets no line, so
+    // this cannot become noise.
+    for line in
+        crate::keyless_advisory::card_warnings(&descriptor, crate::keyless_advisory::Verb::Decode)
+    {
+        eprintln!("{line}");
     }
     // THE ORIGINS, ON STDERR (F-219).
     //

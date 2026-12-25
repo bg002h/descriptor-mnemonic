@@ -3,10 +3,11 @@
 //! `md decode` both call. It names what opens a spend path that needs no key: a timelock alone
 //! (no secret at all), or a preimage (bearer access), or nothing.
 
-use miniscript::DescriptorPublicKey;
-use miniscript::Threshold;
+use miniscript::descriptor::ShInner;
+use miniscript::miniscript::decode::Terminal;
 use miniscript::policy::Liftable;
 use miniscript::policy::semantic::Policy;
+use miniscript::{DescriptorPublicKey, Miniscript, ScriptContext, Threshold};
 use std::sync::Arc;
 
 /// Which verb prints the line (the text differs, the analysis does not).
@@ -25,6 +26,7 @@ const S_H: &str = " Whoever learns a preimage named there can spend that path wi
 const TAIL_E: &str =
     " Malleability, resource limits, repeated keys and timelock mixing were still checked.";
 const TAIL_D: &str = " It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.";
+const UNCHECKED: &str = "warning: md could not check whether every way to spend needs a signature. Check each spend path before you fund this wallet.";
 
 fn is_hash(p: &Pol) -> bool {
     matches!(
@@ -81,15 +83,19 @@ fn lock_piece(p: &Pol) -> String {
             }
         }
         Policy::Older(o) => {
+            // BIP 68: the low 16 bits are the wait, bit 22 its unit; no other bit counts.
             let n = o.to_consensus_u32();
-            if n & (1 << 22) == 0 {
-                format!(" older({n}) is {n} blocks after each coin confirms.")
+            let wait = match (n & 0xffff, n & (1 << 22) != 0) {
+                (0, _) => "no wait: this lock is open now.".to_string(),
+                (w, false) => format!("{w} blocks after each coin confirms."),
+                (w, true) => format!("{} seconds after each coin confirms.", w * 512),
+            };
+            let more = if n & !(0xffff | (1 << 22)) != 0 {
+                format!(" The chain reads only part of that number (BIP 68): {n} is not the wait.")
             } else {
-                format!(
-                    " older({n}) is {} seconds after each coin confirms.",
-                    (n & 0xffff) * 512
-                )
-            }
+                String::new()
+            };
+            format!(" older({n}) is {wait}{more}")
         }
         _ => String::new(),
     }
@@ -151,24 +157,88 @@ pub fn render_from(lifted: Option<&Pol>, verb: Verb) -> String {
     s
 }
 
-/// The F-610 two-parse predicate: the rendered template is refused without `--experimental`
-/// and admitted with it, i.e. the signature rule is what rejects it (a spend path needs no key).
-///
-/// REFUSE, NOT WARN: `Disposition::Warn` is the READ-side disposition and returns Ok, so the
-/// check would silently never fire. The question is "would a MINTING verb refuse this?", so it
-/// is asked in the minting disposition.
-///
-/// It skips the dead-leaf rule (md review r5 I-1): that rule is about another defect, and with it
-/// in, a card with a dead leaf and a no-key leaf failed both parses and lost this warning.
-pub(crate) fn needs_no_key(template: &str) -> bool {
-    crate::parse::template::parse_template_signature_probe(template, false).is_err()
-        && crate::parse::template::parse_template_signature_probe(template, true).is_ok()
+/// The ways to spend `ms` without a key go to `open`. False: one cannot be checked.
+/// miniscript gives no policy for a script with height and time locks in one path, so
+/// then each branch is looked at alone.
+fn check<C: ScriptContext>(ms: &Miniscript<DescriptorPublicKey, C>, open: &mut Vec<Pol>) -> bool {
+    if ms.requires_sig() {
+        return true;
+    }
+    if let Ok(policy) = ms.lift() {
+        open.push(policy);
+        return true;
+    }
+    match &ms.node {
+        Terminal::Alt(x)
+        | Terminal::Swap(x)
+        | Terminal::Check(x)
+        | Terminal::DupIf(x)
+        | Terminal::Verify(x)
+        | Terminal::NonZero(x)
+        | Terminal::ZeroNotEqual(x) => check(x, open),
+        // Both are looked at, also after one that cannot be checked.
+        Terminal::OrB(a, b) | Terminal::OrC(a, b) | Terminal::OrD(a, b) | Terminal::OrI(a, b) => {
+            check(a, open) & check(b, open)
+        }
+        Terminal::AndOr(a, b, c) => check(c, open) & (a.requires_sig() || b.requires_sig()),
+        _ => false,
+    }
+}
+
+/// The policy of a card, as far as it can be read, and whether every way to spend
+/// was checked. A way that needs a signature may be left out of the policy.
+fn ways_to_spend(descriptor: &md_codec::encode::Descriptor) -> (Pol, bool) {
+    use miniscript::Descriptor::{Sh, Tr, Wsh};
+    let Some(built) = crate::format::text::descriptor_to_template(descriptor)
+        .ok()
+        .and_then(|t| crate::parse::template::relaxed_ms_descriptor(&t))
+    else {
+        return (Policy::Unsatisfiable, false);
+    };
+    if let Ok(policy) = built.lift() {
+        return (policy, true);
+    }
+    let mut open = Vec::new();
+    let checked = match &built {
+        Wsh(wsh) => check(wsh.as_inner(), &mut open),
+        Tr(tr) => tr
+            .leaves()
+            .fold(true, |ok, leaf| check(leaf.miniscript(), &mut open) & ok),
+        Sh(sh) => match sh.as_inner() {
+            ShInner::Wsh(wsh) => check(wsh.as_inner(), &mut open),
+            ShInner::Ms(ms) => check(ms, &mut open),
+            ShInner::Wpkh(_) => true,
+        },
+        _ => false,
+    };
+    let policy = if open.is_empty() {
+        Policy::Unsatisfiable
+    } else {
+        let ways = open.into_iter().map(Arc::new).collect();
+        Policy::Thresh(Threshold::new(1, ways).expect("one of some"))
+    };
+    (policy, checked)
+}
+
+/// The warnings for a card that can be spent without a key, or that md cannot check for
+/// it. None: every way to spend needs a signature. Also for a card that `md encode` does
+/// not mint, whatever it is refused for: another program can have written it.
+pub(crate) fn card_warnings(descriptor: &md_codec::encode::Descriptor, verb: Verb) -> Vec<String> {
+    let (policy, checked) = ways_to_spend(descriptor);
+    let mut out = Vec::new();
+    if !strip(&policy, false).normalized().is_unsatisfiable() {
+        out.push(render_from(Some(&policy), verb));
+    }
+    if !checked {
+        out.push(UNCHECKED.to_string());
+    }
+    out
 }
 
 /// stderr of `md decode --json` and `md bytecode` (text and `--json`), bh-md-M5 and bh-md-I8:
-/// the no-key warning when the card has a no-key spend path (nothing is printed if the template
-/// cannot be rebuilt), then the class note. A card with a no-key path and a key gets the warning
-/// INSTEAD of the watch-only note (it would say "cannot spend" of a card anyone can spend); a
+/// the no-key warnings ([`card_warnings`]), then the class note. A card with keys and such a
+/// warning gets it INSTEAD of the watch-only note (that would say "cannot spend" of a card that
+/// anyone can spend, or that md could not check for it); a
 /// keyless card keeps the template note; otherwise watch-only when the card carries keys.
 pub(crate) fn emit_card_advisories(
     descriptor: &md_codec::encode::Descriptor,
@@ -187,19 +257,14 @@ pub(crate) fn emit_card_advisories_as(
 ) {
     use crate::output_advisory::{OutputClass, emit_output_class_advisory};
     let wallet = descriptor.is_wallet_policy();
-    let no_key = crate::format::text::descriptor_to_template(descriptor)
-        .map(|t| {
-            let hit = needs_no_key(&t);
-            if hit {
-                let _ = writeln!(w, "{}", render_keyless_warning(&t, verb));
-            }
-            hit
-        })
-        .unwrap_or(false);
-    if no_key && wallet {
+    let warnings = card_warnings(descriptor, verb);
+    for line in &warnings {
+        let _ = writeln!(w, "{line}");
+    }
+    if wallet && !warnings.is_empty() {
         return;
     }
-    let class = if wallet && !no_key {
+    let class = if wallet {
         OutputClass::WatchOnly
     } else {
         OutputClass::Template
@@ -215,10 +280,7 @@ pub(crate) fn emit_mint_class_note(
 ) {
     use crate::output_advisory::{OutputClass, emit_output_class_advisory};
     let wallet = descriptor.is_wallet_policy();
-    let no_key = crate::format::text::descriptor_to_template(descriptor)
-        .map(|t| needs_no_key(&t))
-        .unwrap_or(false);
-    if no_key && wallet {
+    if wallet && !card_warnings(descriptor, Verb::Encode).is_empty() {
         return;
     }
     emit_output_class_advisory(

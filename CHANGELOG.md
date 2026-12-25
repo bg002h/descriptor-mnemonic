@@ -50,6 +50,8 @@ Next release: 0.28.0
 ### Fixed
 
 - A card that fits no place, among 13 or more cards for places at one path without fingerprints, kept `md address` and `md descriptor` busy for minutes to hours. It is refused at once.
+- **The "spend with NO key" warning was missing on cards that `md encode` refuses for another reason**, for example height and time locks in one path of another branch. Such cards can come from another program. Every verb that prints the warning now looks at each branch and each taproot leaf by itself. What cannot be checked is said: "md could not check whether every way to spend needs a signature"; a card with keys then gets no `watch-only` note.
+- That warning gave `older(n)` as n blocks. It now gives the wait that the chain enforces (BIP 68: the low 16 bits, bit 22 for units of 512 seconds): `older(65680)` is 144 blocks, and `older(65536)` is no wait at all.
 
 ## md-cli [0.27.0] — 2026-12-24
 
