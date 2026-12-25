@@ -405,6 +405,76 @@ fn w7_compile_refuses_no_wait_and_names_a_short_one() {
     );
 }
 
+// ── A secret typed where the policy wants a key ──────────────────────────
+
+/// BIP-32 test vector 1 `m`, its test-network form, a WIF, two seeds of the
+/// all-zero entropy, and a BIP-93 `ms1` string. All public.
+#[cfg(feature = "cli-compiler")]
+const SECRETS: [&str; 6] = [
+    "xprv9s21ZrQH143K3QTDL4LXw2F7HEK3wJUD2nW2nRk4stbPy6cq3jPPqjiChkVvvNKmPGJxWUtg6LnF5kejMRNNU3TGtRBeJgk33yuGBxrMPHi",
+    "tprv8ZgxMBicQKsPe5YMU9gHen4Ez3ApihUfykaqUorj9t6FDqy3nP6eoXiAo2ssvpAjoLroQxHqr3R5nE3a5dU3DHTjTgJDd7zrbniJr6nrCzd",
+    "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d",
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+    "ms10testsxxxxxxxxxxxxxxxxxxxxxxxxxx4nzvca9cmczlw",
+];
+
+#[cfg(feature = "cli-compiler")]
+fn refused_without_a_repeat(args: &[&str], secret: &str, what: &str) {
+    let o = md(args);
+    let said = format!("{}{}", o.stdout, o.stderr);
+    assert!(!said.contains(&secret[..15]), "{what}: repeated");
+    assert_eq!(o.code, 2, "{what}: {said}");
+    assert!(o.stdout.is_empty(), "{what}: {}", o.stdout);
+}
+
+#[cfg(feature = "cli-compiler")]
+#[test]
+fn secret_compile_refuses_a_key_that_is_no_placeholder_without_echo() {
+    for (n, s) in SECRETS.iter().enumerate() {
+        for policy in [
+            format!("pk({s})"),
+            format!("and(pk(@0),pk({s}))"),
+            format!("thresh(2,pk(@0),pk({s}))"),
+        ] {
+            for context in ["tap", "segwitv0"] {
+                let what = format!("secret {n}, compile {context}");
+                let args = ["compile", &policy, "--context", context];
+                refused_without_a_repeat(&args, s, &what);
+                let args = ["compile", &policy, "--context", context, "--json"];
+                refused_without_a_repeat(&args, s, &what);
+                let args = ["encode", "--from-policy", &policy, "--context", context];
+                refused_without_a_repeat(&args, s, &what);
+            }
+        }
+    }
+}
+
+/// `Policy<String>` also takes any text for a hash, and printed it back.
+#[cfg(feature = "cli-compiler")]
+#[test]
+fn secret_compile_refuses_a_hash_that_is_not_hex_without_echo() {
+    for (n, s) in SECRETS.iter().enumerate() {
+        for hash in ["sha256", "hash256", "ripemd160", "hash160"] {
+            let policy = format!("and(pk(@0),{hash}({s}))");
+            for context in ["tap", "segwitv0"] {
+                let what = format!("secret {n}, {hash}, compile {context}");
+                let args = ["compile", &policy, "--context", context];
+                refused_without_a_repeat(&args, s, &what);
+                let args = ["encode", "--from-policy", &policy, "--context", context];
+                refused_without_a_repeat(&args, s, &what);
+            }
+        }
+    }
+    // A hash of the right length still compiles.
+    let twenty = "A8".repeat(20);
+    for hash in [format!("sha256({HASH})"), format!("ripemd160({twenty})")] {
+        let policy = format!("and(pk(@0),{hash})");
+        let o = md(&["compile", &policy, "--context", "segwitv0"]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+    }
+}
+
 // ── W1: a fingerprint without a path ─────────────────────────────────────
 
 #[test]
