@@ -85,10 +85,19 @@ fn a_checksum_of_other_text_is_refused_and_names_the_right_one() {
             err.lines().next(),
             Some(
                 "md: template parse error: the checksum after `#` is wrong: expected vdujlgv8, the \
-                 BIP-380 checksum of the template before it. Check the template against its source, \
-                 or leave out `#` and what follows it."
+                 BIP-380 checksum of the template before it. Use 8 lowercase letters or digits \
+                 with nothing after them. Check the template against its source."
             ),
             "#{wrong}"
         );
     }
+}
+
+#[test]
+fn uppercase_checksum_gets_format_advice_without_echo() {
+    let upper = TYPED.to_ascii_uppercase();
+    let (code, _, err) = md(&["encode", &format!("{T}#{upper}")]);
+    assert_eq!(code, 2);
+    assert!(!err.contains(&upper));
+    assert!(err.contains("8 lowercase letters or digits"), "{err}");
 }

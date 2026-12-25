@@ -1324,8 +1324,8 @@ fn strip_typed_checksum(template: &str) -> Result<&str, CliError> {
     if supplied != expected {
         return Err(CliError::TemplateParse(format!(
             "the checksum after `#` is wrong: expected {expected}, the BIP-380 checksum of the \
-             template before it. Check the template against its source, or leave out `#` and what \
-             follows it."
+             template before it. Use 8 lowercase letters or digits with nothing after them. \
+             Check the template against its source."
         )));
     }
     Ok(body)
