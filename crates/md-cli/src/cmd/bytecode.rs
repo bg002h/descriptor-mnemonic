@@ -38,9 +38,10 @@ pub fn run(
                  It is NOT corrupt -- `md decode` reads this same card and shows the origin \
                  as «unspecified — supply on restore». `md bytecode` has no flag that can \
                  supply one, so either:\n      \
-                 \x20   md decode <the same card>    # read what it holds\n      \
-                 \x20   md encode <policy>           # with each key's own path after its \
-                 placeholder (@N/PATH/<0;1>/*, with ' and not h)"
+                 \x20   md decode {}    # read what it holds\n      \
+                 \x20   md encode \"<policy>\"           # with each key's own path after its \
+                 placeholder (@N/PATH/<0;1>/*, with ' and not h)",
+                strings.join(" ")
             );
         }
         CliError::Codec(e)

@@ -34,7 +34,7 @@ pub struct Mismatch {
 
 /// The coin type of `path`: its second step when that is `0h` or `1h` and the
 /// first is a purpose that carries one. Any other path has none.
-fn coin_type(path: &DerivationPath) -> Option<u32> {
+pub(crate) fn coin_type(path: &DerivationPath) -> Option<u32> {
     let mut steps = path.into_iter();
     match (steps.next()?, steps.next()?) {
         (

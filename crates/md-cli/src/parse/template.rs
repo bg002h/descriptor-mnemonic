@@ -456,8 +456,8 @@ fn decompose_referral(template: &str, net: &str, liana_hint: &str) -> String {
     match crate::cmd::decompose::commands(&d, network) {
         Ok(_) => format!(
             "{HEAD}:\n    \
-             md decompose <DESCRIPTOR> --emit commands{net}   # the mint commands, ready to run\n    \
-             md decompose <DESCRIPTOR> --emit template{net}   # or just the @i template for --template\
+             md decompose \"<DESCRIPTOR>\" --emit commands{net}   # the mint commands, ready to run\n    \
+             md decompose \"<DESCRIPTOR>\" --emit template{net}   # or just the @i template for --template\
              {liana_hint}"
         ),
         Err(e) => {
@@ -468,7 +468,7 @@ fn decompose_referral(template: &str, net: &str, liana_hint: &str) -> String {
             };
             format!(
                 "{HEAD}:\n    \
-                 md decompose <DESCRIPTOR> --emit template{net}   # the @i template for --template\n\
+                 md decompose \"<DESCRIPTOR>\" --emit template{net}   # the @i template for --template\n\
                  {reason}{liana_hint}"
             )
         }
@@ -549,7 +549,7 @@ fn no_placeholders_message(template: &str) -> String {
         let net = if prefixes.iter().all(|p| *p == "xpub") {
             Some("")
         } else if prefixes.iter().all(|p| *p == "tpub") {
-            Some(" --network <testnet|signet|regtest>")
+            Some(" --network '<testnet|signet|regtest>'")
         } else {
             None
         };

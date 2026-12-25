@@ -475,6 +475,183 @@ fn secret_compile_refuses_a_hash_that_is_not_hex_without_echo() {
     }
 }
 
+// ── W8: every command md prints runs in a shell as printed ───────────────
+
+/// The printed lines that begin with `start`, without their indentation.
+#[cfg(unix)]
+fn printed<'a>(text: &'a str, start: &str) -> Vec<&'a str> {
+    text.lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with(start))
+        .collect()
+}
+
+#[cfg(unix)]
+fn printed_one<'a>(text: &'a str, start: &str) -> &'a str {
+    match printed(text, start)[..] {
+        [line] => line,
+        ref lines => panic!("one line beginning `{start}`, not {lines:?}: {text}"),
+    }
+}
+
+#[cfg(unix)]
+fn sh_ok(line: &str) -> Out {
+    let o = sh(line);
+    assert_eq!(o.code, 0, "{line}\n{}", o.stderr);
+    o
+}
+
+#[cfg(unix)]
+#[test]
+fn w8_the_address_command_decode_prints_runs_in_a_shell() {
+    let bearer = format!("tr(@0/<0;1>/*,and_v(v:sha256({HASH}),older(144)))");
+    let older = "wsh(and_v(v:pk(@0/<0;1>/*),older(144)))";
+    let cases: [(&str, &[&str], &[&str], &str); 4] = [
+        (older, &["--path", "bip48"], &[K48A], "bc1q"),
+        (MULTI, &["--path", "bip48"], &[K48A, K48B], "bc1q"),
+        (
+            &bearer,
+            &["--path", "bip84", "--experimental"],
+            &[K84],
+            "bc1p",
+        ),
+        (
+            older,
+            &["--path", "bip84", "--network", "signet"],
+            &[TPUB],
+            "tb1q",
+        ),
+    ];
+    for (template, extra, keys, address) in cases {
+        let card = mint(template, &[], extra);
+        let o = md_card(&["decode"], &card);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        // One blank for the keys, filled with one `--key` per key.
+        let slots: Vec<String> = keys
+            .iter()
+            .enumerate()
+            .map(|(i, k)| format!("@{i}={k}"))
+            .collect();
+        let line = printed_one(&o.stderr, "md address ")
+            .replace("<the line above>", o.stdout.lines().next().unwrap())
+            .replace("'@i=<xpub>'", &format!("'{}'", slots.join("' --key '")))
+            .replace("@i=<xpub>", &slots.join(" --key "))
+            .replace("<testnet|signet|regtest>", "signet");
+        assert!(!line.contains("<xpub>"), "{line}");
+        let again = sh_ok(&line);
+        assert!(again.stdout.starts_with(address), "{}", again.stdout);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn w8_the_commands_bytecode_prints_run_in_a_shell() {
+    // A card with no origin, which `md bytecode` cannot read.
+    let template = format!("wsh(and_v(v:sha256({HASH}),pk(@0/<0;1>/*)))");
+    let card = mint(&template, &[], &[]);
+    let o = md_card(&["bytecode"], &card);
+    assert_eq!(o.code, 2, "{}", o.stderr);
+    // Exit 4: decode prints the policy and says the origin must be confirmed.
+    let line = printed_one(&o.stderr, "md decode ");
+    let read = sh(line);
+    assert_eq!(read.code, 4, "{line}\n{}", read.stderr);
+    let policy = read.stdout.lines().next().unwrap();
+    assert!(policy.starts_with("wsh("), "{}", read.stdout);
+    let line = printed_one(&o.stderr, "md encode ")
+        .replace("<policy>", &policy.replace("@0/", "@0/84'/0'/0'/"));
+    let again = sh_ok(&line);
+    assert_eq!(md_card(&["bytecode"], &again.stdout).code, 0, "{line}");
+}
+
+#[cfg(unix)]
+#[test]
+fn w8_the_commands_for_a_concrete_descriptor_run_in_a_shell() {
+    for descriptor in [
+        format!("wpkh([73c5da0a/84'/0'/0']{K84}/<0;1>/*)"),
+        format!("wpkh([73c5da0a/84'/1'/0']{TPUB}/<0;1>/*)"),
+    ] {
+        let o = md(&["encode", &descriptor]);
+        assert_eq!(o.code, 2, "{}", o.stderr);
+        let lines = printed(&o.stderr, "md decompose ");
+        assert_eq!(lines.len(), 2, "{}", o.stderr);
+        for line in lines {
+            sh_ok(
+                &line
+                    .replace("<DESCRIPTOR>", &descriptor)
+                    .replace("<testnet|signet|regtest>", "signet"),
+            );
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn w8_the_mint_commands_decompose_prints_run_in_a_shell() {
+    let descriptor = format!(
+        "wsh(sortedmulti(2,[73c5da0a/48'/0'/0'/2']{K48A}/<0;1>/*,\
+         [c0ffee11/48'/0'/0'/2']{K48B}/<0;1>/*))"
+    );
+    let o = md(&["decompose", &descriptor, "--emit", "commands"]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    // Both routes, as one script; `mk` is another program.
+    let script: Vec<&str> = o.stdout.lines().filter(|l| !l.starts_with("mk ")).collect();
+    let again = sh_ok(&script.join("\n"));
+    assert!(again.stdout.starts_with("md1"), "{}", again.stdout);
+}
+
+#[cfg(unix)]
+#[test]
+fn w8_the_verify_command_repair_prints_runs_in_a_shell() {
+    let o = md(&["repair", "md1pqqgqpsqw3qj3kpgceneq"]);
+    assert_eq!(o.code, 20, "{}{}", o.stdout, o.stderr);
+    let line = o
+        .stderr
+        .split('`')
+        .find(|s| s.starts_with("md verify "))
+        .unwrap_or_else(|| panic!("{}", o.stderr))
+        .replace("<TEMPLATE>", "wpkh(@0/<0;1>/*)");
+    sh_ok(&line);
+}
+
+#[cfg(unix)]
+#[test]
+fn w8_the_mint_command_emit_md1_names_runs_in_a_shell() {
+    let o = md(&["descriptor", "--emit", "md1", "--template", MULTI]);
+    assert_eq!(o.code, 64, "{}", o.stderr);
+    let line = o
+        .stderr
+        .split('`')
+        .find(|s| s.starts_with("md encode "))
+        .unwrap_or_else(|| panic!("{}", o.stderr))
+        .replace("<TEMPLATE>", "wpkh(@0/<0;1>/*)")
+        .replace("@i=XPUB", &format!("@0={K84}"));
+    sh_ok(&line);
+}
+
+#[cfg(unix)]
+#[test]
+fn w8_every_help_example_runs_in_a_shell() {
+    let mut ran = 0;
+    for verb in [
+        "encode",
+        "decode",
+        "descriptor",
+        "address",
+        "decompose",
+        "repair",
+    ] {
+        let help = md(&[verb, "--help"]).stdout;
+        for line in printed(&help, "$ md ") {
+            let o = sh(&line[2..]);
+            // 0, or `repair` saying that it corrected something.
+            assert!([0, 16, 20].contains(&o.code), "{line}\n{}", o.stderr);
+            assert!(!o.stdout.is_empty(), "{line}");
+            ran += 1;
+        }
+    }
+    assert_eq!(ran, 8);
+}
+
 // ── W1: a fingerprint without a path ─────────────────────────────────────
 
 #[test]

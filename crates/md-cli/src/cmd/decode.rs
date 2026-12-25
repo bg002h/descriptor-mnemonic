@@ -248,16 +248,45 @@ fn emit_origins_stderr(d: &md_codec::encode::Descriptor, w: &mut impl std::io::W
     let empty_origin = expanded[0].origin_path.components.is_empty();
     // A card with an unknown field gets no command to run: it would be of
     // another wallet than the card's.
-    if one_origin && !empty_origin && d.tlv.unknown.is_empty() {
+    // Whether the template parses with or without `--experimental`; neither
+    // means `md address --template` would refuse it, so no command is printed.
+    let experimental = crate::format::text::descriptor_to_template(d)
+        .ok()
+        .and_then(|template| {
+            [false, true].into_iter().find(|&experimental| {
+                crate::parse::template::parse_template_ext(
+                    &template,
+                    &[],
+                    &[],
+                    experimental,
+                    crate::parse::reuse::Disposition::Refuse,
+                )
+                .is_ok()
+            })
+        });
+    let commandable = one_origin && !empty_origin && d.tlv.unknown.is_empty();
+    if let Some(experimental) = experimental.filter(|_| commandable) {
+        // `h`, not `'`, and quotes round the blanks: a shell takes the marks
+        // out of an unquoted path or template.
         let mut path = String::from("m");
         for c in &expanded[0].origin_path.components {
-            let _ = write!(path, "/{}{}", c.value, if c.hardened { "'" } else { "" });
+            let _ = write!(path, "/{}{}", c.value, if c.hardened { "h" } else { "" });
+        }
+        let mut flags = String::new();
+        if experimental {
+            flags.push_str(" --experimental");
+        }
+        // Coin type 1h: test-network keys, and the card names no network.
+        if <bitcoin::bip32::DerivationPath as std::str::FromStr>::from_str(&path)
+            .is_ok_and(|p| crate::coin_type::coin_type(&p) == Some(1))
+        {
+            flags.push_str(" --network '<testnet|signet|regtest>'");
         }
         let _ = writeln!(
             out,
             "note: the template above does NOT carry the origin. Verbs that resolve a \
-             non-canonical wrapper need it:\n      md address --template <the line above> \
-             --key @i=<xpub> --path {path}"
+             non-canonical wrapper need it:\n      md address --template '<the line above>' \
+             --key '@i=<xpub>' --path {path}{flags}"
         );
     }
     let _ = w.write_all(out.as_bytes());

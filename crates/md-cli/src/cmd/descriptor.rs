@@ -577,8 +577,8 @@ fn check_emit_md1_input_mode(
                          <STRING>, repeatable, or --from-mk1-file <FILE>).";
     if template.is_some() {
         return Err(CliError::Usage(format!(
-            "{NEEDS} Minting a card from a template plus keys is what `md encode <TEMPLATE> \
-             --key @i=XPUB` does -- use that."
+            "{NEEDS} Minting a card from a template plus keys is what `md encode \"<TEMPLATE>\" \
+             --key '@i=XPUB'` does -- use that."
         )));
     }
     if from_mk1.is_empty() {
