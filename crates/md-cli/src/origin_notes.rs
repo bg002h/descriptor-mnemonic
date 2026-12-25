@@ -163,6 +163,18 @@ pub fn filled_in_verify_line(d: &Descriptor, filled: &[u8]) -> Option<String> {
     ))
 }
 
+/// `md descriptor --template`: the descriptor holds a path md chose.
+pub fn filled_in_descriptor_line(d: &Descriptor, filled: &[u8]) -> Option<String> {
+    let path = filled_path(d, filled)?.replace('\'', "h");
+    let slots = slots_text(filled);
+    Some(format!(
+        "warning: no path was given for {slots}, so md wrote the standard one for this script \
+         type, {path}, in the descriptor. md cannot tell from the key that it was derived there, \
+         and a signer will not find a key under a wrong path. If {slots} was derived elsewhere, \
+         run again with its own path: --key '@N=[<8 hex>/<path>]<xpub>', and without --path."
+    ))
+}
+
 /// Seating: the policy card states no path, and md writes the standard one.
 /// Seating admits a key card only at that path, so the key cards state it too.
 pub fn filled_in_seating_line(d: &Descriptor, filled: &[u8]) -> Option<String> {

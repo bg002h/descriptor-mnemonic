@@ -123,7 +123,45 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
             &bracket_sourced,
         )?;
         refuse_key_reuse_across_slots(&descriptor, args.cmd)?;
-        crate::cmd::encode::refuse_key_origin_contradiction(&descriptor, &parsed_keys, &[])?;
+        // `md descriptor` prints `[fp/path]` for a key with a fingerprint. With no
+        // path that reads as "this key is the master key" (BIP-380), so the
+        // standard path is filled in as `md encode` does, and a key whose own
+        // header contradicts it is refused. An address does not depend on it.
+        let filled = if args.cmd == "descriptor" && args.path.is_none() && !parsed_fps.is_empty() {
+            crate::cmd::encode::fill_canonical_origins(&mut descriptor, args.network)
+        } else {
+            Vec::new()
+        };
+        let has_fp = |i: u8| parsed_fps.iter().any(|f| f.i == i);
+        // The fill shows only beside a fingerprint, so only those are judged.
+        let judged: Vec<ParsedKey> = parsed_keys
+            .iter()
+            .filter(|k| !filled.contains(&k.i) || has_fp(k.i))
+            .cloned()
+            .collect();
+        crate::cmd::encode::refuse_key_origin_contradiction(&descriptor, &judged, &filled)?;
+        if args.cmd == "descriptor" {
+            // `--key` admits account-level xpubs only, so a key here is never
+            // the master key: with a fingerprint it needs a path.
+            for k in parsed_keys.iter().filter(|k| k.depth > 0 && has_fp(k.i)) {
+                if md_codec::validate::recorded_origin(&descriptor, k.i).is_none() {
+                    return Err(CliError::BadXpub {
+                        i: k.i,
+                        why: format!(
+                            "a fingerprint and no path would name this key as the master key \
+                             itself, but its header says it is {} steps below it. Give its path: \
+                             --key '@{}=[<8 hex>/<path>]<xpub>'.",
+                            k.depth, k.i
+                        ),
+                    });
+                }
+            }
+            let shown: Vec<u8> = filled.iter().copied().filter(|&i| has_fp(i)).collect();
+            if let Some(line) = crate::origin_notes::filled_in_descriptor_line(&descriptor, &shown)
+            {
+                eprintln!("{line}");
+            }
+        }
         return Ok(descriptor);
     }
     // Phrase path. mstring display-grouping (SPEC §3.2): strip separators so a
