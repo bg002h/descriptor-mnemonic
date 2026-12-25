@@ -61,12 +61,12 @@ miniscript = { workspace = true }
 mnemonic-io-lib = "0.1.7"
 # The wallet-form converter's mk1 decoding (D1,
 # `design/IMPLEMENTATION_PLAN_wallet_form_converter.md` §2). A git pin to the
-# tag mk-codec-v0.8.0 (the one version rule, SPEC_versioning_v0_1.md) until
+# commit that brings mk1 version 1 (SPEC_mk1_optional_wallet_tie_v0_4.md) until
 # that release is on crates.io. The pin is by commit, not `tag =`, because the
 # reproducible-build checks accept only a 40-hex rev. It moves with
 # `ci/repro/vendor-git-sources.txt`, `docs/verify-reproducibility.md` §4 and
 # `.github/workflows/man-pages.yml`.
-mk-codec = { version = "0.8.0", git = "https://github.com/bg002h/mnemonic-key", rev = "ff3bebe6fb10b084a176a34b38dd38ca680aac9d" }
+mk-codec = { version = "0.8.0", git = "https://github.com/bg002h/mnemonic-key", rev = "d47ed58aaca935ea2a535774dcf04e7e957829ad" }
 
 [dev-dependencies]
 assert_cmd = "2.0"

@@ -104,7 +104,7 @@ impl DecodedCard {
     pub fn label(&self) -> String {
         let stubs: Vec<String> = self
             .card
-            .policy_id_stubs
+            .wallet_ties
             .iter()
             .map(|s| crate::format::text::hex(s))
             .collect();
@@ -586,7 +586,7 @@ const BUNDLE_SLOT_LIMIT: u32 = 32;
 /// `mnemonic bundle` stamps that id on purpose, so it is not a mismatch to
 /// warn about.
 fn is_bundle_stamped(declared: u32, card: &KeyCard) -> bool {
-    let Some(s) = card.policy_id_stubs.first() else {
+    let Some(s) = card.wallet_ties.first() else {
         return false;
     };
     let base = ((s[0] as u32) << 12) | ((s[1] as u32) << 4) | ((s[2] as u32) >> 4);
@@ -1041,12 +1041,12 @@ mod tests {
         .0
         .remove(0)
         .card;
-        card.policy_id_stubs = vec![[0xda, 0x7b, 0xa5, 0x11]];
+        card.wallet_ties = vec![[0xda, 0x7b, 0xa5, 0x11]];
         let base = 0xda7ba_u32;
         assert!(is_bundle_stamped(base, &card));
         assert!(is_bundle_stamped(base ^ 31, &card));
         assert!(!is_bundle_stamped(base ^ 32, &card));
-        card.policy_id_stubs.clear();
+        card.wallet_ties.clear();
         assert!(!is_bundle_stamped(base, &card));
     }
 

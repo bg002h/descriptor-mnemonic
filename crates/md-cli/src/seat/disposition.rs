@@ -16,7 +16,7 @@
 //! Wallet-confirmed is a TRUE binding WITHIN CE-1's threat model, which is
 //! the ACCIDENTAL one -- a drawer scan, a mixed-up card: such a card matches
 //! by 2^-32 accident, so CE-1 is impossible for it. It is NOT a binding
-//! against an adversarial minter who knows the cosigner set: `policy_id_stubs`
+//! against an adversarial minter who knows the cosigner set: `wallet_ties`
 //! is an any-of `Vec<[u8;4]>`, so someone who can compute the composed id of
 //! the wallet that results from substituting their own key can mint a stub
 //! for it. That substitution threat is outside CE-1 and is not claimed here. Shape-confirmed carries CE-1's
@@ -75,9 +75,9 @@ pub fn dispositions(
     Ok(cards
         .iter()
         .map(|c| {
-            if c.card.policy_id_stubs.contains(&wallet) {
+            if c.card.wallet_ties.contains(&wallet) {
                 Disposition::WalletConfirmed
-            } else if c.card.policy_id_stubs.contains(&shape) {
+            } else if c.card.wallet_ties.contains(&shape) {
                 Disposition::ShapeConfirmed
             } else {
                 Disposition::Unconfirmed
@@ -208,11 +208,7 @@ mod tests {
                 .unwrap()
                 .as_bytes(),
         );
-        assert!(
-            cards
-                .iter()
-                .all(|c| c.card.policy_id_stubs.contains(&wallet))
-        );
+        assert!(cards.iter().all(|c| c.card.wallet_ties.contains(&wallet)));
     }
 
     // ─── V-B1-SHAPE ─────────────────────────────────────────────────────
@@ -331,11 +327,7 @@ mod tests {
                 .as_bytes(),
         );
         assert_eq!(hex4(other), "5b48af35");
-        assert!(
-            cards
-                .iter()
-                .all(|c| c.card.policy_id_stubs.contains(&other))
-        );
+        assert!(cards.iter().all(|c| c.card.wallet_ties.contains(&other)));
         assert!(
             notes(&policy, &seated, &cards)
                 .unwrap()

@@ -747,7 +747,7 @@ mod tests {
     /// invariant (non-empty stubs, `depth == path length`, path <=
     /// `MAX_PATH_COMPONENTS`). This exercises the extracted
     /// `order_and_seat` directly on a hand-built invariant-violating card
-    /// (empty `policy_id_stubs`, which `encode_bytecode` itself rejects)
+    /// (empty `wallet_ties`, which `encode_bytecode` itself rejects)
     /// to prove the fold closed the "silently default the order key"
     /// shape, rather than asserting an unreachable production scenario.
     #[test]
