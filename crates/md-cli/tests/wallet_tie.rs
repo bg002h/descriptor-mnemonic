@@ -375,26 +375,22 @@ fn no_checked_word_for_untied() {
         let strings: Vec<&str> = names.iter().flat_map(|n| card(n)).collect();
         for verb in ["address", "descriptor"] {
             for more in [&[][..], &["--json"]] {
-                let mut args = vec![verb, "--network", "signet"];
-                let p = policy(template, &[]);
-                args.extend(p.iter().map(String::as_str));
-                args.push("--from-mk1");
-                args.extend(&strings);
-                args.extend(more);
-                let o = md(&args);
-                assert!(o.status.success());
-                let all = text(&o.stderr).to_lowercase() + &text(&o.stdout).to_lowercase();
+                let s = seat(verb, &policy(template, &[]), &strings, more);
+                assert_eq!((s.code, s.said.len()), (0, 3), "{:?}", s.said);
+                // T2's own sentence says that nothing shows it.
+                let all = s.said.join("\n").to_lowercase().replace(
+                    "nothing shows that it belongs to this policy",
+                    "nothing shows it",
+                );
                 for word in [
                     "checked",
                     "confirmed",
                     "matches",
                     "verified",
-                    "belongs to this ",
+                    "belongs to this",
                     "✓",
                 ] {
-                    // T2's own sentence: "nothing shows that it belongs to this policy".
-                    let own = all.replace("nothing shows that it belongs to this policy", "");
-                    assert!(!own.contains(word), "{word}: {all}");
+                    assert!(!all.contains(word), "{word}: {all}");
                 }
             }
         }

@@ -56,7 +56,7 @@ fn shared_piece_pair_chunk_0_is_one_canonical_piece() {
     let by_index = per_index_distinct_counts(&strings);
     assert_eq!(by_index.len(), 3, "3 declared indices");
     // Index 0: the two cards' chunk-0 strings must canonicalise to the
-    // SAME piece (the 13-shared-stub construction) -- distinct count 1.
+    // SAME piece (the 13-shared-tie construction) -- distinct count 1.
     assert_eq!(
         by_index[&0], 1,
         "chunk 0 must be ONE canonical piece, shared by both cards"
@@ -96,7 +96,7 @@ fn floor_set_has_three_distinct_pieces_at_every_index_product_3_pow_11() {
     for (idx, count) in &by_index {
         assert_eq!(
             *count, 3,
-            "index {idx}: distinct stub lists must give 3 distinct pieces, not fewer"
+            "index {idx}: distinct tie lists must give 3 distinct pieces, not fewer"
         );
     }
     let product = saturating_product(&by_index);
@@ -119,7 +119,7 @@ fn boundary_set_has_three_distinct_pieces_at_every_index_product_3_pow_12() {
     for (idx, count) in &by_index {
         assert_eq!(
             *count, 3,
-            "index {idx}: distinct stub lists must give 3 distinct pieces, not fewer"
+            "index {idx}: distinct tie lists must give 3 distinct pieces, not fewer"
         );
     }
     let product = saturating_product(&by_index);

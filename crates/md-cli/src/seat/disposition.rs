@@ -1,160 +1,154 @@
-//! **PHASE B — B1 stub disposition and B2 oracles.**
+//! **PHASE B — the wallet that the keys make, against the wallets that the
+//! cards name** (SPEC_mk1_optional_wallet_tie v0.4, 5.1 and 5.2).
 //!
-//! PHASE A ran before any assignment was chosen. Everything here needs a
-//! TOTAL assignment, and nothing here is cited before it can be computed:
-//! the composed wallet's `WalletPolicyId` does not exist until the keys are
-//! seated, which is precisely why A1 only TRIAGES and B1 disposes (r3 C3).
+//! Everything here needs a TOTAL assignment: the tie `T` of a wallet cannot
+//! be worked out before every key is seated. The verdict is on the wallet
+//! that all keys make together, never on one card alone.
 //!
-//! ## B1 — three dispositions, no refusal
+//! | rule | the cards | verdict |
+//! | --- | --- | --- |
+//! | V1 | at least one names `T` | right; that card vouches for every key. A card that names only other wallets gets a warning. |
+//! | V2 | none names `T`, at least one is tied | refused, or a warning under `--accept-tie-mismatch` |
+//! | V3 | none is tied | not known: a warning, and two addresses to compare |
 //!
-//! | condition | disposition |
-//! | --- | --- |
-//! | a stub matches the composed `WalletPolicyId`'s top 4 bytes | **wallet-confirmed** |
-//! | else a stub matches the policy's `WalletDescriptorTemplateId` top 4 | **shape-confirmed** |
-//! | else | **unconfirmed — a WARNING** |
+//! V4 (a key is missing) never reaches this module, and V5 (several orders of
+//! the cards make different wallets) is decided in [`super::matching`].
 //!
-//! Wallet-confirmed is a TRUE binding WITHIN CE-1's threat model, which is
-//! the ACCIDENTAL one -- a drawer scan, a mixed-up card: such a card matches
-//! by 2^-32 accident, so CE-1 is impossible for it. It is NOT a binding
-//! against an adversarial minter who knows the cosigner set: `wallet_ties`
-//! is an any-of `Vec<[u8;4]>`, so someone who can compute the composed id of
-//! the wallet that results from substituting their own key can mint a stub
-//! for it. That substitution threat is outside CE-1 and is not claimed here. Shape-confirmed carries CE-1's
-//! accepted limitation. Unconfirmed is a WARNING and never a hard refusal,
-//! because legitimate mismatches are MEASURED: a card minted
-//! `--from-md1 <keyed card>` carries a WalletPolicyId-rooted stub
-//! (`232214e4` on the fixture) that matches neither the template id
-//! (`5b48af35`) nor the WalletPolicyId the composer computes under the split
-//! set's own origin declarations (`ced22709`) — same wallet, three values,
-//! all legitimate, because WalletPolicyId is origin-sensitive.
+//! A tie is a name, not a proof: it shows a mix-up. A person who has the other
+//! public keys can make a card with any tie, so no text here says more than
+//! that the card names the wallet.
 //!
-//! Both readings are named in the warning and the human check is directed,
-//! per SPEC B1's message shape.
-//!
-//! ## B2 — oracles where they exist, the human where none does
-//!
-//! With no keyed card to cross-check against, there is no automated oracle
-//! at all, so address 0 goes to stderr with the standing instruction. This
-//! SURFACES the CE-1 residue for human comparison; nothing in this engine
-//! can catch it alone (r3 M1 — "caught" was an overstatement and is
-//! withdrawn). The split-vs-keyed branch is
-//! [`super::compose::spend_equal`], which C4's acceptance walk drives; the
-//! Input-D branch belongs to C3's decompose leg.
+//! With no card that carries keys of its own there is nothing else to compare
+//! with, so address 0 goes to stderr with the standing instruction, and for
+//! untied cards address 1 too: nothing else shows a policy card that has
+//! `multi` in place of `sortedmulti`, and those two can share address 0.
 
 use crate::error::CliError;
 use crate::seat::input::DecodedCard;
 use md_codec::encode::Descriptor;
 
-/// B1's three tiers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Disposition {
-    /// A stub matches the COMPOSED wallet id — a true binding.
-    WalletConfirmed,
-    /// A stub matches the policy's shape id. CE-1's limitation applies.
-    ShapeConfirmed,
-    /// Neither. A warning, never a refusal.
-    Unconfirmed,
-}
-
-fn top4(bytes: &[u8; 16]) -> [u8; 4] {
-    [bytes[0], bytes[1], bytes[2], bytes[3]]
-}
-
+/// The four bytes that name a wallet, as the texts write them.
 fn hex4(b: [u8; 4]) -> String {
     crate::format::text::hex(&b)
 }
 
-/// Per-card disposition, in card order.
-pub fn dispositions(
-    policy: &Descriptor,
-    seated: &Descriptor,
-    cards: &[DecodedCard],
-) -> Result<Vec<Disposition>, CliError> {
-    let wallet = top4(md_codec::compute_wallet_policy_id(seated)?.as_bytes());
-    let shape = top4(md_codec::compute_wallet_descriptor_template_id(policy)?.as_bytes());
-    Ok(cards
+/// `<id> names <ties>; <id> names no wallet; ...`, then what V2 may mean and
+/// what lifts it. Both texts of V2 end like this.
+fn facts(cards: &[DecodedCard]) -> String {
+    cards
         .iter()
-        .map(|c| {
-            if c.card.wallet_ties.contains(&wallet) {
-                Disposition::WalletConfirmed
-            } else if c.card.wallet_ties.contains(&shape) {
-                Disposition::ShapeConfirmed
-            } else {
-                Disposition::Unconfirmed
-            }
-        })
-        .collect())
+        .map(|c| format!("{} {}", c.name(), c.names_phrase()))
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
-/// The stderr notes B1 emits for one seating.
-///
-/// The two identifiers are stated once at the top so a reader can check the
-/// arithmetic themselves. The CONFIRMED tiers are then summarised one line
-/// per tier, listing every card's set id — on the eleven-card fixture the
-/// per-card form repeated a three-line sentence eleven times, which buries
-/// the line that matters. WARNINGS stay one per card: each one is a
-/// separate thing to go and check.
-pub fn notes(
-    policy: &Descriptor,
+const V2_END: &str = "A card of another wallet may be among them. If you know that these keys \
+     belong together, add --accept-tie-mismatch, and compare the first address before you \
+     trust it.";
+
+/// V2's second text: the cards fit in several orders, and none of the wallets
+/// that these make is named by a card.
+pub fn no_order_named(orders: usize, cards: &[DecodedCard]) -> CliError {
+    CliError::Seat(format!(
+        "in none of the {orders} orders in which they fit do the keys make a wallet that a key \
+         card names: {}. {V2_END}",
+        facts(cards)
+    ))
+}
+
+/// The verdict on seated keys: the lines for stderr, address lines included,
+/// or V2's refusal.
+pub fn verdict(
     seated: &Descriptor,
     cards: &[DecodedCard],
+    network: bitcoin::Network,
+    accept_tie_mismatch: bool,
 ) -> Result<Vec<String>, CliError> {
-    let wallet = top4(md_codec::compute_wallet_policy_id(seated)?.as_bytes());
-    let shape = top4(md_codec::compute_wallet_descriptor_template_id(policy)?.as_bytes());
-    let tiers = dispositions(policy, seated, cards)?;
-    let ids = |want: Disposition| -> Vec<String> {
-        cards
-            .iter()
-            .zip(tiers.iter())
-            .filter(|(_, t)| **t == want)
-            .map(|(c, _)| c.set_id.to_string())
-            .collect()
-    };
-    let mut out = vec![format!(
-        "note: composed wallet id {} · policy shape id {}",
-        hex4(wallet),
-        hex4(shape)
-    )];
-    let confirmed = ids(Disposition::WalletConfirmed);
-    if !confirmed.is_empty() {
+    let address_zero = address_note(seated, 0, network)?;
+    let tie = md_codec::compute_wallet_tie(seated)?;
+    let t = hex4(tie);
+    let one = cards.len() == 1;
+    let naming: Vec<String> = cards
+        .iter()
+        .filter(|c| c.card.wallet_ties.contains(&tie))
+        .map(DecodedCard::name)
+        .collect();
+
+    // V3
+    if cards.iter().all(|c| c.card.wallet_ties.is_empty()) {
+        let first = if one {
+            "warning: the key card names no wallet, so nothing shows that it belongs to this \
+             policy. Compare the first two addresses with ones you know before you trust it."
+        } else {
+            "warning: no key card names its wallet, so nothing shows that these keys belong \
+             together. Compare the first two addresses with ones you know before you trust it."
+        };
+        return Ok(vec![
+            first.to_string(),
+            address_zero,
+            address_note(seated, 1, network)?,
+        ]);
+    }
+
+    // V2
+    if naming.is_empty() {
+        let said = format!(
+            "the keys make wallet {t}, and no key card names it: {}.",
+            facts(cards)
+        );
+        if !accept_tie_mismatch {
+            return Err(CliError::Seat(format!("{said} {V2_END}")));
+        }
+        return Ok(vec![
+            format!(
+                "warning: {said} Accepted by --accept-tie-mismatch. Compare the first address \
+                 with one you know before you trust it."
+            ),
+            address_zero,
+        ]);
+    }
+
+    // V1
+    let ids = naming.join(", ");
+    let mut out = vec![if one {
+        format!("note: the key makes wallet {t}, and the key card names it: {ids}")
+    } else {
+        format!(
+            "note: the keys make wallet {t}, and {} of {} key cards name it: {ids}",
+            naming.len(),
+            cards.len()
+        )
+    }];
+    for c in cards.iter().filter(|c| c.card.wallet_ties.is_empty()) {
         out.push(format!(
-            "note: {} card(s) WALLET-CONFIRMED — stub matches this exact composed wallet: {}",
-            confirmed.len(),
-            confirmed.join(", ")
+            "note: key card {} names no wallet; its key is one of this wallet's",
+            c.name()
         ));
     }
-    let shaped = ids(Disposition::ShapeConfirmed);
-    if !shaped.is_empty() {
-        out.push(format!(
-            "note: {} card(s) SHAPE-CONFIRMED — stub matches this policy's shape, not this \
-             composed wallet; a card minted for a different wallet of the same shape would \
-             look identical here: {}",
-            shaped.len(),
-            shaped.join(", ")
-        ));
-    }
-    for (card, tier) in cards.iter().zip(tiers.iter()) {
-        if *tier == Disposition::Unconfirmed {
+    for c in cards {
+        if !c.card.wallet_ties.is_empty() && !c.card.wallet_ties.contains(&tie) {
             out.push(format!(
-                "warning: card {}'s stub matches neither this policy's shape id nor the \
-                 composed wallet id — minted under different origin metadata (legitimate), \
-                 or a different wallet; verify address 0 before trusting.",
-                card.set_id
+                "warning: key card {} names another wallet ({}), not the one that these keys \
+                 make. That is right only if its key is also used in wallet {t}. Compare the \
+                 first address with one you know before you trust it.",
+                c.name(),
+                c.ties()
             ));
         }
     }
+    out.push(address_zero);
     Ok(out)
 }
 
-/// B2's "otherwise" branch: no oracle exists, so surface address 0 for the
-/// human.
-pub fn address_zero_note(
+/// The receive address at `index`, for the human to compare.
+fn address_note(
     seated: &Descriptor,
+    index: u32,
     network: bitcoin::Network,
 ) -> Result<String, CliError> {
-    let addr = seated.derive_address(0, 0, network)?.assume_checked();
+    let addr = seated.derive_address(0, index, network)?.assume_checked();
     Ok(format!(
-        "note: address 0 (chain 0, index 0) is {addr} — compare against your wallet \
+        "note: address {index} (chain 0, index {index}) is {addr} — compare against your wallet \
          software before trusting."
     ))
 }
@@ -168,249 +162,147 @@ mod tests {
     use crate::seat::satisfy::fixture::*;
     use crate::seat::satisfy::slot_declarations;
 
-    /// Seat a fixture's own cards and return everything B1 needs.
-    fn seat(text: &str) -> (Descriptor, Descriptor, Vec<DecodedCard>) {
-        seat_with(text, &mk1_lines(text))
+    const NET: bitcoin::Network = bitcoin::Network::Bitcoin;
+
+    /// Seat a fixture's own cards.
+    fn seat(text: &str) -> (Descriptor, Vec<DecodedCard>) {
+        seat_with(text, decode_cards(&mk1_lines(text)).unwrap().0)
     }
 
-    fn seat_with(text: &str, mk1: &[String]) -> (Descriptor, Descriptor, Vec<DecodedCard>) {
+    fn seat_with(text: &str, cards: Vec<DecodedCard>) -> (Descriptor, Vec<DecodedCard>) {
         let policy = policy(text);
-        let decls = slot_declarations(&policy, bitcoin::Network::Bitcoin).unwrap();
-        let (cards, _) = decode_cards(mk1).unwrap();
+        let decls = slot_declarations(&policy, NET).unwrap();
         let per_slot = candidates(&decls, &cards);
-        let Outcome::Seated(a) = decide(&policy, &decls, &cards, &per_slot).unwrap() else {
+        let Outcome::Seated(a) = decide(&policy, &decls, &cards, &per_slot, false).unwrap() else {
             panic!("this fixture must seat")
         };
-        let seated = compose(&policy, &cards, &a).unwrap();
-        (policy, seated, cards)
+        (compose(&policy, &cards, &a).unwrap(), cards)
+    }
+
+    fn untied(mut cards: Vec<DecodedCard>) -> Vec<DecodedCard> {
+        for c in &mut cards {
+            c.card.wallet_ties.clear();
+        }
+        cards
+    }
+
+    fn tie_of(seated: &Descriptor) -> String {
+        hex4(md_codec::compute_wallet_tie(seated).unwrap())
     }
 
     // ─── V-B1-WALLET ────────────────────────────────────────────────────
 
     #[test]
-    fn v_b1_wallet_a_card_stubbed_with_the_composed_wallet_id_is_wallet_confirmed() {
-        let (policy, seated, cards) = seat(V_B1_WALLET);
-        let tiers = dispositions(&policy, &seated, &cards).unwrap();
-        assert_eq!(tiers, vec![Disposition::WalletConfirmed; cards.len()]);
-        let notes = notes(&policy, &seated, &cards).unwrap();
-        assert!(
-            notes.iter().any(|n| n.contains("WALLET-CONFIRMED")),
-            "{notes:?}"
-        );
-        assert!(
-            notes.iter().all(|n| !n.starts_with("warning:")),
-            "no warning on a confirmed set: {notes:?}"
-        );
-        // The stub really is the composed wallet id -- read off the
-        // composition, not off the fixture's comment.
-        let wallet = top4(
-            md_codec::compute_wallet_policy_id(&seated)
-                .unwrap()
-                .as_bytes(),
-        );
-        assert!(cards.iter().all(|c| c.card.wallet_ties.contains(&wallet)));
+    fn v_b1_wallet_cards_that_name_the_wallet_are_right() {
+        for (text, n) in [(V_B1_WALLET, 2), (PATHOLOGICAL, 11)] {
+            let (seated, cards) = seat(text);
+            let lines = verdict(&seated, &cards, NET, false).unwrap();
+            let first = format!(
+                "note: the keys make wallet {}, and {n} of {n} key cards name it: ",
+                tie_of(&seated)
+            );
+            assert!(lines[0].starts_with(&first), "{lines:?}");
+            assert_eq!(lines.len(), 2, "the verdict, then address 0: {lines:?}");
+            // The flag does nothing in V1.
+            assert_eq!(verdict(&seated, &cards, NET, true).unwrap(), lines);
+        }
     }
 
     // ─── V-B1-SHAPE ─────────────────────────────────────────────────────
 
+    /// The value that a version 0 card made from a keyless policy card held:
+    /// it fits every wallet of the shape, so it names none.
     #[test]
-    fn v_b1_shape_a_card_stubbed_with_the_template_id_is_shape_confirmed() {
-        let (policy, seated, cards) = seat(V_B1_SHAPE);
-        let tiers = dispositions(&policy, &seated, &cards).unwrap();
-        assert_eq!(tiers, vec![Disposition::ShapeConfirmed; cards.len()]);
-        // ...and NOT wallet-confirmed: the two ids differ on this fixture,
-        // so the tiers are actually being told apart.
-        let wallet = top4(
-            md_codec::compute_wallet_policy_id(&seated)
-                .unwrap()
-                .as_bytes(),
-        );
-        let shape = top4(
-            md_codec::compute_wallet_descriptor_template_id(&policy)
-                .unwrap()
-                .as_bytes(),
-        );
-        assert_ne!(wallet, shape);
-        let notes = notes(&policy, &seated, &cards).unwrap();
-        assert!(
-            notes.iter().any(|n| n.contains("SHAPE-CONFIRMED")),
-            "{notes:?}"
-        );
-        assert!(
-            notes
-                .iter()
-                .any(|n| n.contains("different wallet of the same shape")),
-            "CE-1's limitation is stated where it applies: {notes:?}"
-        );
-    }
-
-    #[test]
-    fn v_b1_shape_the_pathological_set_is_shape_confirmed_too() {
-        // The real 11-card fixture: every card carries 5b48af35, the
-        // policy's template id, while the composition's wallet id is
-        // ced22709. Both values measured 2026-08-30.
-        let (policy, seated, cards) = seat(PATHOLOGICAL);
-        assert_eq!(
-            dispositions(&policy, &seated, &cards).unwrap(),
-            vec![Disposition::ShapeConfirmed; 11]
-        );
-        let notes = notes(&policy, &seated, &cards).unwrap();
-        assert!(
-            notes[0].contains("composed wallet id ced22709")
-                && notes[0].contains("policy shape id 5b48af35"),
-            "{}",
-            notes[0]
-        );
+    fn v_b1_shape_a_template_id_names_no_wallet() {
+        let (seated, cards) = seat(V_B1_SHAPE);
+        let id = md_codec::compute_wallet_descriptor_template_id(&policy(V_B1_SHAPE)).unwrap();
+        let start = crate::format::text::hex(&id.as_bytes()[..4]);
+        assert!(cards.iter().all(|c| c.ties() == start));
+        let refused = verdict(&seated, &cards, NET, false).unwrap_err();
+        assert_eq!(refused.exit_code(), 2);
+        assert!(refused.to_string().contains("no key card names it"));
     }
 
     // ─── V-B1-WARN ──────────────────────────────────────────────────────
 
     #[test]
-    fn v_b1_warn_the_232214e4_card_warns_with_both_readings_named() {
-        let (policy, seated, cards) = seat(V_B1_WARN);
+    fn v_b1_warn_another_wallets_cards_are_refused_and_warned_of_with_the_flag() {
+        let (seated, cards) = seat(V_B1_WARN);
+        let t = tie_of(&seated);
+        let named = format!(
+            "{} names 232214e4; {} names 232214e4",
+            cards[0].name(),
+            cards[1].name()
+        );
         assert_eq!(
-            dispositions(&policy, &seated, &cards).unwrap(),
-            vec![Disposition::Unconfirmed; cards.len()]
+            verdict(&seated, &cards, NET, false)
+                .unwrap_err()
+                .to_string(),
+            format!(
+                "seating refused: the keys make wallet {t}, and no key card names it: {named}. \
+                 {V2_END}"
+            )
         );
-        let notes = notes(&policy, &seated, &cards).unwrap();
-        let warning = notes
-            .iter()
-            .find(|n| n.starts_with("warning:"))
-            .expect("a warning fires");
-        // SPEC B1's message shape: both readings named, the human check
-        // directed.
-        assert!(
-            warning.contains("matches neither this policy's shape id nor the composed wallet id"),
-            "{warning}"
+        let lines = verdict(&seated, &cards, NET, true).unwrap();
+        assert_eq!(
+            lines[0],
+            format!(
+                "warning: the keys make wallet {t}, and no key card names it: {named}. Accepted \
+                 by --accept-tie-mismatch. Compare the first address with one you know before you \
+                 trust it."
+            )
         );
-        assert!(
-            warning.contains("minted under different origin metadata (legitimate)"),
-            "{warning}"
-        );
-        assert!(warning.contains("or a different wallet"), "{warning}");
-        assert!(
-            warning.contains("verify address 0 before trusting"),
-            "{warning}"
-        );
-    }
-
-    #[test]
-    fn v_b1_warn_is_a_warning_and_never_a_refusal() {
-        // The seating itself succeeded above; assert the descriptor really
-        // is emittable, so "warning, not refusal" is a property of the
-        // output rather than of the message text.
-        let (_, seated, _) = seat(V_B1_WARN);
-        assert!(
-            md_codec::to_miniscript_descriptor_multipath(&seated)
-                .unwrap()
-                .to_string()
-                .starts_with("wsh(sortedmulti(2,")
-        );
+        assert_eq!(lines.len(), 2, "{lines:?}");
     }
 
     // ─── V-B1-CROSS ─────────────────────────────────────────────────────
 
     #[test]
-    fn v_b1_cross_a_card_carrying_another_wallets_shape_id_warns_without_refusing() {
-        let (policy, seated, cards) = seat(V_B1_CROSS);
-        assert_eq!(
-            dispositions(&policy, &seated, &cards).unwrap(),
-            vec![Disposition::Unconfirmed; cards.len()]
-        );
-        // The stub is a REAL shape id -- the pathological policy's -- so
-        // this row is about a card from another wallet, not about a
-        // nonsense value.
-        let pathological = crate::seat::satisfy::fixture::policy(PATHOLOGICAL);
-        let other = top4(
-            md_codec::compute_wallet_descriptor_template_id(&pathological)
-                .unwrap()
-                .as_bytes(),
-        );
-        assert_eq!(hex4(other), "5b48af35");
-        assert!(cards.iter().all(|c| c.card.wallet_ties.contains(&other)));
-        assert!(
-            notes(&policy, &seated, &cards)
-                .unwrap()
-                .iter()
-                .any(|n| n.starts_with("warning:"))
-        );
+    fn v_b1_cross_cards_of_a_real_wallet_of_another_shape_are_refused() {
+        let (seated, cards) = seat(V_B1_CROSS);
+        // The tie is a REAL one, of the pathological wallet, so this row is
+        // about cards of another wallet and not about a nonsense value.
+        let other = tie_of(&seat(PATHOLOGICAL).0);
+        assert!(cards.iter().all(|c| c.ties() == other));
+        assert!(verdict(&seated, &cards, NET, false).is_err());
     }
 
     // ─── V-CE1 ──────────────────────────────────────────────────────────
 
+    /// A foreign card at the right path of a policy that declares no
+    /// fingerprint fits and makes another wallet. Tied, it is refused; untied,
+    /// md warns.
     #[test]
-    fn v_ce1_a_same_stub_foreign_card_seats_and_the_address_differs() {
-        // BOTH halves are the row (SPEC acceptance 2). Scoped to cards that
-        // are NOT wallet-confirmed: assert that scope too, since a
-        // wallet-confirmed card could not reach this state.
-        let genuine = mk1_lines(V_CE1);
-        let foreign_only = mk1_lines(V_CE1_FOREIGN);
+    fn v_ce1_a_foreign_card_is_refused_when_tied_and_warned_of_when_not() {
+        let (genuine, cards) = seat(V_CE1);
+        assert!(verdict(&genuine, &cards, NET, false).is_ok());
 
-        let (policy, seated_genuine, cards_genuine) = seat_with(V_CE1, &genuine);
-
-        // Swap the card at @0 for the foreign one: same path, same stub,
-        // another master.
-        let (genuine_cards, _) = decode_cards(&genuine).unwrap();
-        let victim = genuine_cards
+        let mut swapped: Vec<DecodedCard> = cards
             .iter()
-            .find(|c| c.card.origin_path.to_string().contains("0'/2'"))
-            .unwrap()
-            .set_id;
-        let mut swapped: Vec<String> = genuine
-            .iter()
-            .filter(|s| crate::seat::input::group_id_of(s).ok() != Some(victim))
+            .filter(|c| !c.card.origin_path.to_string().contains("0'/2'"))
             .cloned()
             .collect();
-        swapped.extend(foreign_only.clone());
+        swapped.extend(decode_cards(&mk1_lines(V_CE1_FOREIGN)).unwrap().0);
+        assert_eq!(swapped.len(), 2);
+        let (foreign, swapped) = seat_with(V_CE1, swapped);
+        let address = |d: &Descriptor| d.derive_address(0, 0, NET).unwrap().assume_checked();
+        assert_ne!(address(&genuine), address(&foreign), "another wallet");
+        assert!(verdict(&foreign, &swapped, NET, false).is_err());
 
-        let (_, seated_foreign, cards_foreign) = seat_with(V_CE1, &swapped);
-
-        // HALF ONE: it seats.
-        assert_eq!(cards_foreign.len(), 2);
-        // HALF TWO: the derived address differs.
-        let a = seated_genuine
-            .derive_address(0, 0, bitcoin::Network::Bitcoin)
-            .unwrap()
-            .assume_checked();
-        let b = seated_foreign
-            .derive_address(0, 0, bitcoin::Network::Bitcoin)
-            .unwrap()
-            .assume_checked();
-        assert_ne!(
-            a, b,
-            "a different key was seated, so it is a different wallet"
-        );
-
-        // SCOPE: neither seating is wallet-confirmed, so CE-1's limitation
-        // is the one that applies.
-        for (p, s, c) in [
-            (&policy, &seated_genuine, &cards_genuine),
-            (&policy, &seated_foreign, &cards_foreign),
-        ] {
-            assert!(
-                dispositions(p, s, c)
-                    .unwrap()
-                    .iter()
-                    .all(|d| *d != Disposition::WalletConfirmed),
-                "a wallet-confirmed card could not be foreign in the first place"
-            );
-        }
-
-        // And B2's residue-surfacing note carries the standing instruction,
-        // which is the only thing that can catch this.
-        let note = address_zero_note(&seated_foreign, bitcoin::Network::Bitcoin).unwrap();
-        assert!(note.contains(&b.to_string()), "{note}");
-        assert!(
-            note.contains("compare against your wallet software before trusting"),
-            "{note}"
-        );
+        let (foreign, swapped) = seat_with(V_CE1, untied(swapped));
+        let lines = verdict(&foreign, &swapped, NET, false).unwrap();
+        assert!(lines[0].starts_with("warning: no key card names its wallet, "));
+        assert!(lines[1].starts_with("note: address 0 (chain 0, index 0) is "));
+        assert!(lines[1].contains(&address(&foreign).to_string()));
+        assert!(lines[2].starts_with("note: address 1 (chain 0, index 1) is "));
+        assert_eq!(lines.len(), 3);
     }
 
     // ─── V-SPENDEQ, the cross-form half ─────────────────────────────────
 
     #[test]
     fn v_spendeq_the_split_set_and_the_keyed_card_are_spend_equal() {
-        let (_, split, _) = seat(V_B1_WALLET);
+        let (split, _) = seat(V_B1_WALLET);
         let keyed_strings = md1_lines(V_SPENDEQ_KEYED);
         let refs: Vec<&str> = keyed_strings.iter().map(String::as_str).collect();
         let keyed = if refs.len() == 1 {

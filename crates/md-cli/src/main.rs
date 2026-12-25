@@ -36,6 +36,11 @@ const COIN_TYPE_HELP: &str = "Go on when an origin path's coin type (0h or 1h) d
      key or the network; the output is for the run's network, every path is kept as written, and a \
      warning is printed each time";
 
+/// Help of `--accept-tie-mismatch` (SPEC_mk1_optional_wallet_tie v0.4, V6).
+const TIE_HELP: &str = "Go on, with a warning, when key cards name a wallet and none of them \
+     names the one that these keys make. For a wallet made after its key cards were cut; compare \
+     the first address before you trust it";
+
 /// CLI-facing network selector. Maps to `bitcoin::Network`.
 #[derive(Copy, Clone, Debug, clap::ValueEnum)]
 enum CliNetwork {
@@ -555,7 +560,7 @@ enum Command {
         /// among them. The named card must still satisfy the slot's
         /// declared origin, so --seat can only choose among seatings the
         /// engine already permits -- it never places a card the engine
-        /// would not, never silences a stub warning, and never fills a
+        /// would not, never silences what the cards say of their wallet, and never fills a
         /// missing-card gap.
         #[arg(
             long = "seat",
@@ -669,6 +674,8 @@ enum Command {
         allow_invalid_miniscript: bool,
         #[arg(long = "accept-coin-type-mismatch", help = COIN_TYPE_HELP)]
         accept_coin_type_mismatch: bool,
+        #[arg(long = "accept-tie-mismatch", help = TIE_HELP)]
+        accept_tie_mismatch: bool,
     },
 
     /// Derive bitcoin addresses from a wallet-policy-mode descriptor.
@@ -822,7 +829,7 @@ enum Command {
         /// among them. The named card must still satisfy the slot's
         /// declared origin, so --seat can only choose among seatings the
         /// engine already permits -- it never places a card the engine
-        /// would not, never silences a stub warning, and never fills a
+        /// would not, never silences what the cards say of their wallet, and never fills a
         /// missing-card gap.
         #[arg(
             long = "seat",
@@ -872,6 +879,8 @@ enum Command {
         allow_invalid_miniscript: bool,
         #[arg(long = "accept-coin-type-mismatch", help = COIN_TYPE_HELP)]
         accept_coin_type_mismatch: bool,
+        #[arg(long = "accept-tie-mismatch", help = TIE_HELP)]
+        accept_tie_mismatch: bool,
     },
     /// Turn a CONCRETE output descriptor back into the pieces md engraves:
     /// the keyless BIP-388 template, one origin-notated key line per slot, and
@@ -1357,6 +1366,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             experimental,
             allow_invalid_miniscript,
             accept_coin_type_mismatch,
+            accept_tie_mismatch,
         } => {
             // FIX_stdio_contract D9 (§6j J6): `--out -` is "no --out".
             let out_file = out_file.filter(|p| p.as_os_str() != "-");
@@ -1424,6 +1434,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 json,
                 verify_against: verify_against.as_deref(),
                 accept_coin_type_mismatch,
+                accept_tie_mismatch,
                 network_given: network_given(),
             })
         }
@@ -1445,6 +1456,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             experimental,
             allow_invalid_miniscript,
             accept_coin_type_mismatch,
+            accept_tie_mismatch,
         } => {
             // FIX_bh1119_md_out_names_input S2/S3: first statement.
             let mut inputs: Vec<cmd::InputName<'_>> = from_mk1_file
@@ -1483,6 +1495,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 count,
                 json,
                 accept_coin_type_mismatch,
+                accept_tie_mismatch,
                 network_given: network_given(),
             })
         }

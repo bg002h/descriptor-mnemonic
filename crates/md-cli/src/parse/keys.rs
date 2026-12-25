@@ -401,7 +401,7 @@ mod tests {
     /// `payload` is `bytes[13..78]` — chaincode ‖ pubkey — so depth, parent
     /// fingerprint and child number never reach it. Admitting more keys
     /// therefore cannot move a wallet id, change an encoded md1 string, or
-    /// alter a policy-id stub: the same xpub yields the same 65 bytes whatever
+    /// alter a wallet tie: the same xpub yields the same 65 bytes whatever
     /// its depth byte says.
     #[test]
     fn depth_does_not_affect_the_encoded_payload() {

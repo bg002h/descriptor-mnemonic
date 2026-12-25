@@ -9,21 +9,21 @@
 //! ## The construction (r3-I4)
 //!
 //! One `n = 3` total-chunks class. Cards A and B SHARE an identical
-//! 13-stub chunk 0 (SPEC row 3's threshold: header + 13 stubs = 54 bytes
-//! ≥ 53, so chunk 0 is a pure function of the (shared) stub list — r3-M4).
-//! Card C carries a DIFFERENT 13-stub list. Per-index canonical-piece
+//! 13-tie chunk 0 (SPEC row 3's threshold: header + 13 ties = 54 bytes
+//! ≥ 53, so chunk 0 is a pure function of the (shared) tie list — r3-M4).
+//! Card C carries a DIFFERENT 13-tie list. Per-index canonical-piece
 //! counts are `[2, 3, 3]` (index 0 = {A0(=B0), C0}, indexes 1/2 = {A,B,C}
 //! each distinct), so `k = 3` and `{A, B, C}` is the honest, exact-k cover.
 //!
-//! Grind card C's OWN stub bytes (never A's or B's — never xpub bytes) so
+//! Grind card C's OWN tie bytes (never A's or B's — never xpub bytes) so
 //! that `C0 ++ A1 ++ A2` ALSO verifies under `mk_codec::decode`: this
 //! "frankencard" `F` reuses C's chunk 0 with A's chunks 1 and 2 verbatim,
 //! so it verifies iff `SHA-256(C0 ++ A1 ++ A2[..-4])[0..4]` collides with
-//! A's own (unchanged) trailing cross-chunk hash, `A2[-4..]`. One stub (4
+//! A's own (unchanged) trailing cross-chunk hash, `A2[-4..]`. One tie (4
 //! bytes = 32 bits) of C's list is the grind variable — a full `2^32`
 //! space entirely inside chunk 0 (measured: chunk 0 is 53 bytes, equal to
-//! the 1-byte header, the 1-byte stub count, and the first 51 of 52 stub
-//! bytes, so stub index 11 — the 12th of 13 — sits entirely inside chunk
+//! the 1-byte header, the 1-byte tie count, and the first 51 of 52 tie
+//! bytes, so tie index 11 — the 12th of 13 — sits entirely inside chunk
 //! 0's byte range).
 //!
 //! `{F, B, C}` then ALSO covers all 8 distinct pieces (index 0: F=C0,
@@ -37,7 +37,7 @@
 //!
 //! ## Determinism
 //!
-//! Every input (stub bytes, fingerprints, xpub seeds, the grind's starting
+//! Every input (tie bytes, fingerprints, xpub seeds, the grind's starting
 //! counter and iteration order) is a fixed constant below, so a re-run
 //! finds the SAME counter and emits a byte-identical fixture — the P0 gate's
 //! determinism guard.
@@ -77,19 +77,19 @@ use std::time::Instant;
 /// every other P0 fixture's id.
 const CHUNK_SET_ID: u32 = 0x0A_1999;
 
-/// Stub count shared by A, B and C — SPEC row 3's threshold (chunk 0
-/// becomes a pure function of header + stubs at N = 13; `mk` CLI-measured
+/// Tie count shared by A, B and C — SPEC row 3's threshold (chunk 0
+/// becomes a pure function of header + ties at N = 13; `mk` CLI-measured
 /// against this vendored mk-codec, matching `v-ap-shared.txt`).
-const N_STUBS: u32 = 13;
+const N_TIES: u32 = 13;
 
-/// Index (0-based) of the stub that carries the grind counter. Chosen so
+/// Index (0-based) of the tie that carries the grind counter. Chosen so
 /// its 4 bytes sit ENTIRELY inside chunk 0's 53-byte range: chunk 0 covers
-/// bytecode offsets `[0, 53)`, stub `i` occupies `[2 + 4*i, 6 + 4*i)`, and
-/// stub 12 (the 13th, last of `N_STUBS`) is the first to straddle the
+/// bytecode offsets `[0, 53)`, tie `i` occupies `[2 + 4*i, 6 + 4*i)`, and
+/// tie 12 (the 13th, last of `N_TIES`) is the first to straddle the
 /// boundary (`[50, 54)`, one byte into chunk 1) -- so any index `<= 11`
 /// fits fully; index 10 leaves margin. Not trusted from this comment
 /// alone: re-derived and `assert!`-checked at runtime below.
-const COUNTER_STUB_INDEX: usize = 10;
+const COUNTER_TIE_INDEX: usize = 10;
 
 fn xpub_from_seed(seed: u8, depth: u8, child: ChildNumber) -> Xpub {
     let secp = Secp256k1::new();
@@ -111,12 +111,12 @@ fn path0() -> DerivationPath {
     DerivationPath::from_str("48'/0'/0'/2'").expect("valid path literal")
 }
 
-fn make_card(stubs: Vec<[u8; 4]>, fp_byte: u8, xpub_seed: u8) -> KeyCard {
+fn make_card(ties: Vec<[u8; 4]>, fp_byte: u8, xpub_seed: u8) -> KeyCard {
     let path = path0();
     let depth = path.into_iter().count() as u8;
     let child = *path.into_iter().last().expect("non-empty path");
     KeyCard::new(
-        stubs,
+        ties,
         Some(Fingerprint::from([fp_byte; 4])),
         path,
         xpub_from_seed(xpub_seed, depth, child),
@@ -139,7 +139,7 @@ fn stream_and_chunks(bytecode: &[u8]) -> (Vec<u8>, Vec<Vec<u8>>) {
 
 fn chunk_string(chunk_set_id: u32, total_chunks: u8, chunk_index: u8, fragment: &[u8]) -> String {
     let header = StringLayerHeader::Chunked {
-        version: 0,
+        version: mk_codec::consts::WIRE_VERSION,
         chunk_set_id,
         total_chunks,
         chunk_index,
@@ -149,19 +149,34 @@ fn chunk_string(chunk_set_id: u32, total_chunks: u8, chunk_index: u8, fragment: 
     encode_5bit_to_string(&data).expect("valid chunk symbols")
 }
 
-fn stub_list(base_tag: u8, counter: u32) -> Vec<[u8; 4]> {
-    let mut stubs: Vec<[u8; 4]> = (0..N_STUBS)
-        .map(|j| [base_tag, 0xF0, (j >> 8) as u8, j as u8])
-        .collect();
-    stubs[COUNTER_STUB_INDEX] = counter.to_be_bytes();
-    stubs
+/// Ties in ascending order, as a card holds them. Cards A and B share it.
+fn shared_tie_list() -> Vec<[u8; 4]> {
+    (0..N_TIES).map(|j| [0xAB, 0xF0, 0, j as u8]).collect()
 }
 
+/// Card C's list: the counter stands between ten small ties and two large
+/// ones, so the list ascends for every counter in [`COUNTERS`]. The last byte
+/// of the last tie is card A's, because F takes it from A's chunk 1. SALT was
+/// found by trying: with 0 the whole space holds no match.
+fn c_tie_list(counter: u32) -> Vec<[u8; 4]> {
+    let mut ties: Vec<[u8; 4]> = (0..COUNTER_TIE_INDEX as u8)
+        .map(|j| [0, 0, SALT, j])
+        .collect();
+    ties.push(counter.to_be_bytes());
+    ties.push([0xFF, 0xFF, 0xFE, 0x0B]);
+    ties.push([0xFF, 0xFF, 0xFF, 0x0C]);
+    ties
+}
+
+/// The counters that keep [`c_tie_list`] ascending.
+const COUNTERS: std::ops::Range<u64> = 0x1_0000..0xFFFF_FE0B;
+const SALT: u8 = 1;
+
 fn main() -> ExitCode {
-    // Card A and B: IDENTICAL 13-stub list (shared chunk 0), distinct fp + xpub.
-    let shared_stubs: Vec<[u8; 4]> = stub_list(0xAB, 0);
-    let card_a = make_card(shared_stubs.clone(), 0x11, 0xA1);
-    let card_b = make_card(shared_stubs, 0x22, 0xB2);
+    // Card A and B: IDENTICAL 13-tie list (shared chunk 0), distinct fp + xpub.
+    let shared_ties: Vec<[u8; 4]> = shared_tie_list();
+    let card_a = make_card(shared_ties.clone(), 0x11, 0xA1);
+    let card_b = make_card(shared_ties, 0x22, 0xB2);
 
     let bytecode_a = encode_bytecode(&card_a).expect("card A must encode");
     let bytecode_b = encode_bytecode(&card_b).expect("card B must encode");
@@ -174,12 +189,12 @@ fn main() -> ExitCode {
         "A and B must share an identical chunk 0"
     );
 
-    // Sanity: the grind counter's 4 bytes at COUNTER_STUB_INDEX must sit
+    // Sanity: the grind counter's 4 bytes at COUNTER_TIE_INDEX must sit
     // ENTIRELY inside chunk 0's byte range (offset 2 + 4*index .. +4).
-    let counter_offset = 2 + 4 * COUNTER_STUB_INDEX;
+    let counter_offset = 2 + 4 * COUNTER_TIE_INDEX;
     assert!(
         counter_offset + 4 <= CHUNKED_FRAGMENT_LONG_BYTES,
-        "grind counter stub (index {COUNTER_STUB_INDEX}, bytes [{counter_offset}..{})) must fit \
+        "grind counter tie (index {COUNTER_TIE_INDEX}, bytes [{counter_offset}..{})) must fit \
          inside chunk 0's {CHUNKED_FRAGMENT_LONG_BYTES}-byte range",
         counter_offset + 4
     );
@@ -195,13 +210,13 @@ fn main() -> ExitCode {
     // `c0(53) ++ a_tail(len stream_a - 53)`, so hashing bytes `[0..len-4]`
     // and comparing the trailing 4 to `a_hash_tail` reproduces exactly the
     // check `mk_codec::decode` performs on `(C0, A1, A2)`.
-    let template_card_c = make_card(stub_list(0xCD, 0), 0x33, 0xC3);
+    let template_card_c = make_card(c_tie_list(COUNTERS.start as u32), 0x33, 0xC3);
     let template_bytecode_c =
         encode_bytecode(&template_card_c).expect("card C template must encode");
     assert_eq!(
         template_bytecode_c.len(),
         bytecode_a.len(),
-        "C's bytecode length must match A's (same N_STUBS/path/fp shape)"
+        "C's bytecode length must match A's (same N_TIES/path/fp shape)"
     );
     let mut candidate_template = template_bytecode_c[..CHUNKED_FRAGMENT_LONG_BYTES].to_vec();
     candidate_template.extend_from_slice(a_tail);
@@ -213,11 +228,11 @@ fn main() -> ExitCode {
     );
     let start = Instant::now();
     let found: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
-    let span = (u32::MAX as u64 + 1).div_ceil(n_threads as u64);
+    let span = (COUNTERS.end - COUNTERS.start).div_ceil(n_threads as u64);
     std::thread::scope(|scope| {
         for t in 0..n_threads as u64 {
-            let lo = t * span;
-            let hi = ((t + 1) * span).min(u32::MAX as u64 + 1);
+            let lo = COUNTERS.start + t * span;
+            let hi = (lo + span).min(COUNTERS.end);
             let template = candidate_template.clone();
             let found = &found;
             scope.spawn(move || {
@@ -252,14 +267,14 @@ fn main() -> ExitCode {
         elapsed.as_secs_f64()
     );
 
-    let c_stubs = stub_list(0xCD, match_counter);
-    let card_c = make_card(c_stubs, 0x33, 0xC3);
+    let c_ties = c_tie_list(match_counter);
+    let card_c = make_card(c_ties, 0x33, 0xC3);
     let bytecode_c = encode_bytecode(&card_c).expect("card C must encode");
     let (_stream_c, chunks_c) = stream_and_chunks(&bytecode_c);
     assert_eq!(chunks_c.len(), 3, "card C must be a 3-chunk (n=3) card");
     assert_ne!(
         chunks_c[0], chunks_a[0],
-        "C's chunk 0 must differ from A/B's (a DIFFERENT stub list)"
+        "C's chunk 0 must differ from A/B's (a DIFFERENT tie list)"
     );
     {
         let mut check = chunks_c[0].clone();
@@ -307,7 +322,7 @@ fn main() -> ExitCode {
          # that produced this file was {match_counter} (a ~2^32 search space).\n"
     ));
     out.push_str("# 9 mk1 strings: card A (3 chunks), card B (3 chunks, shares chunk 0 with A),\n");
-    out.push_str("# card C (3 chunks, a DIFFERENT stub list). The hidden extra verified\n");
+    out.push_str("# card C (3 chunks, a DIFFERENT tie list). The hidden extra verified\n");
     out.push_str(
         "# candidate F = (C's chunk 0, A's chunk 1, A's chunk 2) is never supplied as a\n",
     );

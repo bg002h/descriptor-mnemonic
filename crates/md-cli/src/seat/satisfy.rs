@@ -552,8 +552,8 @@ mod tests {
         assert!(msg.contains("DIFFERENT xpubs"), "{msg}");
         assert!(msg.contains("One master at one derivation path"), "{msg}");
         assert!(
-            msg.contains("stub "),
-            "cards are named by set id + stub: {msg}"
+            msg.contains(" (names 5b48af35)"),
+            "cards are named by set id and the wallet they name: {msg}"
         );
     }
 

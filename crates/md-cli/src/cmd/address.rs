@@ -24,6 +24,8 @@ pub struct AddressArgs<'a> {
     pub count: u32,
     pub json: bool,
     pub accept_coin_type_mismatch: bool,
+    /// V6: a wallet that no tied card names is seated with a warning.
+    pub accept_tie_mismatch: bool,
     /// Whether `--network` was typed.
     pub network_given: bool,
 }
@@ -74,6 +76,7 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
             from_mk1: args.from_mk1,
             seats: args.seats,
             network: args.network,
+            accept_tie_mismatch: args.accept_tie_mismatch,
             cmd: "address",
         })?;
         seating_notes = seating.notes;

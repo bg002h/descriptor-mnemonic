@@ -463,9 +463,8 @@ def one_set(r):
     n = r.choices([1, r.randint(2, 5), r.randint(6, 9), r.randint(10, 15)], [15, 55, 15, 15])[0]
     shape = shape_of(r, n); fps = r.choices(["all", "some", "none"], [15, 12, 73])[0]
     group = 1 if r.random() < .55 else r.randint(2, len(PATHS)); paths = r.sample(PATHS, group)
-    if n > 6 and fps != "all" and r.random() < .95:
-        fps = "all"
     where = [r.choice(paths) for _ in range(n)]
+    if n > 6 and r.random() < .95: where = r.sample(PATHS * 2, n)              # two places a path at most: at most 128 orders
     who = r.sample(range(MASTERS), n) if r.random() < .8 else None
     while who is None:                                                         # one person with several keys
         who = [r.randrange(MASTERS) for _ in range(n)]
@@ -566,7 +565,7 @@ def run(md, seed, n, core):
     with ThreadPoolExecutor(os.cpu_count() // 2) as x: done = list(x.map(check, all_sets))
     foreign = collections.Counter()
     for s, kind, p, said in done:
-        count[kind] += 1; by_plan[s.plan] += 1
+        count[kind] += 1; by_plan[f"{s.plan}: {kind}"] += 1
         if not p: continue
         asked.append(p)
         # Above all: a card whose key is not of the wallet that the holder means (wallet one) is never seated in silence.
@@ -578,7 +577,7 @@ def run(md, seed, n, core):
             foreign["warned" if warned else "no warning: the cards that name a wallet all name the one that is made"] += 1
     print(f"{len(done)} sets (seed {seed}), md address and md descriptor: exit, lines and addresses equal")
     print("cards per set 1 to", max(len(s.cards) for s in all_sets), "| places", dict(sorted(collections.Counter(len(s.places) for s in all_sets).items())))
-    print("kinds", dict(count.most_common())); print("plans", dict(by_plan.most_common()))
+    print("kinds", dict(count.most_common())); print("plans", dict(sorted(by_plan.items())))
     print("seated with a key that is not wallet one's:", dict(foreign), "| refused with one:", sum(1 for s, _, p, _ in done if not p and any(c.key not in [k[0] for k in keys_of(s.wallets[0])] for c in s.cards)))
     if core:
         rpc = lambda *a: subprocess.run([*core, *a], capture_output=True, text=True, check=True).stdout.strip()

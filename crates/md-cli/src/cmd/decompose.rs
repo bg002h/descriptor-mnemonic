@@ -290,11 +290,15 @@ pub(crate) fn commands(
     route2.push("cat > keys.txt <<'MDKEYS'".into());
     route2.extend(d.occurrences.iter().map(|o| o.record.clone()));
     route2.push("MDKEYS".into());
-    route2.push("mk encode --keys keys.txt --from-md1-set policy.md1".into());
 
     // 2.2 / 2.3: print a route only after proving it.
     let p1 = crate::decompose::prove::prove_route1(d, &key_args, &fp_args, experimental, network);
-    let p2 = crate::decompose::prove::prove_route2(d, &fp_args, experimental, network);
+    // The policy card of route 2 holds no key, and `mk` takes the wallet's name
+    // only from a card that holds every key or from `--tie`. All keys are here,
+    // so the line carries the tie.
+    let p2 = crate::decompose::prove::prove_route2(d, &fp_args, experimental, network).map(|tie| {
+        route2.push(format!("mk encode --keys keys.txt --tie {tie}"));
+    });
     let withheld = |n: u8, reason: &str| {
         format!("# ── route {n} withheld: {reason}; see `md decompose --emit template` ──")
     };

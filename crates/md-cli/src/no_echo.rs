@@ -821,7 +821,7 @@ mod tests {
         let keys = [
             "xpub6Den8YwXbKQvkwukmx7Uukicw4qDgMEPuuUkhMp3Rn557YSN2uVQnCMQNSfgDtennU9nES3Wbbmz1LAPBydhNpED8NU4mf1SFF41hM7vFrc",
             "md1pqztvyyy4qqxpzsdllwl0fk9k6rx",
-            "mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2",
+            "mk1ppd8cwpqpcq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp50yl4ladtp5aly9d",
             "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
         ];
         let hex = ["0c1e24e5", "917779d2", "97e14d45", "f14e1a1a"];
@@ -988,7 +988,7 @@ mod tests {
         for w in [
             "md1pqztvyyy4qqxpzsdllwl0fk9k6rx",
             "MD1PQZTVYYY4QQXPZSDLLWL0FK9K6RX",
-            "mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2",
+            "mk1ppd8cwpqpcq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp50yl4ladtp5aly9d",
         ] {
             let a = argv(&["decompose", w]);
             let m = format!("unrecognized name '{w}'");

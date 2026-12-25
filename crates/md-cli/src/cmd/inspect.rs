@@ -64,6 +64,11 @@ pub fn run(
         Some(compute_wallet_policy_id(&descriptor)?)
     };
 
+    // T3: the four bytes by which a key card names this wallet. It takes every
+    // key and no path, so a partial card can have one. `Err` is a missing key
+    // or a wallet without a computable first address.
+    let tie = known.then(|| md_codec::compute_wallet_tie(&descriptor));
+
     #[cfg(feature = "json")]
     if json {
         use crate::format::json::{JsonDescriptor, JsonHash, SCHEMA};
@@ -89,6 +94,13 @@ pub fn run(
                 serde_json::to_value(JsonHash::from(pid)).unwrap(),
             );
         }
+        obj.insert(
+            "wallet_tie".into(),
+            match &tie {
+                Some(Ok(t)) => text::hex(t).into(),
+                _ => serde_json::Value::Null,
+            },
+        );
         if let Some(v) = crate::origin_notes::unstated_json(&descriptor) {
             obj.insert("unstated_origins".into(), v);
         }
@@ -202,6 +214,15 @@ pub fn run(
             "wallet-policy-id-fingerprint: {}",
             text::fmt_policy_id_fingerprint(pid)
         );
+    }
+    match &tie {
+        Some(Ok(t)) => println!("wallet-tie: {}", text::hex(t)),
+        Some(Err(md_codec::Error::WalletTieKeysMissing { .. })) => {
+            println!("wallet-tie: needs every key");
+        }
+        // Every key, but no address can be worked out from them; or a field
+        // this release does not know.
+        Some(Err(_)) | None => {}
     }
     print_unknown_fields(&descriptor);
     crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());

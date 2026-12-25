@@ -89,6 +89,8 @@ pub struct DescriptorArgs<'a> {
     /// composed descriptor for SPEND-EQUALITY. `None` is today's behaviour.
     pub verify_against: Option<&'a str>,
     pub accept_coin_type_mismatch: bool,
+    /// V6: a wallet that no tied card names is seated with a warning.
+    pub accept_tie_mismatch: bool,
     /// Whether `--network` was typed.
     pub network_given: bool,
 }
@@ -149,6 +151,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
             from_mk1: args.from_mk1,
             seats: args.seats,
             network: args.network,
+            accept_tie_mismatch: args.accept_tie_mismatch,
             cmd: "descriptor",
         })?;
         seating_notes = seating.notes;

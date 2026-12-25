@@ -3,7 +3,7 @@
 //! > the referenced card must satisfy slot i's declaration under A2 — that
 //! > clause carries the whole safety argument, so a consistent `--seat` on a
 //! > NON-ambiguous slot is simply satisfied … `--seat` can never place a
-//! > card A2 would not, never suppresses A1/B1 stub dispositions, and never
+//! > card A2 would not, never suppresses the A1/B1 verdict on the wallet, and never
 //! > fills A4 gaps.
 //!
 //! Three consequences the code has to keep:
@@ -298,7 +298,7 @@ mod tests {
     fn v_seat_ok_resolves_the_use_site_path_ambiguity() {
         let c = case(V_USP);
         // Without --seat this is the V-USP refusal.
-        assert!(decide(&c.policy, &c.decls, &c.cards, &c.per_slot).is_err());
+        assert!(decide(&c.policy, &c.decls, &c.cards, &c.per_slot, false).is_err());
 
         let chosen = c.cards[0].set_id;
         let directive = parse(&format!("@0={chosen}")).unwrap();
@@ -306,7 +306,7 @@ mod tests {
         assert_eq!(narrowed[0], vec![0], "@0 pinned to the named card");
         assert_eq!(narrowed[1], c.per_slot[1], "@1 untouched");
 
-        let out = decide(&c.policy, &c.decls, &c.cards, &narrowed).unwrap();
+        let out = decide(&c.policy, &c.decls, &c.cards, &narrowed, false).unwrap();
         assert_eq!(out, Outcome::Seated(vec![0, 1]));
 
         // ...and the OTHER pin gives the OTHER wallet, which is exactly the
@@ -314,7 +314,7 @@ mod tests {
         let other = parse(&format!("@0={}", c.cards[1].set_id)).unwrap();
         let narrowed2 = apply(&[other], &c.decls, &c.cards, &c.per_slot).unwrap();
         assert_eq!(
-            decide(&c.policy, &c.decls, &c.cards, &narrowed2).unwrap(),
+            decide(&c.policy, &c.decls, &c.cards, &narrowed2, false).unwrap(),
             Outcome::Seated(vec![1, 0])
         );
     }
@@ -335,7 +335,7 @@ mod tests {
         let narrowed = apply(&directives, &c.decls, &c.cards, &c.per_slot).unwrap();
         assert_eq!(narrowed, c.per_slot, "already unique — nothing to narrow");
         assert!(matches!(
-            decide(&c.policy, &c.decls, &c.cards, &narrowed).unwrap(),
+            decide(&c.policy, &c.decls, &c.cards, &narrowed, false).unwrap(),
             Outcome::Seated(_)
         ));
     }
@@ -354,7 +354,7 @@ mod tests {
         let d = parse(&format!("@1={}", c.cards[fp_bearing].set_id)).unwrap();
         let narrowed = apply(&[d], &c.decls, &c.cards, &c.per_slot).unwrap();
         assert_eq!(
-            decide(&c.policy, &c.decls, &c.cards, &narrowed).unwrap(),
+            decide(&c.policy, &c.decls, &c.cards, &narrowed, false).unwrap(),
             Outcome::NoPerfectMatching
         );
     }
