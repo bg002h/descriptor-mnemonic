@@ -1,3 +1,5 @@
+//! Public bit-count arguments must fit their backing byte slice.
+
 use md_codec::{codex32::wrap_payload, decode::decode_payload, error::Error};
 
 #[test]
