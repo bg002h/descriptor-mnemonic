@@ -186,7 +186,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
-          CHECK_NAME: build md (${{ matrix.name }})
+          CHECK_NAME: build md (${{ matrix.name }})${{ matrix.use_cross && ' (cross-build only, no smoke test)' || '' }}
           GH_TOKEN: ${{ github.token }}
         run: bash ci/docs-only.sh
 

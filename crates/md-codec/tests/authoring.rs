@@ -145,6 +145,23 @@ mod checked {
         }
         d.use_site_path.wildcard_hardened = false;
         authoring::validate(&d).unwrap();
+        // The same for a hardened alternative, shared or of one key only.
+        let plain = d.use_site_path.clone();
+        let mut hard = plain.clone();
+        hard.multipath.as_mut().unwrap()[1].hardened = true;
+        for (shared, own) in [(hard.clone(), None), (plain, Some(vec![(1, hard)]))] {
+            d.use_site_path = shared;
+            d.tlv.use_site_path_overrides = own;
+            for err in refusals(&d) {
+                assert!(matches!(
+                    err,
+                    AuthoringError::Codec(md_codec::Error::HardenedPublicDerivation)
+                ));
+            }
+            let keys = d.tlv.pubkeys.take();
+            authoring::validate(&d).unwrap();
+            d.tlv.pubkeys = keys;
+        }
     }
 
     #[test]
