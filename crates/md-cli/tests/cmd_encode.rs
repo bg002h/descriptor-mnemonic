@@ -427,7 +427,7 @@ fn encode_rejects_tpub_under_default_mainnet() {
         .stderr(predicate::str::contains(
             "md: --key @0: expected mainnet xpub version 0488B21E, got 043587CF. This key is for a \
              test network: if the wallet is too, rerun with --network testnet, --network signet or \
-             --network regtest.\n",
+             --network regtest. Otherwise, export the key again from the signer with the wallet's network chosen.\n",
         ));
 }
 

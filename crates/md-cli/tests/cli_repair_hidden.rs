@@ -95,3 +95,19 @@ fn a_usage_error_prints_clap_alone() {
     assert_eq!(code, Some(64));
     assert!(!err.contains("deprecated"), "{err}");
 }
+
+#[test]
+fn corrected_set_keeps_the_last_note() {
+    let mut first = MD1[0].to_string();
+    first.replace_range(20..21, if &first[20..21] == "q" { "p" } else { "q" });
+    let (code, out, err) = md(&["repair", &first, MD1[1], MD1[2]]);
+    assert_eq!(code, Some(16), "{err}");
+    assert_eq!(
+        out,
+        format!(
+            "# Repair report\n#   md1 chunk 0: 1 correction at position 17: 'q' -> 'p'\n{}\n",
+            MD1.join("\n")
+        )
+    );
+    repair_note::strip(&err);
+}

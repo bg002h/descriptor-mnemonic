@@ -160,6 +160,7 @@ fn three_colliding_slots_are_all_named() {
 /// case above — only the presence of keys differs.
 #[test]
 fn a_keyed_card_is_not_warned() {
+    // Synthetic headers, not derived at the stated child number.
     // Both keys are depth 4 with child number 2', so their headers agree with
     // `P` (bug hunt 2026-11-25 md#2 refuses a key whose header contradicts its
     // origin; the earlier fixtures were a depth-4 `1'` key and a depth-3 key).

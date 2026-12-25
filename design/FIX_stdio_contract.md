@@ -70,7 +70,7 @@ Re-measured and dropped (ruling 1 of the brief):
 to the other.`, the §6j J2 text with `<tool>` = `md`. It is used only for the `--from-mk1-file` / `--verify-against`
 pair (D3), where both places take a file.
 
-`<J2p>` is `md: <A> and <B> both read stdin, and stdin can be read once. Give `-` once.` It is used for md's
+`<J2p>` is ``md: <A> and <B> both read stdin, and stdin can be read once. Give `-` once.`` It is used for md's
 positional pairs (D1, D2). Coordinator ruling (2026-12-09; wording provisional, W1): an md positional is an md1
 string or a descriptor, never a file name, and `--in FILE` conflicts with the positionals in clap, so §6j J2's
 remedy "Give `-` to one of them and a file to the other." cannot be followed there (measured at 25cb1b74:
@@ -287,7 +287,7 @@ descriptor. `<J2>` and `<J2p>` are §2's texts.
 | R2 | `md verify --template … - - < m.txt` | exit 0, `OK` | as R1 |
 | R3 | `md inspect - - < m.txt` | exit 0 | as R1 |
 | R4 | `md bytecode - - < m.txt` | exit 0 | as R1 |
-| R5 | `md repair - - < m.txt` | exit 0, the md1 | as R1 |
+| R5 | `md repair - - < m.txt` | exit 0, the md1 | as R1, followed by the repair deprecation note |
 | R6 | `md decode "$M" - - < m.txt` | exit 2, `md: codec error: wire-format version mismatch: …` | exit 64, `<J2p>` with `the second positional` / `the third positional` |
 | R7 | `md descriptor M --from-mk1-file - --verify-against - < c.txt` | exit 2, `md: expected at least one md1 string …` | exit 64, stdout empty, stderr `md: --from-mk1-file and --verify-against both read stdin, and stdin can be read once. Give `-` to one of them and a file to the other.` |
 | R8 | `md decompose - - < d.txt` | exit 2, `takes ONE descriptor and 2 were supplied …` | exit 64, `<J2p>` with `the first positional` / `the second positional` |
@@ -424,9 +424,9 @@ matches once). Lines 30 and 229 also correct a stale exit code: the same-file re
   the --out file` when it cannot be printed).
 (blank line; the next paragraph starts at column 0 in 42-md.md, not indented as a list continuation)
 **Reading stdin.** `-` reads stdin once per command: two `-` (`md decode - -`, `md descriptor --from-mk1-file -
---verify-against -`) are refused before anything is read, exit 64 (`md: the first positional and the second
-positional both read stdin, and stdin can be read once. Give `-` once.`; for the `--from-mk1-file` and
-`--verify-against` pair the text ends `Give `-` to one of them and a file to the other.`). At a
+--verify-against -`) are refused before anything is read, exit 64 (``md: the first positional and the second
+positional both read stdin, and stdin can be read once. Give `-` once.``; for the `--from-mk1-file` and
+`--verify-against` pair the text ends ``Give `-` to one of them and a file to the other.``). At a
 terminal md first prints one line on stderr naming what it reads, for example `md: reading the md1 strings, one
 per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)`; what you type is shown. One leading
 byte-order mark (U+FEFF) is removed from a file or from stdin; CRLF line ends and blank lines are accepted."
@@ -436,8 +436,8 @@ byte-order mark (U+FEFF) is removed from a file or from stdin; CRLF line ends an
 WORDING_REVIEW (to log, all md): W1 `<J2>` with md's places (`the first positional` …, ordinal words to `tenth`,
 then `11th` …; `--from-mk1-file and --verify-against`), and, by coordinator ruling 2026-12-09 (wording provisional,
 review-fixdoc-md-stdio-1209 I-1), for md's positional pairs only (`decode`, `verify`, `inspect`, `bytecode`,
-`repair`, `decompose`) the text `md: the first positional and the second positional both read stdin, and stdin can
-be read once. Give `-` once.` (`<J2p>`), because an md positional is a string, not a file, so §6j J2's remedy "a file
+`repair`, `decompose`) the text ``md: the first positional and the second positional both read stdin, and stdin can
+be read once. Give `-` once.`` (`<J2p>`), because an md positional is a string, not a file, so §6j J2's remedy "a file
 to the other" cannot be followed there; the `--from-mk1-file` / `--verify-against` pair keeps the §6j text; W2 the D6 <what>
 words (`the md1 strings, one per line,`, `the mk1 strings, one per line,`, `the BIP-388 template`, `the
 descriptor`) and flags; W3 D10's text (§6j J6 with `md`); W4 D13 `md: replaced <path>` and its placeholder `md:

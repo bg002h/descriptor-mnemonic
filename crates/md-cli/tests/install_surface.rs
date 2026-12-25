@@ -28,3 +28,40 @@ fn md_is_the_only_installed_binary() {
 fn anyhow_is_not_a_dependency() {
     assert!(!manifest().contains("anyhow"));
 }
+
+#[cfg(feature = "json")]
+#[test]
+fn cargo_discovers_only_md_as_a_binary() {
+    let result = std::process::Command::new(env!("CARGO"))
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args([
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--offline",
+            "--no-deps",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let data: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    let package = data["packages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == "md-cli")
+        .unwrap();
+    let bins: Vec<_> = package["targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|t| t["kind"][0] == "bin")
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(bins, ["md"]);
+}

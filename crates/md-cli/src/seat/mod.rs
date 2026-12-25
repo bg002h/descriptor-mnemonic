@@ -295,7 +295,7 @@ pub fn read_mk1_file(path: &std::path::Path) -> Result<Vec<String>, CliError> {
             continue;
         }
         let stripped: String = trimmed.chars().filter(|c| !c.is_whitespace()).collect();
-        if !stripped.starts_with("mk1") {
+        if !stripped.starts_with("mk1") && !stripped.starts_with("MK1") {
             return Err(CliError::Seat(format!(
                 "{what}: line {} is not an mk1 string (it does not start \
                  with mk1). Blank lines and `#` comments are skipped; anything else is \

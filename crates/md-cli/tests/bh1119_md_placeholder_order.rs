@@ -245,3 +245,26 @@ fn e17_i2_noncanonical_replaced_key() {
     assert_eq!(rc, 1, "{err}");
     assert!(err.contains("NOT spend-equal"), "{err}");
 }
+
+#[test]
+fn every_three_slot_order_preserves_the_per_slot_use_sites() {
+    let mut expected = None;
+    for [a, b, c] in [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ] {
+        let text = format!("wsh(multi(2,@{a}/<0;1>/*,@{b}/<2;3>/*,@{c}/<4;5>/*))");
+        let (card, err, code) = run(&["encode", &text]);
+        assert_eq!(code, 0, "{err}");
+        assert!(card.starts_with("md1"));
+        assert_eq!(
+            &card,
+            expected.get_or_insert_with(|| card.clone()),
+            "{text}"
+        );
+    }
+}

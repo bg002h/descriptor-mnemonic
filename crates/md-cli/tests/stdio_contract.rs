@@ -572,8 +572,8 @@ fn stdio_r75_replaced_line_for_a_regular_file_under_dev_shm() {
     assert_stdout_is("R75", 0, "1\n");
 }
 
-#[cfg(target_os = "linux")]
-// macOS does not resolve /dev/stdin to the redirected file (the run exits 0), so the exit-8 refusal is Linux only.
+#[cfg(unix)]
+// MD-12 checks stdin aliases on every supported Unix.
 #[test]
 fn stdio_r76_in_dev_stdin_same_file_still_refused() {
     let o = run("R76");
@@ -586,13 +586,6 @@ fn stdio_r76_in_dev_stdin_same_file_still_refused() {
         o.stderr
     );
 }
-
-#[cfg(unix)]
-const SAME_AS_IN: &str = "md: the --out file is the same file as the --in file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
-#[cfg(unix)]
-const SAME_AS_MK1: &str = "md: the --out file is the same file as the --from-mk1-file file (the same path, a symlink, a hard link or a standard-stream name), and md does not write into a file it reads its input from. Write to a new name.\n";
-#[cfg(unix)]
-const SAME_AS_STDOUT: &str = "md: the --out file and standard output are the same file (the same path, a symlink or a hard link), so what md prints on stdout would go into the file it writes. A > redirect empties that file before md starts, so check that it still holds what you expect. Write to a new name.\n";
 
 // MD-12 (a): --in /dev/stdin names the file the shell redirected onto stdin. macOS does not
 // resolve /dev/stdin by path, so md compares the open descriptors; the row is RED only there.
@@ -625,3 +618,9 @@ fn stdio_r79_json_out_dev_stdout_onto_redirect_refused_on_every_unix() {
     assert_eq!(o.stdout, "");
     assert_eq!(o.stderr, SAME_AS_STDOUT);
 }
+
+#[cfg(unix)]
+#[path = "common/same_file.rs"]
+mod same_file;
+#[cfg(unix)]
+use same_file::{SAME_AS_IN, SAME_AS_MK1, SAME_AS_STDOUT};

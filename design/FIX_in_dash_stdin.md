@@ -64,7 +64,7 @@ D5. `--verify-against -` tests `-` before `is_file` and reads stdin through D1's
 D6. Output-is-input checks (`refuse_output_names_input`, `cmd/mod.rs:312`): `InputName::path(flag, p)` with `p ==
     "-"` is `InputName::stdin()` (`Endpoint::Stdin`, label `standard input`), so `-` never matches an `--out FILE`
     by path (§6j J1/J8). `main.rs:1256-1260` tests `v == "-"` before `is_file` and pushes `InputName::stdin()`.
-D7. Help: one sentence added to nine doc comments (§3.2).
+D7. Help: one sentence added to ten doc comments (§3.2).
 
 ## 3. Changes
 
@@ -122,7 +122,7 @@ used to open a file named `-` (exit 32), or read `-` as a literal md1 string. A 
 | `md encode --in -` | exit 32 | reads the template from stdin; empty: new D3 text, exit 2 |
 | `md {descriptor,address} --from-mk1-file -` | exit 32 | reads the cards from stdin; empty: `md: seating refused: --from-mk1-file -: no mk1 strings on stdin.`, exit 2 |
 | `md descriptor --verify-against -` | exit 2, "read as a literal md1 string" | reads stdin; decode failure: new D5 text, exit 2 |
-| `--help` (nine flags) | §3.2 old | §3.2 new |
+| `--help` (ten help sites) | §3.2 old | §3.2 new |
 
 ## 5. RED rows
 

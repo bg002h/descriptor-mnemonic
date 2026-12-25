@@ -4,7 +4,55 @@ All notable changes to `md-codec` and `md-cli` are documented in this file. Each
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows [SemVer](https://semver.org/spec/v2.0.0.html) with the pre-1.0 convention that the second component (`0.X`) is the breaking-change axis.
 
+## md-codec [Unreleased]
+
+## md-codec [0.54.0] — 2026-12-24
+
+### Added
+
+- `compute_wallet_tie(&Descriptor) -> Result<[u8; 4], Error>` (feature `derive`): the four bytes by which a key card names its wallet. One wallet has one tie however it is written; fingerprints, written key paths and the network do not enter. Nothing uses it yet. Test data: `tests/vectors/tie-vectors-mk1-v0_4.tsv`, made without md-codec.
+- Two `Error` variants, `WalletTieKeysMissing { idx }` and `WalletTieNoAddress`. A caller that matches `Error` without a wildcard must add them (md-cli does: both exit 2).
+
+### Changed
+
+- Nesting `sortedmulti_a` inside a miniscript fragment is still refused; the message now says that it is supported only at a tap-leaf root.
+
+### Fixed
+
+- `sh(sortedmulti)` of 16 to 20 keys, which only a `Descriptor` built in memory can hold, is now an error: `derive_address` panicked on it, and `to_miniscript_descriptor` returns the error too.
+- Documentation: the `policy_type_checks`, `KeyPathKind::Nums` and `SkeletonError::NotMiniscript` comments, and the README dependency pin check.
+
 ## md-cli [Unreleased]
+
+## md-cli [0.27.0] — 2026-12-24
+
+### Added
+
+- `md address -` and `md descriptor -` read the md1 strings from stdin, one per line.
+- `md bytecode` prints the notes `md decode` prints about a key without a recorded path and about fingerprints. They go to stderr; stdout and `--json` do not change.
+- A card of a wire version this release does not read: the refusal adds `Keep the card. Use a version of md that reads it.`
+- `md compile` says on stderr when md1 cannot carry the template it printed, and names what to write instead for a new wallet.
+
+### Changed
+
+- `md encode --context` without `--from-policy` is a usage error (exit 64). It was ignored before.
+- `--json` in a build without the `json` feature is refused.
+- `md encode --in -` with a template on more than one line says that one line is expected.
+- `--from-mk1-file` accepts key cards written in capitals.
+- `-` for the md1 strings of `md address` or `md descriptor`, together with another input that reads stdin, is a usage error (exit 64).
+- `md encode`: the refusal of a `c:` wrap that md1 cannot carry names what to write instead for a new wallet, for any such policy.
+- `md encode --experimental` no longer prints its warning ahead of the refusal of an invalid relative timelock.
+- A card whose paths are partly mainnet and partly test-network, refused for its coin type: the message no longer names a `--network` to rerun with; it says to check each path, or to pass `--accept-coin-type-mismatch`.
+- A `--key` for the other network: the refusal also says to export the key again from the signer with the wallet's network chosen.
+- A template key without `/*`: the refusal no longer speaks of a card that would be minted from it.
+- `md address --template`: the network note no longer mentions an md1 card.
+- The refusal of more nested `or`s than md compiles adds that the device shows no summary when an alternative of `thresh(1,...)` is compound.
+- Help text of `--allow-invalid-miniscript`, `--emit all` and the md1 arguments of `md address` and `md descriptor`.
+- `md-cli` README and `MIGRATION.md` corrections: coin-type mismatch, `md repair` exits, closed stdout, 0.22.0 warnings.
+
+### Fixed
+
+- `md decompose --emit commands`: no doubled full stop when neither route can be produced.
 
 ## md-cli [0.26.1] — 2026-12-24
 
@@ -57,7 +105,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - **Named `--path` forms follow the network (MD-07; md-cli 0.24.0).** `--path bip44|48|49|84|86` on `encode`, `verify` and `address` records coin type `1'` on testnet, signet and regtest (BIP-44, BIP-48 and the md BIP's canonical origin), as the default without `--path` already did. Mainnet output is unchanged. `md verify` of an older off-mainnet card made with a named `--path` now ends its MISMATCH message with a note naming the coin-0 path to pass instead. Help text and README say so.
-- **New backups are checked before they are written (MD-01, MD-02, MD-08).** `md encode` and `md descriptor --emit md1` refuse a policy that fails the miniscript type check, a keyed card with a key whose origin is missing, and a relative lock whose low 16 bits are 0 (it waits no time; exit 8, `md: older(<v>) is not what consensus enforces ...`). `md decode` and `md inspect` of an existing card with such a lock print a zero-delay warning.
+- **New backups are checked before they are written (MD-01, MD-02, MD-08).** The codec now checks policy types at mint time. The 0.23.0 CLI parser already refused untyped templates with exit 2. `md encode` and `md descriptor --emit md1` refuse a policy that fails the miniscript type check, a keyed card with a key whose origin is missing, and a relative lock whose low 16 bits are 0 (it waits no time; exit 8, `md: older(<v>) is not what consensus enforces ...`). `md decode` and `md inspect` of an existing card with such a lock print a zero-delay warning.
 - **The fingerprint privacy note prints before the card is written and before the watch-only note (MD-10).**
 - **`md verify` explains itself (MD-04, MD-06).** The comparison form no longer depends on the mint policy, and two stderr notes (an implied trailing `/*`, a keyed card that records no origin) say what a match does and does not prove. Exit status is unchanged.
 - **Seating and display (MD-05, MD-11).** Seating strips display separators (whitespace, hyphens, commas) before it deduplicates card strings, so two spellings of one card count once; a shell word that holds a control, direction mark or line separator character is hidden from the printed line.
@@ -168,7 +216,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [0.22.0] — 2026-11-30
 
-Pins md-codec `=0.49.0`. Not tagged or published.
+Pins md-codec `=0.49.0`. Tagged `descriptor-mnemonic-md-cli-v0.22.0`. The workflow published no archives (see 0.22.1).
+A decaying-multisig shape refusal now begins
+with `scheme:` instead of `preset:` (see md-codec 0.49.0).
 
 ### Changed
 
@@ -366,8 +416,8 @@ Pins md-codec `=0.49.0`. Not tagged or published.
 ## md-codec [0.49.0] — 2026-11-30
 
 Minor bump: `Branch` gains a public field and is now `#[non_exhaustive]`, `SkeletonError` gains the variant
-`NotMiniscript`, and `policy_shape` returns `complete == false` for some shapes it summarised before. Not tagged or
-published.
+`NotMiniscript`, and `policy_shape` returns `complete == false` for some shapes it summarised before. Tagged
+`md-codec-v0.49.0`.
 
 ### Changed
 - `ComposeError::PresetShape` now displays `scheme: <why>` instead of `preset: <why>`, matching `md compose --scheme`

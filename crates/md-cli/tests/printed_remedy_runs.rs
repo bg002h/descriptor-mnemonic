@@ -333,7 +333,9 @@ fn c6_bound_nine_refused() {
     ]);
     assert_eq!(rc, 2, "{se}");
     assert!(
-        se.contains("nests 9 `or`s") && se.contains("thresh(1,...)"),
+        se.contains("nests 9 `or`s")
+            && se.contains("thresh(1,...)")
+            && se.contains("device shows no summary"),
         "{se}"
     );
     let (rc, se) = compile(&["compile", &andor(9), "--context", "tap"]);
@@ -515,7 +517,7 @@ fn c2_no_mint_route_prints_template_line_only() {
     assert_eq!(
         c2_stderr(&d),
         format!(
-            "{C2_HEAD}:\n    md decompose <DESCRIPTOR> --emit template{TPUB_NET}   # the @i template for --template\nIts mint commands are not printed: --emit commands cannot be produced: no mint route reproduces this descriptor. route 1: md encode refuses it: --key @0: expected an account-level xpub at depth 3 or 4 (this script context conventionally uses 3), got 1. route 2: mk encode refuses it: origin fingerprint deadbeef does not match the xpub: at depth 1 the xpub's parent is the master key, so the fingerprint must be 73c5da0a. The record pairs a key with an origin that is not its own.. The emissions that mint nothing still work: `--emit template`, `--emit keys`, `--emit descriptor`.\n"
+            "{C2_HEAD}:\n    md decompose <DESCRIPTOR> --emit template{TPUB_NET}   # the @i template for --template\nIts mint commands are not printed: --emit commands cannot be produced: no mint route reproduces this descriptor. route 1: md encode refuses it: --key @0: expected an account-level xpub at depth 3 or 4 (this script context conventionally uses 3), got 1. route 2: mk encode refuses it: origin fingerprint deadbeef does not match the xpub: at depth 1 the xpub's parent is the master key, so the fingerprint must be 73c5da0a. The record pairs a key with an origin that is not its own. The emissions that mint nothing still work: `--emit template`, `--emit keys`, `--emit descriptor`.\n"
         )
     );
 }
@@ -628,4 +630,21 @@ fn c6_tap_root_thresh_split_matches_compile_tr() {
         se.contains("a taproot leaf of the policy nests 9 `or`s"),
         "{se}"
     );
+}
+
+#[cfg(feature = "cli-compiler")]
+#[test]
+fn from_policy_matches_release_smoke_card() {
+    md().args([
+        "encode",
+        "--from-policy",
+        "or(pk(@0),and(pk(@1),older(144)))",
+        "--context",
+        "segwitv0",
+        "--group-size",
+        "0",
+    ])
+    .assert()
+    .success()
+    .stdout("md1pqggqpsfs2ye54wqqqqqjqpp0s52ud9m0e4\n");
 }

@@ -73,6 +73,17 @@ fn run_accepting(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str) -> Ou
 }
 
 fn run_with(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str, extra: &[&str]) -> Out {
+    run_policy(POLICY, verb, cards, net, tag, extra)
+}
+
+fn run_policy(
+    policy: &str,
+    verb: Verb,
+    cards: &[&str],
+    net: Option<&str>,
+    tag: &str,
+    extra: &[&str],
+) -> Out {
     let mut a: Vec<String> = Vec::new();
     // A unique name per call: the tests of this file run in parallel in one
     // process, and several pass the same `tag`, so a shared name let one test
@@ -86,11 +97,11 @@ fn run_with(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str, extra: &[&
     ));
     match verb {
         Verb::AddressCards => {
-            a.extend(["address".into(), POLICY.into(), "--from-mk1".into()]);
+            a.extend(["address".into(), policy.into(), "--from-mk1".into()]);
             a.extend(cards.iter().map(|s| s.to_string()));
         }
         Verb::DescriptorCards | Verb::DescriptorEmitMd1 => {
-            a.extend(["descriptor".into(), POLICY.into(), "--from-mk1".into()]);
+            a.extend(["descriptor".into(), policy.into(), "--from-mk1".into()]);
             a.extend(cards.iter().map(|s| s.to_string()));
             if matches!(verb, Verb::DescriptorEmitMd1) {
                 a.extend(["--emit".into(), "md1".into()]);
@@ -105,7 +116,7 @@ fn run_with(verb: Verb, cards: &[&str], net: Option<&str>, tag: &str, extra: &[&
             };
             a.extend([
                 v.into(),
-                POLICY.into(),
+                policy.into(),
                 "--from-mk1-file".into(),
                 file.display().to_string(),
             ]);
@@ -213,6 +224,25 @@ fn the_printed_remedies_seat() {
                 o.stderr
             );
         }
+        // BIP84 public account X0 from coin_type_network.rs, m/84h/0h/0h.
+        // The printed network change alone must suffice, without an override.
+        let policy = "md1pqpm6jzzqqvqlqvrt6fr6t3wd";
+        let cards = &[
+            "mk1qpe9m4pqqsqsqqqqqpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qjt8k8r9fgxmzmht",
+            "mk1qpe9m4pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0yhwh6mr79jfqallmwff",
+        ];
+        let wrong = run_policy(policy, v, cards, Some("signet"), "wrong-net", &[]);
+        assert_eq!(wrong.code, 8, "{}", wrong.stderr);
+        assert!(wrong.stderr.contains(MAINNET_REMEDY));
+        let fixed = run_policy(policy, v, cards, Some("mainnet"), "right-net", &[]);
+        assert_eq!(fixed.code, 0, "{}", fixed.stderr);
+        if matches!(v, Verb::AddressCards | Verb::AddressFile) {
+            assert_eq!(
+                fixed.stdout.trim(),
+                "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+            );
+        }
+        // Separately retain the intentional mismatch control.
         // These mainnet cards stand at m/48h/1h: the coin-type flag.
         let o = run_accepting(v, MAIN, Some("mainnet"), "r-m");
         assert_eq!(
@@ -308,4 +338,130 @@ its xpub is a mainnet key, but --network says regtest. Re-run with `--network ma
         run(Verb::DescriptorFile, MAIN, Some("regtest"), "x-m").stderr,
         M_LINE
     );
+}
+
+#[test]
+fn positional_stdin_matches_policy_argument() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("keys");
+    std::fs::write(&file, TEST.join("\n")).unwrap();
+    for (verb, mode) in [
+        ("address", Verb::AddressFile),
+        ("descriptor", Verb::DescriptorFile),
+    ] {
+        let expected = run(mode, TEST, Some("testnet"), "positional");
+        assert_eq!(expected.code, 0, "{}", expected.stderr);
+        let mut cmd = assert_cmd::Command::new(env!("CARGO_BIN_EXE_md"));
+        cmd.args([verb, "-", "--from-mk1-file"])
+            .arg(&file)
+            .args(["--network", "testnet"]);
+        cmd.write_stdin(format!("{POLICY}\n"))
+            .assert()
+            .success()
+            .stdout(expected.stdout);
+        let empty = cmd.write_stdin("").output().unwrap();
+        assert!(
+            String::from_utf8_lossy(&empty.stderr).contains("expected at least one md1 string")
+        );
+        assert!(!empty.status.success());
+        assert_ne!(empty.status.code(), Some(101));
+        for flag in ["--from-mk1-file", "--verify-against"] {
+            if flag == "--verify-against" && verb == "address" {
+                continue;
+            }
+            let both = md(&[verb.into(), "-".into(), flag.into(), "-".into()]);
+            assert_eq!(both.code, 64);
+            assert!(both.stderr.contains("stdin"));
+        }
+    }
+}
+
+/// `address` and `descriptor` have no `--in`, so the terminal hint must not
+/// name it; the form it does name (`- < FILE`) is run by the test above.
+#[cfg(target_os = "linux")]
+#[test]
+fn terminal_hint_names_a_form_the_verb_has() {
+    for verb in ["address", "descriptor"] {
+        let mut fds = [0; 2];
+        let null = std::ptr::null_mut();
+        // SAFETY: openpty fills `fds`; every other argument may be null.
+        let rc = unsafe { libc::openpty(&mut fds[0], &mut fds[1], null, null.cast(), null.cast()) };
+        assert_eq!(rc, 0);
+        use std::os::fd::FromRawFd;
+        // SAFETY: both descriptors are open and owned here only.
+        let (mut master, slave) = unsafe {
+            (
+                std::fs::File::from_raw_fd(fds[0]),
+                std::fs::File::from_raw_fd(fds[1]),
+            )
+        };
+        // Ctrl-D at the start of a line ends the input.
+        std::io::Write::write_all(&mut master, b"\x04").unwrap();
+        let o = std::process::Command::new(env!("CARGO_BIN_EXE_md"))
+            .args([verb, "-"])
+            .stdin(slave)
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert!(err.contains("Ctrl-D"), "{err}");
+        assert!(!err.contains("--in"), "{err}");
+        assert!(err.contains("- < FILE"), "{err}");
+    }
+}
+
+#[test]
+fn a_dash_beside_another_card_is_stdin_not_a_card() {
+    for verb in ["address", "descriptor"] {
+        let two = md(&[verb.into(), "-".into(), "-".into()]);
+        assert_eq!(two.code, 64, "{}", two.stderr);
+        let mut cmd = assert_cmd::Command::new(env!("CARGO_BIN_EXE_md"));
+        let o = cmd
+            .args([verb, POLICY, "-"])
+            .write_stdin("")
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert!(!err.contains("does not start with HRP"), "{err}");
+    }
+}
+
+#[test]
+fn uppercase_mk1_file_matches_inline() {
+    let upper: Vec<_> = TEST.iter().map(|s| s.to_ascii_uppercase()).collect();
+    let cards: Vec<_> = upper.iter().map(String::as_str).collect();
+    let expected = run(
+        Verb::DescriptorCards,
+        &cards,
+        Some("testnet"),
+        "upper-direct",
+    );
+    assert_eq!(expected.code, 0, "{}", expected.stderr);
+    let file = run(Verb::DescriptorFile, &cards, Some("testnet"), "upper-file");
+    assert_eq!(file.code, 0, "{}", file.stderr);
+    assert_eq!(file.stdout, expected.stdout);
+    let mut mixed = upper;
+    mixed[0].replace_range(..1, "m");
+    let cards: Vec<_> = mixed.iter().map(String::as_str).collect();
+    assert_ne!(
+        run(Verb::DescriptorFile, &cards, Some("testnet"), "mixed").code,
+        0
+    );
+}
+
+#[test]
+fn descriptor_names_the_network_it_rendered_for() {
+    for net in ["testnet", "signet", "regtest"] {
+        let out = run(Verb::DescriptorFile, TEST, Some(net), "note");
+        assert_eq!(out.code, 0, "{}", out.stderr);
+        assert_eq!(
+            out.stderr
+                .lines()
+                .filter(|s| s.starts_with("note: network "))
+                .collect::<Vec<_>>(),
+            [format!(
+                "note: network {net} (--network, default mainnet): an md1 card does not record its network"
+            )]
+        );
+        assert!(!out.stdout.contains("note: network"));
+    }
 }

@@ -12,7 +12,7 @@ use crate::error::CliError;
 /// next command wants (`--emit keys > keys.txt` is a `mk encode --keys` file).
 #[derive(Copy, Clone, Debug, PartialEq, Eq, clap::ValueEnum)]
 pub enum Emit {
-    /// Template, key lines and fingerprint flags, under `#` headers.
+    /// Template, key lines and fingerprint flags, under `#` headers. Like `template`, this default refuses fixed paths.
     All,
     /// The keyless BIP-388 template alone, one line, no checksum. REFUSES when a key's use-site is one an md1 card cannot hold (a fixed step such as `/0/*`, or none).
     Template,
@@ -316,6 +316,8 @@ pub(crate) fn commands(
             out.push(withheld(2, &r2));
         }
         (Err(r1), Err(r2)) => {
+            let r1 = r1.trim_end_matches('.');
+            let r2 = r2.trim_end_matches('.');
             return Err(CliError::Decompose(format!(
                 "--emit commands cannot be produced: no mint route reproduces this descriptor. \
                  route 1: {r1}. route 2: {r2}. The emissions that mint nothing still work: \

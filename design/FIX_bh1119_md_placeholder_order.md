@@ -44,7 +44,7 @@ base: e1-e7 and e11 FAIL, e8-e10, e16, e17 PASS; exit 1, `rows failed: 8` (measu
 **R1 (C2). Canonicalisation recomputes the use-site baseline.** In `canonicalize_placeholder_indices`, on the
 non-identity path only (the identity fast path at `canonicalize.rs:213-215` is unchanged and returns `d`
 untouched):
-0. After the identity fast path and before any mutation: if `d.tlv.use_site_path_overrides` holds two entries
+0. After the identity fast path, before R3 checks the Divergent length and before any mutation: if `d.tlv.use_site_path_overrides` holds two entries
    with the same index `i`, return `Err(Error::OverrideOrderViolation { prev: i, current: i })` (the encoder's
    existing error for this input on the identity path, `tlv.rs:123`), leaving `d` unchanged. With duplicates
    excluded, step 1's lookup is unique.

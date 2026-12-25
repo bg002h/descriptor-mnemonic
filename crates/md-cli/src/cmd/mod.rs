@@ -2,9 +2,8 @@ use crate::error::CliError;
 use md_codec::encode::strip_display_separators;
 
 /// Strip mstring display separators (SPEC §3.2) from each md1 input string so a
-/// grouped or unbroken card both re-ingest. Applied at every md1-intake site
-/// that has no stdin channel — `md address` and `md descriptor`, whose
-/// positionals are `phrases` rather than the artifact positional §6b binds.
+/// grouped or unbroken card both re-ingest. The render verbs resolve a lone
+/// stdin dash in dispatch before stripping the remaining literal inputs.
 pub fn strip_md1_inputs(strings: &[String]) -> Vec<String> {
     strings
         .iter()
@@ -26,15 +25,15 @@ pub fn strip_md1_inputs(strings: &[String]) -> Vec<String> {
 /// different module with a fifth of the reach.
 ///
 /// It strips display separators **per line** before deciding a line is empty,
-/// which is what lets a card copied off the stderr engraving card be pasted
+/// which is what lets a grouped md1 string be pasted
 /// straight back in. The shared crate's `records::split_record_stream` filters
 /// on `trim().is_empty()` and returns the line unchanged, so it does not do
 /// this — which is why P3 declines it and extends this instead.
 /// P3 §6b — the md1 intake for the reading verbs, across all three channels.
 ///
 /// `--in FILE` reads the tool's OWN input material: md1 strings, one per line.
-/// It goes through the SAME per-line strip as `-` does, so a card copied off
-/// the stderr engraving card re-ingests from a file exactly as it does from a
+/// It goes through the SAME per-line strip as `-` does, so a grouped
+/// md1 string re-ingests from a file exactly as it does from a
 /// pipe.
 ///
 /// `--in` and the positional are declared mutually exclusive in clap, so this
@@ -730,6 +729,14 @@ mod in_dash_tests {
 mod tests {
     use super::{ordinal, shell_word};
     use std::path::Path;
+
+    #[test]
+    fn proc_names_are_streams_even_without_procfs() {
+        assert!(super::names_standard_stream(Path::new("/proc/self/fd/1")));
+        assert!(!super::names_standard_stream(Path::new(
+            "/proc-data/report"
+        )));
+    }
 
     #[test]
     fn shell_word_quotes_and_prefixes() {

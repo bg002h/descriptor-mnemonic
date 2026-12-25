@@ -288,3 +288,28 @@ pub fn prove_route2(
             .map_err(|e| md_refuses(CliError::from(e)))?;
     same_wallet(&rendered, &d.descriptor)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn route_one_fills_the_omitted_canonical_origin() {
+        // Published BIP84 account, as in the network tests.
+        let record = "[73c5da0a/84h/0h/0h]xpub6CatWdiZiodmUeTDp8LT5or8nmbKNcuyvz7WyksVFkKB4RHwCD3XyuvPEbvqAQY3rAPshWcMLoP2fMFMKHPJ4ZeZXYVUhLv1VMrjPC7PW6V";
+        let mut d =
+            crate::decompose::decompose(&[format!("wpkh({record}/<0;1>/*)")], Network::Bitcoin)
+                .unwrap();
+        // Exercise the equivalent shorthand rather than the explicit path.
+        d.template = "wpkh(@0/<0;1>/*)".to_owned();
+        let key = format!("@0={}", record.split_once(']').unwrap().1);
+        prove_route1(
+            &d,
+            &[key],
+            &["@0=73c5da0a".to_owned()],
+            false,
+            Network::Bitcoin,
+        )
+        .unwrap();
+    }
+}

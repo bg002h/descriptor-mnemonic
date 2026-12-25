@@ -13,6 +13,15 @@ pub fn run(
     let template =
         compile_policy_to_template(expr, ctx, unspendable_key).map_err(CliError::from)?;
 
+    if let Ok(d) = crate::parse::template::parse_template(&template, &[], &[]) {
+        if super::encode::check_over_non_key(&d.tree) {
+            eprintln!(
+                "note: md1 cannot carry this template because c: wraps more than a single key. {}",
+                super::encode::CHECK_OVER_NON_KEY_REMEDY
+            );
+        }
+    }
+
     #[cfg(feature = "json")]
     if json {
         use crate::format::json::SCHEMA;

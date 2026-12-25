@@ -28,6 +28,7 @@ const TPUB48: &str = "tpubDFH9dgzveyD8zTbPUFuLrGmCydNvxehyNdUXKJAQN8x4aZ4j6UZqGf
 /// assert needs the two slots to hold the same key; the duplication was
 /// incidental filler, and it made the fixtures describe a wallet nobody would
 /// want.
+/// Synthetic header, not derived at the stated child number.
 /// Its header is set to depth 4, child 2' (the chain code and point of an
 /// earlier depth-3 fixture), so it agrees with the canonical `m/48'/1'/0'/2'`
 /// md encode writes for these shapes (bug hunt 2026-11-25 md#1/md#2).

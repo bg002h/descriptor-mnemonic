@@ -157,7 +157,7 @@ enum Command {
         )]
         from_policy: Option<String>,
         /// Script context for `--from-policy`.
-        #[arg(long, value_name = "CTX", value_parser = ["tap", "segwitv0"])]
+        #[arg(long, requires = "from_policy", conflicts_with_all = ["template","in_file"], value_name = "CTX", value_parser = ["tap", "segwitv0"])]
         context: Option<String>,
         /// Tap-context only: fallback unspendable internal key passed to
         /// miniscript's `compile_tr`. Defaults to BIP-341 NUMS H-point when
@@ -412,7 +412,7 @@ enum Command {
     #[command(after_long_help = "EXAMPLES:\n  $ md descriptor md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj\n  wpkh([73c5da0a/48'/0'/0'/2']xpub6DXuQW1Q2JpZxsEnFKrPvDuiRMmQgU4fzHU1wsvM5EqgGAWRJ3cmwbtS8u1HQjrEHg3YFb7XGnFovPydJ8qpaGNNd2hSEPoheWd27EABdGH/<0;1>/*)#78r8grf2",
               group = clap::ArgGroup::new("descriptor_input").required(true).multiple(true).args(["phrases", "template", "from_mk1"]))]
     Descriptor {
-        /// One or more md1 phrases. Mutually exclusive with --template.
+        /// One or more md1 phrases, or `-` to read them from stdin. Mutually exclusive with --template.
         #[arg(num_args = 0..)]
         phrases: Vec<String>,
         /// BIP 388 template. Requires at least one --key. Mutually exclusive with phrases.
@@ -658,8 +658,9 @@ enum Command {
         #[arg(long)]
         experimental: bool,
         /// Render a CARD whose policy is not valid miniscript (an untyped
-        /// tree, a tap leaf whose root is not B, or a tap leaf that can never
-        /// be satisfied), which is refused without it. Prints a loud warning:
+        /// tree, a non-B script root or tap leaf, an unsatisfiable tap leaf,
+        /// or a violation of timelock range, placement, script size or satisfaction
+        /// limits), which is refused without it. Prints a loud warning:
         /// funds sent to such a wallet may be unspendable or spendable
         /// without a signature. A card whose script md cannot build a
         /// descriptor from is refused with it too. Has no effect on a valid
@@ -675,7 +676,7 @@ enum Command {
     #[command(after_long_help = "EXAMPLES:\n  $ md address md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj\n  bc1qtncy45g8qy8laah6jvxn6ppvj0s9rluxj5uxf6",
               group = clap::ArgGroup::new("address_input").required(true).multiple(true).args(["phrases", "template", "from_mk1"]))]
     Address {
-        /// One or more md1 phrases. Mutually exclusive with --template.
+        /// One or more md1 phrases, or `-` to read them from stdin. Mutually exclusive with --template.
         #[arg(num_args = 0..)]
         phrases: Vec<String>,
         /// BIP 388 template. Requires at least one --key. Mutually exclusive with phrases.
@@ -860,8 +861,9 @@ enum Command {
         #[arg(long)]
         experimental: bool,
         /// Render a CARD whose policy is not valid miniscript (an untyped
-        /// tree, a tap leaf whose root is not B, or a tap leaf that can never
-        /// be satisfied), which is refused without it. Prints a loud warning:
+        /// tree, a non-B script root or tap leaf, an unsatisfiable tap leaf,
+        /// or a violation of timelock range, placement, script size or satisfaction
+        /// limits), which is refused without it. Prints a loud warning:
         /// funds sent to such a wallet may be unspendable or spendable
         /// without a signature. A card whose script md cannot build a
         /// descriptor from is refused with it too. Has no effect on a valid
@@ -957,6 +959,25 @@ enum Command {
     },
 }
 
+// The render verbs already take literal md1 values. Expand only a lone
+// dash so template mode and existing multi-card argument lists stay intact.
+fn render_cards(
+    phrases: Vec<String>,
+    mk_file: Option<&std::path::Path>,
+    verify: Option<&str>,
+) -> Result<Vec<String>, CliError> {
+    if !phrases.iter().any(|p| p == "-") {
+        return Ok(phrases);
+    }
+    if mk_file == Some(std::path::Path::new("-")) || verify == Some("-") {
+        return Err(CliError::Usage(
+            "The md1 card and another input both read stdin. Give `-` to only one input.".into(),
+        ));
+    }
+    // These verbs have no `--in`: the terminal hint names the shell form.
+    cmd::read_md1_strings(&phrases, "- <")
+}
+
 /// Merge `--from-mk1` values with `--from-mk1-file`'s lines. Both channels
 /// feed ONE list; the input pipeline dedupes it, so overlapping channels are
 /// harmless by construction rather than by a rule here (SPEC A3(a) step 1).
@@ -1001,6 +1022,12 @@ fn main() -> ExitCode {
             // Whatever a parser quoted from an argument is not printed back
             // (MDE-W5).
             eprintln!("md: {}", no_echo::shown(&e.to_string()));
+            if matches!(
+                &e,
+                CliError::Codec(md_codec::Error::WireVersionMismatch { .. })
+            ) {
+                eprintln!("note: Keep the card. Use a version of md that reads it.");
+            }
             e.exit_code()
         }
     };
@@ -1062,6 +1089,22 @@ fn validate_unspendable_key_nums_only(uk: Option<&str>) -> Result<(), CliError> 
 }
 
 fn dispatch(c: Command) -> Result<u8, CliError> {
+    #[cfg(not(feature = "json"))]
+    if matches!(
+        &c,
+        Command::Encode { json: true, .. }
+            | Command::Decode { json: true, .. }
+            | Command::Inspect { json: true, .. }
+            | Command::Bytecode { json: true, .. }
+            | Command::Compile { json: true, .. }
+            | Command::Compose { json: true, .. }
+            | Command::Descriptor { json: true, .. }
+            | Command::Address { json: true, .. }
+    ) {
+        return Err(CliError::Usage(
+            "--json requires a build with the json feature".into(),
+        ));
+    }
     match c {
         Command::Encode {
             template,
@@ -1152,6 +1195,13 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                     }
                 }
             };
+            if in_file.as_deref() == Some(std::path::Path::new("-"))
+                && template_str.lines().count() > 1
+            {
+                eprintln!(
+                    "note: stdin has multiple lines. md encode expects one template on one line."
+                );
+            }
             cmd::encode::run(cmd::encode::EncodeArgs {
                 template: &template_str,
                 out_file: out_file.as_deref(),
@@ -1325,6 +1375,9 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                     inputs.push(cmd::InputName::path("--verify-against", p));
                 }
             }
+            if phrases == ["-"] {
+                inputs.push(cmd::InputName::stdin());
+            }
             cmd::refuse_output_names_input(
                 !(emit.is_some() && out_file.is_some()),
                 out_file.as_deref(),
@@ -1348,6 +1401,8 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 template.as_deref(),
                 "descriptor",
             )?;
+            let phrases =
+                render_cards(phrases, from_mk1_file.as_deref(), verify_against.as_deref())?;
             let from_mk1 = collect_mk1(&from_mk1, from_mk1_file.as_deref())?;
             cmd::descriptor::run(cmd::descriptor::DescriptorArgs {
                 experimental,
@@ -1392,11 +1447,14 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             accept_coin_type_mismatch,
         } => {
             // FIX_bh1119_md_out_names_input S2/S3: first statement.
-            let inputs: Vec<cmd::InputName<'_>> = from_mk1_file
+            let mut inputs: Vec<cmd::InputName<'_>> = from_mk1_file
                 .as_deref()
                 .map(|p| cmd::InputName::path("--from-mk1-file", p))
                 .into_iter()
                 .collect();
+            if phrases == ["-"] {
+                inputs.push(cmd::InputName::stdin());
+            }
             cmd::refuse_output_names_input(true, None, false, &inputs)?;
             let chain = if change { 1 } else { chain };
             cmd::build::check_from_mk1_arity(
@@ -1406,6 +1464,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 template.as_deref(),
                 "address",
             )?;
+            let phrases = render_cards(phrases, from_mk1_file.as_deref(), None)?;
             let from_mk1 = collect_mk1(&from_mk1, from_mk1_file.as_deref())?;
             cmd::address::run(cmd::address::AddressArgs {
                 experimental,
