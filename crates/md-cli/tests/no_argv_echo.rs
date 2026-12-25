@@ -264,19 +264,29 @@ fn an_error_names_the_position_or_the_flag_and_never_the_text() {
     }
 }
 
+fn raw_reads(text: &str) -> Vec<&str> {
+    // Every way to read a file or standard input, as the gate's `scan` stage greps it.
+    let readers = regex::Regex::new(
+        r"read_to_string\(|io::stdin\(\)|fs::read\(|File::open\(|read_to_end\(|read_line\(|\.read\(true\)|io::\{[^}]*\bstdin\b|io::stdin\b",
+    )
+    .unwrap();
+    readers.find_iter(text).map(|m| m.as_str()).collect()
+}
+
+#[test]
+fn production_after_test_module_is_still_scanned() {
+    let source = "#[cfg(test)]\nmod tests {}\nfn load() { std::io::stdin(); }";
+    assert_eq!(raw_reads(source), ["io::stdin()"]);
+}
+
 /// md-file-content-echo: every read of a file or stdin goes through
 /// `no_echo::read_path` / `no_echo::read_stdin`, which hand the text to the
 /// scrub. A reader added elsewhere would print file text back unscrubbed.
 #[test]
 fn every_file_and_stdin_read_goes_through_no_echo() {
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let mut stack = vec![src];
+    let mut stack = vec![src.clone()];
     let mut bad = Vec::new();
-    // Every way to read a file or standard input, as the gate's `scan` stage greps it.
-    let readers = regex::Regex::new(
-        r"read_to_string\(|io::stdin\(\)|fs::read\(|File::open\(|read_to_end\(|read_line\(|\.read\(true\)|io::\{[^}]*\bstdin\b|io::stdin\b",
-    )
-    .unwrap();
     while let Some(d) = stack.pop() {
         for e in std::fs::read_dir(&d).unwrap() {
             let p = e.unwrap().path();
@@ -284,13 +294,12 @@ fn every_file_and_stdin_read_goes_through_no_echo() {
                 stack.push(p);
                 continue;
             }
-            if p.extension().is_none_or(|x| x != "rs") || p.ends_with("no_echo.rs") {
+            if p.extension().is_none_or(|x| x != "rs") || p == src.join("no_echo.rs") {
                 continue;
             }
             let text = std::fs::read_to_string(&p).unwrap();
-            let shipped = text.split("#[cfg(test)]").next().unwrap();
-            for found in readers.find_iter(shipped) {
-                bad.push(format!("{}: {}", p.display(), found.as_str()));
+            for found in raw_reads(&text) {
+                bad.push(format!("{}: {}", p.display(), found));
             }
         }
     }
