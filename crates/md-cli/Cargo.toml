@@ -38,7 +38,9 @@ clap_mangen = "0.3"
 libc = "0.2"
 regex = "1.10"
 bitcoin = { workspace = true }
-bip39 = { workspace = true }
+# `all-languages` and NFKD are for the argv warning (`src/argv_warn.rs`).
+bip39 = { workspace = true, features = ["all-languages"] }
+unicode-normalization = "0.1"
 serde = { version = "1.0", features = ["derive"], optional = true }
 serde_json = { version = "1.0", optional = true }
 miniscript = { workspace = true }

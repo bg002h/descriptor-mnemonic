@@ -260,6 +260,15 @@ fn an_error_names_the_position_or_the_flag_and_never_the_text() {
         } else {
             r.stderr.clone()
         };
+        // A phrase or an ms1 string on the command line also gets the argv warning first
+        // (`argv_secret_warning.rs`); the error after it is what this row pins.
+        let got = match got.find("\nmd: ").or_else(|| got.find("\nerror: ")) {
+            Some(i) if got.starts_with("warning: argument") => {
+                assert!(!got[..i].contains("abandon"), "md {a:?}: {got}");
+                got[i + 1..].to_string()
+            }
+            _ => got,
+        };
         assert_eq!(got, want, "md {a:?}");
     }
 }

@@ -26,6 +26,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Next release: 0.28.0
 
+### Security
+
+- An argument that holds an `ms1` string or a BIP-39 phrase is warned about on stderr, with the history purge block, on every verb. `md` takes neither; exit codes and stdout are unchanged.
+
 ### Added
 
 - `md address` and `md descriptor` compare the wallet that the key cards make together with the wallet the cards name (the wallet tie of mk1 version 1). A note says how many cards name it; a card that names other wallets only, or none, is listed. When a card names others, addresses 0 and 1 are shown to compare.
