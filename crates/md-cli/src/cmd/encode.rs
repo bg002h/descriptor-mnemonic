@@ -387,19 +387,14 @@ pub(crate) fn refuse_key_origin_contradiction(
     keys: &[ParsedKey],
     filled: &[u8],
 ) -> Result<(), CliError> {
-    // An expansion failure is not this check's error to raise; the validator
-    // that owns it reports it in its own words.
-    let Ok(expanded) = md_codec::canonicalize::expand_per_at_n(descriptor) else {
-        return Ok(());
-    };
+    // An unrelated placeholder can legitimately have no path yet. Check
+    // each supplied key against its own recorded origin independently.
+    // Missing origins are diagnosed by the existing mint checks.
     for key in keys {
-        let Some(slot) = expanded.iter().find(|e| e.idx == key.i) else {
+        let Some(path) = md_codec::validate::recorded_origin(descriptor, key.i) else {
             continue;
         };
-        let comps = &slot.origin_path.components;
-        if comps.is_empty() {
-            continue;
-        }
+        let comps = &path.components;
         let depth = usize::from(key.depth);
         if depth == 0 {
             // `parse_key` admits only depth 3 or 4; nothing to compare.
@@ -1202,6 +1197,36 @@ mod tests {
             child_number: 0,
             payload: [0u8; 65],
         }
+    }
+
+    #[test]
+    fn unresolved_placeholder_cannot_hide_another_keys_origin_mismatch() {
+        use md_codec::{OriginPath, PathComponent};
+        let mut d = crate::parse::template::parse_template(
+            "wsh(or_d(pk(@0/<0;1>/*),pk(@1/<0;1>/*)))",
+            &[],
+            &[],
+        )
+        .unwrap();
+        let path = OriginPath {
+            components: [84, 0, 0]
+                .into_iter()
+                .map(|value| PathComponent {
+                    value,
+                    hardened: true,
+                })
+                .collect(),
+        };
+        d.tlv.origin_path_overrides = Some(vec![(1, path)]);
+        assert!(matches!(
+            md_codec::canonicalize::expand_per_at_n(&d),
+            Err(md_codec::Error::MissingExplicitOrigin { idx: 0 })
+        ));
+        let mut key = key_at_depth(1, 3);
+        assert!(refuse_key_origin_contradiction(&d, std::slice::from_ref(&key), &[]).is_err());
+        key.child_number = 1 << 31;
+        refuse_key_origin_contradiction(&d, &[key], &[]).unwrap();
+        refuse_key_origin_contradiction(&d, &[], &[]).unwrap();
     }
 
     /// CONDITION 1 OF THE KEYED CLAUSE, and the only way to reach it.
