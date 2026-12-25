@@ -160,15 +160,14 @@ fn o4_read_only_dir_refuses_and_keeps_file() {
     let f = ro.join("F");
     mint(&f, T);
     std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o500)).unwrap();
-    let o = run(md_cmd(&["encode", P, "--out", s(&f)]));
+    // Keep arbitrary TMPDIR components out of argv. Otherwise a shared
+    // substring can legitimately redact part of "Permission denied".
+    let o = run(in_dir(d.path(), &["encode", P, "--out", "ro/F"]));
     std::fs::set_permissions(&ro, std::fs::Permissions::from_mode(0o700)).unwrap();
     assert_eq!(rc(&o), 32);
-    // The word before `denied` is hidden when TMPDIR shares four letters with it.
-    let said = se(&o);
-    assert!(
-        said.starts_with("md: cannot write the output: the --out file: ")
-            && said.ends_with(" denied (os error 13). It is unchanged.\n"),
-        "{said}"
+    assert_eq!(
+        se(&o),
+        "md: cannot write the output: the --out file: Permission denied (os error 13). It is unchanged.\n"
     );
     assert_eq!(std::fs::read_to_string(&f).unwrap(), CARD);
     assert_eq!(tmp_files(&ro), Vec::<String>::new());

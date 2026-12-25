@@ -582,7 +582,7 @@ Usage: md decode <STRINGS|--in <FILE>>
 
 For more information, try '--help'.
 ### R20
-$ sleep 4 | timeout 2 script -qfec 'md decode -' /dev/null | grep -c 'md: reading .* from stdin — end with Ctrl-D'
+$ sleep 7 | timeout 5 script -qfec 'md decode -' /dev/null | grep -c 'md: reading .* from stdin — end with Ctrl-D'
 exit=1
 --- stdout
 0
@@ -590,7 +590,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R21
-$ sleep 4 | timeout 2 script -qfec 'md decode -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+$ sleep 7 | timeout 5 script -qfec 'md decode -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 exit=1
 --- stdout
 0
@@ -598,7 +598,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R22
-$ sleep 4 | timeout 2 script -qfec 'md inspect --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+$ sleep 7 | timeout 5 script -qfec 'md inspect --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 exit=1
 --- stdout
 0
@@ -606,7 +606,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R23
-$ sleep 4 | timeout 2 script -qfec 'md decompose - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the descriptor from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+$ sleep 7 | timeout 5 script -qfec 'md decompose - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the descriptor from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 exit=1
 --- stdout
 0
@@ -614,7 +614,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R24
-$ sleep 4 | timeout 2 script -qfec 'md encode --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the BIP-388 template from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
+$ sleep 7 | timeout 5 script -qfec 'md encode --in -' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the BIP-388 template from stdin — end with Ctrl-D. (Or give it with --in FILE.)'
 exit=1
 --- stdout
 0
@@ -622,7 +622,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R25
-$ sleep 4 | timeout 2 script -qfec 'md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the mk1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --from-mk1-file FILE.)'
+$ sleep 7 | timeout 5 script -qfec 'md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the mk1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --from-mk1-file FILE.)'
 exit=1
 --- stdout
 0
@@ -630,7 +630,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R26
-$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; sleep 4 | timeout 2 script -qfec 'md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --verify-against FILE.)'
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; sleep 7 | timeout 5 script -qfec 'md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --verify-against FILE.)'
 exit=1
 --- stdout
 0
@@ -644,13 +644,13 @@ exit=1
 0
 --- stderr
 ### R28
-$ (sleep 1; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh; sleep 3) | timeout 3 script -qfec 'md decode -' /dev/null 2>/dev/null | grep -c md1yqpqqxqq8xtwhw4xwn4qh
+$ (sleep 1; printf '%s\n' md1yqpqqxqq8xtwhw4xwn4qh; sleep 6) | timeout 5 script -qfec 'md decode -' /dev/null 2>/dev/null | grep -c md1yqpqqxqq8xtwhw4xwn4qh
 exit=0
 --- stdout
 1
 --- stderr
 ### R29
-$ sleep 4 | timeout 2 script -qfec 'md decode - -' /dev/null | tr -d '\r' | grep -c -e 'from stdin — end with Ctrl-D' -e 'both read stdin'
+$ sleep 7 | timeout 5 script -qfec 'md decode - -' /dev/null | tr -d '\r' | grep -c -e 'from stdin — end with Ctrl-D' -e 'both read stdin'
 exit=1
 --- stdout
 0

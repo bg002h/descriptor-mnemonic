@@ -294,7 +294,14 @@ binary(cmd_encode) | binary(exit_codes) | binary(cmd_gui_schema) | test(render)'
 
 ## 7. Gate
 
-Full md CI, every job of `.github/workflows/ci.yml`@a4dbd413: `cargo nextest run --workspace --all-targets
+Use the full workflow in `.github/workflows/ci.yml` as the gate. Include `test-nightly` on a schedule or a full manual run,
+`freebsd-compile-gate` and `musl-check`. Check the separate `.github/workflows/fuzz-smoke.yml` build and the
+smoke results from a schedule or full manual run.
+For local Rust checks export `RUSTFLAGS="-D warnings"`. Run `bash ci/docs-only.test.sh`,
+`sha256sum --check --strict ci/shared-ci.sha256`, `bash ci/code-docs-check.test.sh` and
+`bash ci/code-docs-check.sh` from the repository root before Clippy.
+
+Rust checks in revision a4dbd413 include `cargo nextest run --workspace --all-targets
 --all-features --no-fail-fast` (`:65`), `cargo test --workspace --doc --all-features` (`:68`, runs R5 and R6),
 `cargo clippy --workspace --all-targets --all-features -- -D warnings` (`:143`), the `--no-default-features` builds
 (`:146-152`), the display-grouping checksum (`:173`), `cargo fmt --all --check` (`:178`), `cargo doc --workspace

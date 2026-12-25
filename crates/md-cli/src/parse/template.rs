@@ -1324,8 +1324,8 @@ fn strip_typed_checksum(template: &str) -> Result<&str, CliError> {
     if supplied != expected {
         return Err(CliError::TemplateParse(format!(
             "the checksum after `#` is wrong: expected {expected}, the BIP-380 checksum of the \
-             template before it. Check the template against its source, or leave out `#` and what \
-             follows it."
+             template before it. Use 8 lowercase letters or digits with nothing after them. \
+             Check the template against its source."
         )));
     }
     Ok(body)
@@ -3016,6 +3016,15 @@ pub fn parse_template_ext(
     let resolved = resolve_placeholders(&occs)?;
 
     let (substituted, key_map) = substitute_synthetic(template, ctx)?;
+    // NonTopLevel carries the complete Debug tree after synthetic key substitution.
+    fn parse_failure(e: miniscript::Error) -> String {
+        match e {
+            miniscript::Error::NonTopLevel(_) => {
+                "miniscript parse failed: the top level must have type B (boolean)".into()
+            }
+            other => format!("miniscript parse failed: {other}"),
+        }
+    }
     let ms_desc = if experimental {
         // Parse the tree WITHOUT `from_str`'s tr-only sanity gate, then re-apply
         // every rule except `top_unsafe` ourselves -- per leaf for `tr`, on the
@@ -3025,7 +3034,7 @@ pub fn parse_template_ext(
         let d = <MsDescriptor<DescriptorPublicKey> as miniscript::expression::FromTree>::from_tree(
             tree.root(),
         )
-        .map_err(|e| CliError::TemplateParse(format!("miniscript parse failed: {e}")))?;
+        .map_err(|e| CliError::TemplateParse(parse_failure(e)))?;
         let relaxed = miniscript::miniscript::analyzable::ExtParams::new().top_unsafe();
         // `ext_check` returns miniscript's analysis error, not `miniscript::Error`;
         // a generic helper takes whatever it is.
@@ -3066,7 +3075,7 @@ pub fn parse_template_ext(
         d
     } else {
         let d = MsDescriptor::<DescriptorPublicKey>::from_str(&substituted)
-            .map_err(|e| unsafe_or_parse(format!("miniscript parse failed: {e}")))?;
+            .map_err(|e| unsafe_or_parse(parse_failure(e)))?;
         // `from_str` runs the sanity gate for `tr` only; `md compose` refuses a
         // signature-free path under every wrapper, and `encode` must agree
         // (follow-up md-encode-keyless-template-sigless-path-not-gated). MINTING
@@ -3252,6 +3261,14 @@ fn is_bare_keypath_tr(head: &str) -> bool {
 
 #[cfg(test)]
 mod entry_tests {
+    #[test]
+    fn top_level_type_error_does_not_dump_synthetic_key() {
+        let err = parse_template("wsh(v:pk(@0/<0;1>/*))", &[], &[]).unwrap_err();
+        let text = err.to_string();
+        assert!(text.contains("top level"), "{text}");
+        assert!(!text.contains("XPub") && !text.contains("DescriptorXKey"));
+    }
+
     #[test]
     fn marker_checksum_is_checked_at_parser_entry() {
         let body = "tr(UNSPENDABLE(liana),pk(@0/<0;1>/*))";

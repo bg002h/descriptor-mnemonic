@@ -303,4 +303,5 @@ fn in_dash_r18_encode_stdin_parse_error_is_scrubbed() {
     assert_ne!(r.rc, 32, "{r:?}");
     let all = format!("{}{}", r.stdout, r.stderr);
     assert_eq!(all.matches("abandon about").count(), 0, "{all}");
+    assert!(r.stderr.contains("(not echoed)"), "{r:?}");
 }
