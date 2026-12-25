@@ -179,10 +179,12 @@ fn decode_shows_no_master_path_and_does_not_advise_path_m() {
     let (code, _, err) = run(&args);
     assert_eq!(code, 0, "{err}");
     assert!(err.contains(MISSING), "{err}");
+    // `aabbccdd` is not this key's own fingerprint, so no bare bracket.
     assert!(
-        err.contains("  @0: [aabbccdd] (origin path not on the card)"),
+        err.contains("  @0: (origin path not on the card)\n"),
         "{err}"
     );
+    assert!(!err.contains("[aabbccdd]"), "{err}");
     assert!(!err.contains("--path m"), "{err}");
     assert!(!err.contains("@0: m\n"), "{err}");
 }
@@ -195,9 +197,10 @@ fn inspect_shows_no_master_path() {
     let (code, out, err) = run(&args);
     assert_eq!(code, 0, "{err}");
     assert!(
-        out.contains("  @0: [aabbccdd] (origin path not on the card)\n"),
+        out.contains("  @0: (origin path not on the card)\n"),
         "{out}"
     );
+    assert!(!out.contains("[aabbccdd]"), "{out}");
     assert!(!out.contains("aabbccdd/m"), "{out}");
     assert!(err.contains(MISSING), "{err}");
 }

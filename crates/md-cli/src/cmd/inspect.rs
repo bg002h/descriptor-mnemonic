@@ -69,12 +69,12 @@ pub fn run(
 
     #[cfg(feature = "json")]
     if json {
-        use crate::format::json::{JsonDescriptor, JsonHash, SCHEMA};
+        use crate::format::json::{JsonHash, SCHEMA};
         let mut obj = serde_json::Map::new();
         obj.insert("schema".into(), SCHEMA.into());
         obj.insert(
             "descriptor".into(),
-            serde_json::to_value(JsonDescriptor::from(&descriptor)).unwrap(),
+            crate::format::json::card_descriptor(&descriptor),
         );
         if let Some((md1, tpl)) = &ids {
             obj.insert(
@@ -113,7 +113,7 @@ pub fn run(
         }
         println!("{}", serde_json::to_string_pretty(&obj).unwrap());
         crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());
-        crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
+        crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
         crate::output_advisory::emit_fingerprint_privacy_note(
             &descriptor,
             false,
@@ -166,6 +166,7 @@ pub fn run(
             let missing = crate::output_advisory::keyed_slots_without_origin(&descriptor);
             let unstated = crate::origin_notes::unstated_slots(&descriptor);
             let standard = crate::origin_notes::unstated_text(&descriptor).unwrap_or_default();
+            let left_out = crate::output_advisory::fingerprints_without_an_origin(&descriptor);
             for e in &expanded {
                 let path = fmt_origin_path(&e.origin_path);
                 if unstated.contains(&e.idx) {
@@ -180,7 +181,10 @@ pub fn run(
                     continue;
                 }
                 if missing.contains(&e.idx) {
-                    match e.fingerprint {
+                    match e
+                        .fingerprint
+                        .filter(|_| left_out.iter().all(|(i, _)| *i != e.idx))
+                    {
                         Some(fp) => println!(
                             "  @{}: [{}] (origin path not on the card)",
                             e.idx,
@@ -224,7 +228,7 @@ pub fn run(
     }
     print_unknown_fields(&descriptor);
     crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());
-    crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
+    crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_fingerprint_privacy_note(
         &descriptor,
         false,

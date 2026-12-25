@@ -58,6 +58,7 @@ Next release: 0.28.0
 - That warning gave `older(n)` as n blocks. It now gives the wait that the chain enforces (BIP 68: the low 16 bits, bit 22 for units of 512 seconds): `older(65680)` is 144 blocks, and `older(65536)` is no wait at all.
 - **`md compile` printed a private key or seed words given as a policy key, or as a hash, on stdout and called the output keyless.** It is refused, and the message does not repeat it.
 - `md descriptor --template` with a fingerprint and no path printed an account key as `[fingerprint]xpub`, which names it as the master key; no signer finds such a key.
+- A card with a fingerprint and no path had the same fault in `md descriptor`, `md decode` and `md inspect`. A bare `[fingerprint]` is now printed only when it is the key's own; otherwise the origin is left out and a warning names the slot and the fingerprint. Addresses are unchanged. In `--json` of a card with keys, a path the card does not carry is `null`, not `"m"`.
 - The advice for a key without an origin could not be run on a card. It now prints a whole command, and names each key that has no fingerprint; before, one fingerprint silenced it.
 - `md decode`, `md inspect`, `md address` and `md descriptor` name the real wait of an `older(n)` whose number is not the wait.
 - Commands that md prints run in a shell as printed: the `md address` line of `md decode` (its path lost its marks), and the lines of `md bytecode`, `md repair`, `md encode` for a concrete descriptor and `md descriptor --emit md1`.

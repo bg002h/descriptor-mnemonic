@@ -148,6 +148,7 @@ Example:
 ### `JsonPathDecl` (adjacent-tagged)
 - `{"tag": "Shared", "data": "m/48'/0'/0'/2'"}`
 - `{"tag": "Divergent", "data": ["m/...", "m/..."]}`
+- On a card that holds keys, a path the card does not carry is `null` in place of the string (also in `origin_path_overrides`). `"m"` there would name the master key.
 
 ### `JsonUseSitePath`
 | Field | Type |

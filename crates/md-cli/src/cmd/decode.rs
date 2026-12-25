@@ -41,12 +41,12 @@ pub fn run(
 
     #[cfg(feature = "json")]
     if json {
-        use crate::format::json::{JsonDescriptor, SCHEMA};
+        use crate::format::json::SCHEMA;
         let mut obj = serde_json::Map::new();
         obj.insert("schema".into(), SCHEMA.into());
         obj.insert(
             "descriptor".into(),
-            serde_json::to_value(JsonDescriptor::from(&descriptor)).unwrap(),
+            crate::format::json::card_descriptor(&descriptor),
         );
         if let Some(v) = crate::origin_notes::unstated_json(&descriptor) {
             obj.insert("unstated_origins".into(), v);
@@ -63,7 +63,7 @@ pub fn run(
         println!("{}", serde_json::to_string_pretty(&obj).unwrap());
         // bh-md-M5 / bh-md-I8: the no-key warning (JSON path too) and the class note.
         crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());
-        crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
+        crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
         crate::output_advisory::emit_fingerprint_privacy_note(
             &descriptor,
             false,
@@ -133,7 +133,7 @@ pub fn run(
         crate::output_advisory::OutputClass::Template,
         &mut std::io::stderr(),
     );
-    crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
+    crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_fingerprint_privacy_note(
         &descriptor,
         false,
@@ -179,6 +179,7 @@ fn emit_origins_stderr(d: &md_codec::encode::Descriptor, w: &mut impl std::io::W
     let missing = crate::output_advisory::keyed_slots_without_origin(d);
     let unstated = crate::origin_notes::unstated_slots(d);
     let standard = crate::origin_notes::unstated_text(d).unwrap_or_default();
+    let left_out = crate::output_advisory::fingerprints_without_an_origin(d);
     for e in &expanded {
         if unstated.contains(&e.idx) {
             match e.fingerprint {
@@ -193,7 +194,10 @@ fn emit_origins_stderr(d: &md_codec::encode::Descriptor, w: &mut impl std::io::W
             continue;
         }
         if missing.contains(&e.idx) {
-            match e.fingerprint {
+            match e
+                .fingerprint
+                .filter(|_| left_out.iter().all(|(i, _)| *i != e.idx))
+            {
                 Some(fp) => {
                     let hex = crate::format::text::hex(&fp);
                     let _ = writeln!(out, "  @{}: [{hex}] (origin path not on the card)", e.idx);

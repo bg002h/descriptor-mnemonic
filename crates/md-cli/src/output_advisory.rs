@@ -134,6 +134,42 @@ pub fn keyed_slots_without_origin(d: &md_codec::encode::Descriptor) -> Vec<u8> {
 /// prints for a keyed card that carries no origin path. md never guesses the
 /// path (not the master node, not the shape's standard path). stderr only.
 pub fn emit_missing_origin_warning<W: Write>(d: &md_codec::encode::Descriptor, stderr: &mut W) {
+    emit_origin_warning(d, &[], stderr);
+}
+
+/// The same warning for the verbs that show a key's origin (`descriptor`,
+/// `decode`, `inspect`): it also names each fingerprint they do not show.
+pub fn emit_shown_origin_warning<W: Write>(d: &md_codec::encode::Descriptor, stderr: &mut W) {
+    emit_origin_warning(d, &fingerprints_without_an_origin(d), stderr);
+}
+
+/// The fingerprints of a keyed card that md must not show as a key's origin:
+/// the card carries no path for the slot, and the fingerprint is not that
+/// key's own (HASH160 of the public key, first 4 bytes). `[fingerprint]key`
+/// with no path says that the key is the master key (BIP-380).
+pub fn fingerprints_without_an_origin(d: &md_codec::encode::Descriptor) -> Vec<(u8, [u8; 4])> {
+    use bitcoin::hashes::{Hash, hash160};
+    let missing = keyed_slots_without_origin(d);
+    let keys = d.tlv.pubkeys.as_deref().unwrap_or_default();
+    let is_own = |i: u8, fp: [u8; 4]| {
+        keys.iter()
+            .any(|(j, key)| *j == i && hash160::Hash::hash(&key[32..]).to_byte_array()[..4] == fp)
+    };
+    d.tlv
+        .fingerprints
+        .as_deref()
+        .unwrap_or_default()
+        .iter()
+        .filter(|(i, fp)| missing.contains(i) && !is_own(*i, *fp))
+        .copied()
+        .collect()
+}
+
+fn emit_origin_warning<W: Write>(
+    d: &md_codec::encode::Descriptor,
+    left_out: &[(u8, [u8; 4])],
+    stderr: &mut W,
+) {
     let idx = keyed_slots_without_origin(d);
     if idx.is_empty() {
         return;
@@ -143,11 +179,26 @@ pub fn emit_missing_origin_warning<W: Write>(d: &md_codec::encode::Descriptor, s
         .map(|i| format!("@{i}"))
         .collect::<Vec<_>>()
         .join(", ");
+    let omitted = if left_out.is_empty() {
+        String::new()
+    } else {
+        let list = left_out
+            .iter()
+            // Its own hex: a test includes this file by path.
+            .map(|(i, fp)| format!("@{i} (fingerprint {:08x})", u32::from_be_bytes(*fp)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!(
+            " md gives no origin for {list}: the card does not carry the path, and a \
+             fingerprint that is not the key's own cannot stand without one. A signing device \
+             may not recognise its key."
+        )
+    };
     let _ = writeln!(
         stderr,
         "warning: the origin path of {slots} is NOT on this card, and md does not guess it \
          (it is neither the master key nor assumed to be the standard path). A signer will not \
          recognise the key until the path it was derived at is supplied. Addresses do not \
-         depend on the path."
+         depend on the path.{omitted}"
     );
 }

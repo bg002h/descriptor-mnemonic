@@ -190,19 +190,28 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
     // Rendered BEFORE the `--verify-against` verdict (exit-code spec R2): a
     // `--chain` this card does not have is an invalid input (2), and it must
     // fail before a verdict is printed, never after it.
+    // A card can hold a fingerprint for a key whose path it does not carry;
+    // `[fingerprint]key` would name that key as the master key.
+    let mut shown = descriptor.clone();
+    if args.template.is_none() {
+        let left_out = crate::output_advisory::fingerprints_without_an_origin(&shown);
+        if let Some(fps) = &mut shown.tlv.fingerprints {
+            fps.retain(|f| !left_out.contains(f));
+        }
+        shown.tlv.fingerprints = shown.tlv.fingerprints.filter(|fps| !fps.is_empty());
+    }
     let rendered = if args.emit == Some(Emit::Md1) {
         None
     } else {
         Some(match args.chain {
             Some(chain) => {
-                md_codec::to_miniscript_descriptor_with_network(&descriptor, chain, args.network)?
+                md_codec::to_miniscript_descriptor_with_network(&shown, chain, args.network)?
                     .to_string()
             }
-            None => md_codec::to_miniscript_descriptor_multipath_with_network(
-                &descriptor,
-                args.network,
-            )?
-            .to_string(),
+            None => {
+                md_codec::to_miniscript_descriptor_multipath_with_network(&shown, args.network)?
+                    .to_string()
+            }
         })
     };
 
@@ -271,7 +280,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
     // rendered without guessing one, and said so loudly. (`--template` input
     // is not a card; its origin is whatever the template and --path give.)
     if args.template.is_none() {
-        crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
+        crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
     }
 
     let rendered = rendered.expect("rendered above unless --emit md1");

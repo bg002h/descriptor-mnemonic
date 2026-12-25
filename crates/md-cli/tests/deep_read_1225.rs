@@ -737,3 +737,333 @@ fn w1_a_script_with_no_standard_path_and_no_path_given_is_refused() {
         o.stderr
     );
 }
+
+// ─── W1 on a card: a fingerprint beside a path the card does not carry ──────
+
+const MULTI3: &str = "wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*))";
+/// The master fingerprint of "abandon ... about": not K84's own.
+const FOREIGN: [u8; 4] = [0x73, 0xc5, 0xda, 0x0a];
+
+fn xpub(s: &str) -> bitcoin::bip32::Xpub {
+    s.parse().unwrap()
+}
+
+/// HASH160 of the public key, first 4 bytes.
+fn own(x: &bitcoin::bip32::Xpub) -> [u8; 4] {
+    x.fingerprint().to_bytes()
+}
+
+fn hex4(fp: [u8; 4]) -> String {
+    format!("{:08x}", u32::from_be_bytes(fp))
+}
+
+/// A keyed card built through the codec, as other programs and older md wrote
+/// them: the keyless card of `template` (no path on it where the template
+/// writes none) plus the keys and fingerprints.
+fn keyed_card(template: &str, keys: &[bitcoin::bip32::Xpub], fps: &[(u8, [u8; 4])]) -> String {
+    let o = md(&["encode", template]);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let cards: Vec<&str> = o.stdout.lines().filter(|l| l.starts_with("md1")).collect();
+    let mut d = match cards.as_slice() {
+        [one] => md_codec::decode::decode_md1_string(one).unwrap(),
+        many => md_codec::chunk::reassemble(many).unwrap(),
+    };
+    d.tlv.pubkeys = Some(
+        keys.iter()
+            .enumerate()
+            .map(|(i, x)| {
+                let mut payload = [0u8; 65];
+                payload[..32].copy_from_slice(x.chain_code.as_bytes());
+                payload[32..].copy_from_slice(&x.public_key.serialize());
+                (u8::try_from(i).unwrap(), payload)
+            })
+            .collect(),
+    );
+    d.tlv.fingerprints = (!fps.is_empty()).then(|| fps.to_vec());
+    md_codec::chunk::split(&d).unwrap().join("\n")
+}
+
+/// `wpkh(...)` -> the text of each key as printed, with its bracket.
+fn printed_keys(descriptor: &str) -> Vec<String> {
+    descriptor
+        .split(['(', ')', ',', '#'])
+        .filter(|w| w.contains("pub"))
+        .map(str::to_string)
+        .collect()
+}
+
+fn origin_warnings(stderr: &str) -> usize {
+    stderr
+        .lines()
+        .filter(|l| l.starts_with("warning: the origin path of"))
+        .count()
+}
+
+#[test]
+fn w1_card_with_a_foreign_fingerprint_gets_no_origin() {
+    let card = keyed_card("wpkh(@0/<0;1>/*)", &[xpub(K84)], &[(0, FOREIGN)]);
+    let left_out = "md gives no origin for @0 (fingerprint 73c5da0a): the card does not carry \
+                    the path";
+
+    let o = md_card(&["descriptor"], &card);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(!o.stdout.contains('['), "{}", o.stdout);
+    assert!(o.stderr.contains(left_out), "{}", o.stderr);
+    assert!(
+        o.stderr
+            .contains("A signing device may not recognise its key."),
+        "{}",
+        o.stderr
+    );
+    assert!(o.stderr.contains("Addresses do not depend"), "{}", o.stderr);
+    assert_eq!(origin_warnings(&o.stderr), 1, "{}", o.stderr);
+    assert!(!o.stderr.contains("NO key origins"), "{}", o.stderr);
+
+    let o = md_card(&["inspect"], &card);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(
+        o.stdout.contains("  @0: (origin path not on the card)\n"),
+        "{}",
+        o.stdout
+    );
+    assert!(!o.stdout.contains("[73c5da0a"), "{}", o.stdout);
+    assert!(o.stderr.contains(left_out), "{}", o.stderr);
+
+    let o = md_card(&["decode"], &card);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(
+        o.stderr.contains("  @0: (origin path not on the card)\n"),
+        "{}",
+        o.stderr
+    );
+    assert!(!o.stderr.contains("[73c5da0a"), "{}", o.stderr);
+    assert!(o.stderr.contains(left_out), "{}", o.stderr);
+}
+
+#[cfg(feature = "json")]
+#[test]
+fn w1_card_json_states_an_unknown_path_as_null() {
+    let card = keyed_card("wpkh(@0/<0;1>/*)", &[xpub(K84)], &[(0, FOREIGN)]);
+    for verb in ["decode", "inspect"] {
+        let o = md_card(&[verb, "--json"], &card);
+        assert_eq!(o.code, 0, "{verb}: {}", o.stderr);
+        let v: serde_json::Value = serde_json::from_str(&o.stdout).unwrap();
+        assert_eq!(
+            v["descriptor"]["tlv"]["fingerprints"],
+            serde_json::json!([[0, "73c5da0a"]]),
+            "{verb}: {v}"
+        );
+        assert!(
+            v["descriptor"]["path_decl"]["data"].is_null(),
+            "{verb}: {v}"
+        );
+        assert!(
+            o.stderr.contains("@0 (fingerprint 73c5da0a)"),
+            "{verb}: {}",
+            o.stderr
+        );
+    }
+    let o = md_card(&["descriptor", "--json"], &card);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v: serde_json::Value = serde_json::from_str(&o.stdout).unwrap();
+    assert!(!v["descriptor"].as_str().unwrap().contains('['), "{v}");
+    assert!(
+        o.stderr.contains("@0 (fingerprint 73c5da0a)"),
+        "{}",
+        o.stderr
+    );
+}
+
+#[test]
+fn w1_card_with_its_own_fingerprint_keeps_it() {
+    let x = xpub(K84);
+    let card = keyed_card("wpkh(@0/<0;1>/*)", &[x], &[(0, own(&x))]);
+    let o = md_card(&["descriptor"], &card);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let bracket = format!("wpkh([{}]xpub", hex4(own(&x)));
+    assert!(o.stdout.starts_with(&bracket), "{}", o.stdout);
+    assert!(!o.stderr.contains("md gives no origin"), "{}", o.stderr);
+    let o = md_card(&["inspect"], &card);
+    assert!(
+        o.stdout.contains(&format!("  @0: [{}] ", hex4(own(&x)))),
+        "{}",
+        o.stdout
+    );
+}
+
+#[test]
+fn w1_card_with_several_slots_treats_each_by_itself() {
+    let keys = [xpub(K84), xpub(K48A), xpub(K48B)];
+    // @0 its own, @1 foreign, @2 none.
+    let card = keyed_card(MULTI3, &keys, &[(0, own(&keys[0])), (1, FOREIGN)]);
+    let o = md_card(&["descriptor"], &card);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let printed = printed_keys(&o.stdout);
+    assert_eq!(printed.len(), 3, "{}", o.stdout);
+    assert!(
+        printed[0].starts_with(&format!("[{}]xpub", hex4(own(&keys[0])))),
+        "{}",
+        o.stdout
+    );
+    assert!(printed[1].starts_with("xpub"), "{}", o.stdout);
+    assert!(printed[2].starts_with("xpub"), "{}", o.stdout);
+    assert!(
+        o.stderr
+            .contains("md gives no origin for @1 (fingerprint 73c5da0a):"),
+        "{}",
+        o.stderr
+    );
+    assert_eq!(origin_warnings(&o.stderr), 1, "{}", o.stderr);
+    // @2 has no fingerprint at all: the advice of W2 names it, and it alone.
+    assert!(o.stderr.contains("NO key origins for @2,"), "{}", o.stderr);
+}
+
+#[test]
+fn w1_card_with_a_fingerprint_and_a_path_is_unchanged() {
+    let card = keyed_card("wpkh(@0/84'/0'/0'/<0;1>/*)", &[xpub(K84)], &[(0, FOREIGN)]);
+    let o = md_card(&["descriptor"], &card);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(
+        o.stdout.starts_with("wpkh([73c5da0a/84'/0'/0']xpub"),
+        "{}",
+        o.stdout
+    );
+    assert!(!o.stderr.contains("md gives no origin"), "{}", o.stderr);
+    assert_eq!(origin_warnings(&o.stderr), 0, "{}", o.stderr);
+    let o = md_card(&["inspect"], &card);
+    assert!(
+        o.stdout.contains("  @0: [73c5da0a/84'/0'/0']\n"),
+        "{}",
+        o.stdout
+    );
+}
+
+/// A small fixed generator, so that a failing card can be made again.
+struct Random(u64);
+
+impl Random {
+    fn below(&mut self, n: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0 % n
+    }
+}
+
+/// Addresses 0..4 of both chains, worked out by rust-miniscript from the
+/// descriptor md printed.
+fn addresses_of(descriptor: &str) -> Vec<String> {
+    use miniscript::{Descriptor, DescriptorPublicKey};
+    let d: Descriptor<DescriptorPublicKey> = descriptor.trim().parse().unwrap();
+    let mut out = Vec::new();
+    for chain in d.into_single_descriptors().unwrap() {
+        for index in 0..4 {
+            let at = chain.derive_at_index(index).unwrap();
+            out.push(at.address(bitcoin::Network::Bitcoin).unwrap().to_string());
+        }
+    }
+    out
+}
+
+/// Addresses 0..4 of both chains as `md address` gives them.
+fn md_addresses(card: &str) -> Vec<String> {
+    ["0", "1"]
+        .iter()
+        .flat_map(|chain| {
+            let o = md_card(&["address", "--chain", chain, "--count", "4"], card);
+            assert_eq!(o.code, 0, "{}", o.stderr);
+            o.stdout.lines().map(str::to_string).collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+/// The rule on 48 random cards: a bracket only where it is true, and the
+/// addresses the same as `md address` gives, with and without fingerprints.
+/// The cards are written to the target directory, for a comparison with an
+/// older `md`.
+#[test]
+fn w1_card_random_cards_keep_their_addresses() {
+    let secp = bitcoin::secp256k1::Secp256k1::new();
+    // BIP-32 test vector 1.
+    let seed: Vec<u8> = (0u8..16).collect();
+    let master = bitcoin::bip32::Xpriv::new_master(bitcoin::Network::Bitcoin, &seed).unwrap();
+    let mut random = Random(0x1225_2026);
+    let mut written = String::new();
+    let mut seen = [0u32; 3];
+    for n in 0..48 {
+        let (head, tail, slots) = match random.below(6) {
+            0 => ("wpkh(", ")", 1),
+            1 => ("pkh(", ")", 1),
+            2 => ("sh(wpkh(", "))", 1),
+            3 => ("tr(", ")", 1),
+            4 => ("wsh(sortedmulti(2,", "))", 3),
+            _ => ("wsh(multi(1,", "))", 2),
+        };
+        // A card states a path on every slot or on none.
+        let stated = random.below(4) == 0;
+        let mut names = Vec::new();
+        let mut keys = Vec::new();
+        let mut fps = Vec::new();
+        let mut expect = Vec::new();
+        for i in 0..slots {
+            let path: bitcoin::bip32::DerivationPath =
+                format!("m/84'/0'/{}'", n * 4 + i).parse().unwrap();
+            let child = master.derive_priv(&secp, &path).unwrap();
+            let x = bitcoin::bip32::Xpub::from_priv(&secp, &child);
+            let origin = if stated {
+                format!("/84'/0'/{i}'")
+            } else {
+                String::new()
+            };
+            names.push(format!("@{i}{origin}/<0;1>/*"));
+            let kind = random.below(3);
+            let fp = match kind {
+                0 => None,
+                1 => Some(own(&x)),
+                _ => Some([
+                    0xde,
+                    0xad,
+                    u8::try_from(n).unwrap(),
+                    u8::try_from(i).unwrap(),
+                ]),
+            };
+            if !stated {
+                seen[kind as usize] += 1;
+            }
+            if let Some(fp) = fp {
+                fps.push((u8::try_from(i).unwrap(), fp));
+            }
+            expect.push(match fp {
+                Some(fp) if stated => format!("[{}/84'/0'/{i}']xpub", hex4(fp)),
+                Some(fp) if fp == own(&x) => format!("[{}]xpub", hex4(fp)),
+                _ => "xpub".to_string(),
+            });
+            keys.push(x);
+        }
+        let template = format!("{head}{}{tail}", names.join(","));
+        let card = keyed_card(&template, &keys, &fps);
+        written.push_str(&card.replace('\n', " "));
+        written.push('\n');
+
+        let o = md_card(&["descriptor"], &card);
+        assert_eq!(o.code, 0, "card {n} {template}: {}", o.stderr);
+        let printed = printed_keys(&o.stdout);
+        assert_eq!(printed.len(), expect.len(), "card {n}: {}", o.stdout);
+        for (printed, expect) in printed.iter().zip(&expect) {
+            assert!(
+                printed.starts_with(expect.as_str()),
+                "card {n} {template}: {expect} in {}",
+                o.stdout
+            );
+        }
+        let addresses = md_addresses(&card);
+        assert_eq!(addresses.len(), 8, "card {n}");
+        assert_eq!(addresses_of(&o.stdout), addresses, "card {n}: {}", o.stdout);
+        let bare = keyed_card(&template, &keys, &[]);
+        assert_eq!(md_addresses(&bare), addresses, "card {n} {template}");
+    }
+    // Each of none, own and foreign was met without a path.
+    assert!(seen.iter().all(|&s| s > 4), "{seen:?}");
+    let out = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("w1_random_cards.txt");
+    std::fs::write(out, written).unwrap();
+}

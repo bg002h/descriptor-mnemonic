@@ -176,6 +176,28 @@ impl From<&Descriptor> for JsonDescriptor {
     }
 }
 
+/// The `descriptor` member of `md decode --json` and `md inspect --json`. On a
+/// card with keys, a path the card does not carry is `null`, never `m`, which
+/// names the master key.
+pub fn card_descriptor(d: &Descriptor) -> serde_json::Value {
+    let mut v = serde_json::to_value(JsonDescriptor::from(d)).expect("serializes");
+    if d.is_wallet_policy() {
+        let unknown = |path: &mut serde_json::Value| {
+            if path == "m" {
+                *path = serde_json::Value::Null;
+            }
+        };
+        match &mut v["path_decl"]["data"] {
+            serde_json::Value::Array(paths) => paths.iter_mut().for_each(unknown),
+            shared => unknown(shared),
+        }
+        if let Some(overrides) = v["tlv"]["origin_path_overrides"].as_array_mut() {
+            overrides.iter_mut().for_each(|o| unknown(&mut o[1]));
+        }
+    }
+    v
+}
+
 #[derive(Serialize)]
 #[serde(tag = "tag", content = "data")]
 pub enum JsonPathDecl {
