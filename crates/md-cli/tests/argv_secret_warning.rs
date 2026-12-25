@@ -35,7 +35,17 @@ const MS1_WARNING: &str = "looks like a secret (an ms1 share); it is now in your
 const PHRASE_WARNING: &str = "looks like a secret (a BIP-39 phrase); it is now in your shell \
                               history. It was not taken as phrase input; the channel below names \
                               what reads it.";
-const BROKEN: &str = "A line break was typed inside that argument";
+const BROKEN: &str = "A line break was typed inside an argument of that command";
+
+/// The sentence approved for ms, with this tool's name. `PR_SET_DUMPABLE` does not hide
+/// `/proc/PID/cmdline`.
+fn seen() -> String {
+    format!(
+        "While a command runs, every user of this machine can read its arguments (`ps`, \
+         /proc/$PID/cmdline), and `{TOOL}` cannot prevent that. Your shell has ALREADY written \
+         the line to its history. If other people have accounts here, treat the secret as seen."
+    )
+}
 
 fn run(args: &[&str]) -> Output {
     Command::new(BIN)
@@ -61,12 +71,14 @@ fn warned(args: &[&str], position: usize, token: &str, warning: &str) -> String 
     assert!(e.starts_with(&head), "{what}: {e}");
     assert!(
         e.contains(&format!(
-            "sed -i '/\\b{TOOL} {}\\b/d' \"$HISTFILE\"",
+            "sed -i '/\\b{TOOL}[^[:alnum:]]\\+{}\\b/d' \"$HISTFILE\"",
             args[0]
         )),
         "{what}: {e}"
     );
     assert_eq!(e.matches("TO PURGE").count(), 1, "{what}: {e}");
+    assert_eq!(e.matches(&seen()).count(), 1, "{what}: {e}");
+    assert!(e.find(&seen()) < e.find("TO PURGE"), "{what}: {e}");
     assert_eq!(
         e.matches(BROKEN).count(),
         usize::from(token.contains('\n')),
@@ -145,7 +157,7 @@ fn a_line_break_says_what_the_sed_cannot_reach() {
     let e = warned(&["inspect", &token], 2, &token, MS1_WARNING);
     assert!(
         e.contains(
-            "  A line break was typed inside that argument: bash and zsh keep such an entry on \
+            "  A line break was typed inside an argument of that command: bash and zsh keep such an entry on \
              more than one history line, and the `sed` in the purge steps removes only the line \
              that names the command. In those steps, in place of the `sed`, open the file \
              \"$HISTFILE\" in an editor, delete every line of that entry, and save.\n  TO PURGE"
@@ -224,7 +236,7 @@ fn a_secret_typed_unquoted_is_warned_by_its_range() {
         assert_eq!(e.matches("warning: argument").count(), 1, "{e}");
         assert_eq!(e.matches("TO PURGE").count(), 1, "{e}");
         assert!(
-            e.contains(&format!("sed -i '/\\b{TOOL} inspect\\b/d'")),
+            e.contains(&format!("sed -i '/\\b{TOOL}[^[:alnum:]]\\+inspect\\b/d'")),
             "{e}"
         );
         for piece in ["abandon abandon", "sqqq", "SQQQ", "v34v", "V34V"] {
@@ -263,5 +275,100 @@ fn a_run_that_is_no_secret_stays_silent() {
             assert!(!e.contains("warning: argument"), "{args:?}: {e}");
             assert!(!e.contains("TO PURGE"), "{args:?}: {e}");
         }
+    }
+}
+
+#[test]
+fn a_line_break_in_another_argument_is_said_too() {
+    for args in [
+        ["inspect", "first\nsecond", CARD],
+        ["inspect", CARD, "first\nsecond"],
+    ] {
+        let e = err(&run(&args));
+        assert_eq!(e.matches(BROKEN).count(), 1, "{e}");
+    }
+}
+
+/// The printed pattern, run by `sed` over the ways the command can stand in a history file.
+#[cfg(unix)]
+#[test]
+fn the_pattern_reaches_other_spellings_and_the_text_says_to_look() {
+    let e = err(&run(&["inspect", CARD]));
+    let from = e.find("sed -i '").unwrap() + "sed -i '".len();
+    let pattern = &e[from..from + e[from..].find('\'').unwrap()];
+    let gone = [
+        format!("{TOOL} inspect X"),
+        format!("{TOOL}  inspect X"),
+        format!("{TOOL}\tinspect X"),
+        format!("\"{TOOL}\" inspect X"),
+        format!("{TOOL} 'inspect' X"),
+        format!("/usr/bin/{TOOL} inspect X"),
+        format!("\"/opt/bin/{TOOL}\"  \"inspect\" X"),
+    ];
+    let kept = [
+        format!("{TOOL} decode X"),
+        format!("echo {TOOL}inspect"),
+        "grep inspect notes.txt".to_string(),
+        // The recipe's own line.
+        format!("sed -i '{pattern}' \"$HISTFILE\""),
+    ];
+    let input = format!("{}\n{}\n", gone.join("\n"), kept.join("\n"));
+    let mut sed = Command::new("sed")
+        .arg(pattern)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    std::io::Write::write_all(&mut sed.stdin.take().unwrap(), input.as_bytes()).unwrap();
+    let out = sed.wait_with_output().unwrap();
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        format!("{}\n", kept.join("\n")),
+        "{pattern}"
+    );
+    let look = format!(
+        "  Then look at your history and see that the entry is gone; do not type the secret to \
+         search for it. If it is still there, run the steps again with `\\b{TOOL}\\b` as the \
+         pattern: that removes every line that names `{TOOL}`.\n"
+    );
+    assert!(e.contains(&look), "{e}");
+}
+
+#[test]
+fn a_joined_or_numbered_phrase_is_warned() {
+    for join in ["-", "_", ".", "/"] {
+        let token = PHRASE.replace(' ', join);
+        warned(&["inspect", &token], 2, &token, PHRASE_WARNING);
+    }
+    let numbered: Vec<String> = PHRASE
+        .split_whitespace()
+        .enumerate()
+        .map(|(i, w)| format!("{} {w}", i + 1))
+        .collect();
+    for token in [numbered.join(" "), numbered.join(", ").replace(" a", ". a")] {
+        warned(&["inspect", &token], 2, &token, PHRASE_WARNING);
+    }
+    let mut args = vec!["inspect"];
+    args.extend(numbered.iter().flat_map(|p| p.split(' ')));
+    let e = err(&run(&args));
+    assert!(
+        e.starts_with("warning: arguments 3 through 25 look like a secret (a BIP-39 phrase)"),
+        "{e}"
+    );
+}
+
+#[test]
+fn paths_dates_and_flags_stay_silent() {
+    for t in [
+        "/home/user/wallets/family/vault/2026/12/25/backup-card.txt",
+        "../../share/doc/notes_about_the_old_wallet.md",
+        "2026-12-25 2027-01-01 2028-02-02 2029-03-03 2030-04-04 2031-05-05",
+        "1. 2. 3. 4. 5. 6. 7. 8. 9. 10. 11. 12. 13.",
+        "wsh(multi(2,[73c5da0a/48h/0h/0h/2h]xpub/<0;1>/*,[b8688df1/48h/0h/0h/2h]xpub/<0;1>/*))",
+        "--origin-fingerprint=73c5da0a --origin-path=m/48'/0'/0'/2' --network=signet",
+        "abandon-abandon-abandon-abandon-abandon-abandon-abandon-abandon-abandon-abandon-about",
+    ] {
+        let e = err(&run(&["inspect", t]));
+        assert!(!e.contains("warning: argument"), "{t:?}: {e}");
     }
 }

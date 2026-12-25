@@ -28,7 +28,7 @@ Next release: 0.28.0
 
 ### Security
 
-- An argument that holds an `ms1` string or a BIP-39 phrase is warned about on stderr, with the history purge block, on every verb. `md` takes neither; exit codes and stdout are unchanged.
+- An argument that holds an `ms1` string or a BIP-39 phrase is warned about on stderr, with the history purge block, on every verb. `md` takes neither; exit codes and stdout are unchanged. The warning says that every user of the machine can read a running command's arguments. An earlier entry here said that `PR_SET_DUMPABLE` kept other users from reading `/proc/$PID/cmdline`: that was wrong.
 
 ### Added
 

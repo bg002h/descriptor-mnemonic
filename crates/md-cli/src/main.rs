@@ -1000,7 +1000,7 @@ fn collect_mk1(inline: &[String], file: Option<&std::path::Path>) -> Result<Vec<
 }
 
 fn main() -> ExitCode {
-    // v0.6.1: deny other-UID /proc/$PID/cmdline reads + core dumps.
+    // argv-hardening: no core dumps. It does NOT hide /proc/$PID/cmdline.
     process_hardening::set_non_dumpable();
     argv_warn::announce(&Cli::command());
     let cli = match Cli::try_parse() {

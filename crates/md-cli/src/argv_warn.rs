@@ -9,7 +9,10 @@ use unicode_normalization::UnicodeNormalization;
 const TOOL: &str = "md";
 const PHRASE_RUN: usize = 12;
 
-const LINE_BREAK: &str = "A line break was typed inside that argument: bash and zsh keep such an \
+/// The sentence approved for ms, with this tool's name. It stands before the purge steps.
+const SEEN: &str = "While a command runs, every user of this machine can read its arguments (`ps`, /proc/$PID/cmdline), and `md` cannot prevent that. Your shell has ALREADY written the line to its history. If other people have accounts here, treat the secret as seen.";
+
+const LINE_BREAK: &str = "A line break was typed inside an argument of that command: bash and zsh keep such an \
 entry on more than one history line, and the `sed` in the purge steps removes only the line that names the \
 command. In those steps, in place of the `sed`, open the file \"$HISTFILE\" in an editor, delete every line \
 of that entry, and save.";
@@ -42,10 +45,13 @@ fn holds_ms1(raw: &str) -> bool {
 
 /// The words of one argument, as the lists spell them.
 fn words(raw: &str) -> impl Iterator<Item = String> + '_ {
-    raw.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ':' | '='))
-        .map(|w| w.trim_matches(|c: char| c.is_ascii_punctuation()))
-        .filter(|w| !w.is_empty())
-        .map(|w| w.nfkd().collect::<String>().to_lowercase())
+    raw.split(|c: char| {
+        c.is_whitespace() || matches!(c, ',' | ';' | ':' | '=' | '-' | '_' | '.' | '/')
+    })
+    .map(|w| w.trim_matches(|c: char| c.is_ascii_punctuation()))
+    // A numbered list is still a phrase: a plain number does not end the run.
+    .filter(|w| !w.is_empty() && !w.bytes().all(|b| b.is_ascii_digit()))
+    .map(|w| w.nfkd().collect::<String>().to_lowercase())
 }
 
 /// [`PHRASE_RUN`] or more words of one BIP-39 list in a row, anywhere in the argument.
@@ -144,7 +150,7 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     };
     let mut out = String::new();
     let mut channels: Vec<String> = Vec::new();
-    let mut broken = false;
+    let broken = argv.iter().skip(1).any(|a| a.contains('\n'));
     let describe = |ms1: bool| {
         if ms1 {
             (
@@ -182,7 +188,6 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
         if ms1 || holds_phrase(arg) {
             let n = arg.chars().count();
             warn(format!("argument {position} ({n} characters) looks"), ms1);
-            broken |= arg.contains('\n');
             found = true;
         }
     }
@@ -193,7 +198,6 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
             .or_else(|| phrase_run(argv).map(|r| (r, false)));
         if let Some(((first, last), ms1)) = run {
             warn(format!("arguments {first} through {last} look"), ms1);
-            broken |= argv[first..=last].iter().any(|a| a.contains('\n'));
         }
     }
     if out.is_empty() {
@@ -204,12 +208,27 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
         out.push_str(&format!("        {c}\n"));
     }
     out.push('\n');
+    out.push_str(&format!("  {SEEN}\n"));
     if broken {
         out.push_str(&format!("  {LINE_BREAK}\n"));
     }
-    for l in mnemonic_io_lib::remedy::history_purge_block(&surface).lines() {
+    // The command may have been typed with several blanks, quoted, or by its full path. No
+    // quote character stands in the pattern: the recipes quote it with one.
+    let pattern = surface.replace(' ', r"[^[:alnum:]]\+");
+    for l in mnemonic_io_lib::remedy::history_purge_block(&pattern).lines() {
         out.push_str(&format!("  {l}\n"));
     }
+    out.push_str(
+        "  Then look at your history and see that the entry is gone; do not type the secret to \
+         search for it.",
+    );
+    if surface != TOOL {
+        out.push_str(&format!(
+            " If it is still there, run the steps again with `\\b{TOOL}\\b` as the pattern: that \
+             removes every line that names `{TOOL}`."
+        ));
+    }
+    out.push('\n');
     Some(out)
 }
 
