@@ -137,20 +137,24 @@ pub fn compile_policy_to_template(
     unspendable_key: Option<&str>,
 ) -> Result<String, CompileError> {
     use miniscript::policy::concrete::Policy;
+    if let Some(key) = unspendable_key {
+        if matches!(ctx, ScriptContext::SegwitV0) {
+            return Err(CompileError::Compile(
+                "an internal key is only valid in tap context".into(),
+            ));
+        }
+        if key != crate::parse::template::NUMS_H_POINT_X_ONLY_HEX {
+            return Err(CompileError::Compile(
+                "the fallback key must be the BIP-341 NUMS point".into(),
+            ));
+        }
+    }
     let expr = canonical_tails(expr);
     let policy: Policy<String> = expr
         .parse()
         .map_err(|e| CompileError::Parse(format!("{e}")))?;
     match ctx {
         ScriptContext::SegwitV0 => {
-            // wsh() has no internal-key concept; unspendable_key is silently
-            // ignored. The CLI layer rejects the flag for --context segwitv0
-            // before reaching here, but the assertion guards programmatic
-            // callers in debug builds.
-            debug_assert!(
-                unspendable_key.is_none(),
-                "unspendable_key must be None for SegwitV0; CLI should reject upstream"
-            );
             check_or_depth(or_depth(&policy), "the policy")?;
             let ms = policy
                 .compile::<miniscript::Segwitv0>()
@@ -192,6 +196,19 @@ pub fn compile_policy_to_template(
 mod tests {
     use super::*;
     use crate::parse::template::NUMS_H_POINT_X_ONLY_HEX;
+
+    #[test]
+    fn compiler_rejects_non_nums_fallback_internally() {
+        assert!(compile_policy_to_template("pk(@0)", ScriptContext::Tap, Some("@1")).is_err());
+        assert!(
+            compile_policy_to_template(
+                "pk(@0)",
+                ScriptContext::SegwitV0,
+                Some(NUMS_H_POINT_X_ONLY_HEX)
+            )
+            .is_err()
+        );
+    }
 
     /// The expected templates below are written with bare `@N` for
     /// readability; the compiler emits each with BIP-388's canonical tail
