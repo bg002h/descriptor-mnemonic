@@ -45,6 +45,175 @@ fn md(args: &[&str]) -> Out {
     run(Command::new(env!("CARGO_BIN_EXE_md")).args(args), "")
 }
 
+/// `line` as a shell reads it, with this `md` first on PATH and the current
+/// directory empty.
+#[cfg(unix)]
+fn sh(line: &str) -> Out {
+    let bin = std::path::Path::new(env!("CARGO_BIN_EXE_md"))
+        .parent()
+        .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    run(
+        Command::new("sh")
+            .arg("-c")
+            .arg(line)
+            .current_dir(dir.path())
+            .env("PATH", format!("{}:/usr/bin:/bin", bin.display())),
+        "",
+    )
+}
+
+/// The stdout of `md encode` for a template with keys, which must succeed.
+fn mint(template: &str, keys: &[&str], extra: &[&str]) -> String {
+    let keys: Vec<String> = keys
+        .iter()
+        .enumerate()
+        .map(|(i, k)| format!("@{i}={k}"))
+        .collect();
+    let mut args = vec!["encode", template];
+    for k in &keys {
+        args.extend(["--key", k]);
+    }
+    args.extend(extra);
+    let o = md(&args);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    o.stdout
+}
+
+/// `md <args> -`, the card on stdin.
+fn md_card(args: &[&str], card: &str) -> Out {
+    let mut args = args.to_vec();
+    args.push("-");
+    run(Command::new(env!("CARGO_BIN_EXE_md")).args(&args), card)
+}
+
+/// The descriptor without its `[fingerprint/path]` brackets and checksum.
+fn without_origins(descriptor: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0;
+    for c in descriptor.trim().split('#').next().unwrap().chars() {
+        match c {
+            '[' => depth += 1,
+            ']' => depth -= 1,
+            _ if depth == 0 => out.push(c),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The command `md descriptor` printed on stderr, if it printed one.
+fn printed_command(stderr: &str) -> Option<&str> {
+    stderr
+        .lines()
+        .map(str::trim)
+        .find(|l| l.starts_with("md descriptor --template"))
+}
+
+/// Run the printed command in a shell, with each `<8 hex>` filled, and check
+/// that it gives the card's own descriptor plus the origins.
+#[cfg(unix)]
+fn command_runs(card: &str, extra: &[&str], fps: &[&str], path: &str) {
+    let mut args = vec!["descriptor", "--chain", "0"];
+    args.extend(extra);
+    let o = md_card(&args, card);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let mut line = printed_command(&o.stderr)
+        .unwrap_or_else(|| panic!("no command is printed: {}", o.stderr))
+        .to_string();
+    for fp in fps {
+        line = line.replacen("<8 hex>", fp, 1);
+    }
+    let again = sh(&line);
+    assert_eq!(again.code, 0, "{line}\n{}", again.stderr);
+    assert_eq!(
+        without_origins(&again.stdout),
+        without_origins(&o.stdout),
+        "{line}"
+    );
+    for fp in fps {
+        let origin = format!("[{fp}/{path}");
+        assert!(again.stdout.contains(&origin), "{line}\n{}", again.stdout);
+    }
+}
+
+// ── W2, W3: the advice for a key without an origin ───────────────────────
+
+/// `m/84'/1'/0'` on a test network.
+const TPUB: &str = "tpubDC9Go1KDateW3gS8VXZ6DD1Xu7PgoTdPcf1MX9Z6qVLiHbaeDJ78swPyuQ8YQY19QjtrzkfkZSXwqCcb7XArtid1iLq8Vy55Ydfm4giZh6X";
+const HASH: &str = "0000000000000000000000000000000000000000000000000000000000000001";
+
+#[cfg(unix)]
+#[test]
+fn w2_the_command_printed_for_a_card_runs_and_gives_the_origins() {
+    let two = ["73c5da0a", "c0ffee11"];
+    let card = mint(MULTI, &[K48A, K48B], &[]);
+    command_runs(&card, &[], &two, "48'/0'/0'/2']xpub");
+}
+
+#[cfg(unix)]
+#[test]
+fn w2_the_printed_command_keeps_the_flags_the_wallet_needs() {
+    let three = ["73c5da0a", "c0ffee11", "d00dfeed"];
+    let liana = "tr(UNSPENDABLE(liana),{multi_a(2,@0/48'/0'/0'/2'/<0;1>/*,\
+                 @1/48'/0'/0'/2'/<0;1>/*),and_v(v:pk(@2/84'/0'/0'/<0;1>/*),older(144))})";
+    command_runs(&mint(liana, &[K48A, K48B, K84], &[]), &[], &three, "");
+
+    let bearer = format!("tr(@0/<0;1>/*,and_v(v:sha256({HASH}),older(144)))");
+    let card = mint(&bearer, &[K84], &["--path", "bip84", "--experimental"]);
+    command_runs(&card, &[], &["73c5da0a"], "84'/0'/0']xpub");
+
+    let card = mint("wpkh(@0/<0;1>/*)", &[TPUB], &["--network", "signet"]);
+    command_runs(
+        &card,
+        &["--network", "signet"],
+        &["73c5da0a"],
+        "84'/1'/0']tpubD",
+    );
+}
+
+#[test]
+fn w2_no_command_is_printed_where_none_would_run() {
+    // `--key` takes a path of 3 or 4 steps; this card records 5.
+    let five = "wsh(sortedmulti(2,@0/48'/0'/0'/2'/0/<0;1>/*,@1/48'/0'/0'/2'/0/<0;1>/*))";
+    // A card from before md filled the path: it records none.
+    let mut old = md_codec::decode::decode_md1_string("md1pqqgqpsqw3qj3kpgceney").unwrap();
+    let x: bitcoin::bip32::Xpub = K84.parse().unwrap();
+    let mut payload = [0u8; 65];
+    payload[..32].copy_from_slice(x.chain_code.as_bytes());
+    payload[32..].copy_from_slice(&x.public_key.serialize());
+    old.tlv.pubkeys = Some(vec![(0, payload)]);
+    let old = md_codec::chunk::split(&old).unwrap().join("\n");
+
+    for card in [mint(five, &[K48A, K48B], &[]), old] {
+        let o = md_card(&["descriptor", "--chain", "0"], &card);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert!(o.stderr.contains("NO key origins for @0"), "{}", o.stderr);
+        assert!(printed_command(&o.stderr).is_none(), "{}", o.stderr);
+        assert!(!o.stderr.contains("Pass --fingerprint"), "{}", o.stderr);
+    }
+}
+
+#[test]
+fn w3_one_key_without_an_origin_is_named() {
+    let one = mint(MULTI, &[K48A, K48B], &["--fingerprint", "@0=73c5da0a"]);
+    let o = md_card(&["descriptor", "--chain", "0"], &one);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    assert!(o.stderr.contains("NO key origins for @1"), "{}", o.stderr);
+    let full = mint(
+        MULTI,
+        &[K48A, K48B],
+        &[
+            "--fingerprint",
+            "@0=73c5da0a",
+            "--fingerprint",
+            "@1=c0ffee11",
+        ],
+    );
+    let o = md_card(&["descriptor", "--chain", "0"], &full);
+    assert!(!o.stderr.contains("NO key origins"), "{}", o.stderr);
+}
+
 // ── W1: a fingerprint without a path ─────────────────────────────────────
 
 #[test]

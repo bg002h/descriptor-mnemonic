@@ -288,11 +288,19 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
     // Not a refusal: a watch-only descriptor is a legitimate thing to want,
     // and `md descriptor` is how you get one. It is a warning because the
     // artifact does less than the help says.
-    if !rendered.contains('[') {
+    //
+    // Per key, not "no `[` anywhere": one key without an origin is one signer
+    // that cannot sign. For a card the remedy is a whole command, since
+    // `--fingerprint` does not go with a card.
+    let slots = crate::origin_notes::slots_without_fingerprint(&descriptor);
+    if !slots.is_empty() {
+        let from_card = args.template.is_none();
+        let command = from_card
+            .then(|| origin_command(&descriptor, &rendered, &args))
+            .flatten();
         eprintln!(
-            "warning: this descriptor carries NO key origins, so no signer can match a key to \
-             its own master fingerprint — it will import and watch, but it cannot be signed. \
-             Pass --fingerprint '@i=<8 hex>' per key to emit [fingerprint/path] origins."
+            "{}",
+            crate::origin_notes::no_origin_text(&slots, from_card, command.as_deref())
         );
     }
 
@@ -384,6 +392,88 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
         &mut std::io::stderr(),
     );
     Ok(verify_exit.unwrap_or(0))
+}
+
+/// The command that writes a card's key origins, with `<8 hex>` left for each
+/// fingerprint the card does not hold. The same inputs are built here first, so
+/// that a command md prints is one it runs: `None` where `--key` or the template
+/// would be refused (a card with no path, or a path that is not 3 or 4 steps).
+fn origin_command(d: &Descriptor, rendered: &str, args: &DescriptorArgs<'_>) -> Option<String> {
+    if !d.tlv.unknown.is_empty() {
+        return None;
+    }
+    let template = crate::format::text::descriptor_to_template(d).ok()?;
+    let slots = md_codec::canonicalize::expand_per_at_n(d).ok()?;
+    let printed: Vec<(&str, Vec<u8>)> = rendered
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter_map(|w| Some((w, bitcoin::base58::decode_check(w).ok()?)))
+        .filter(|(_, bytes)| bytes.len() == 78)
+        .collect();
+
+    let mut keys = Vec::new();
+    let mut words = Vec::new();
+    for slot in &slots {
+        let i = slot.idx;
+        let path = md_codec::validate::recorded_origin(d, i)?;
+        let path = crate::origin_notes::path_text(path).replace('\'', "h");
+        let path = path.strip_prefix('m')?;
+        let payload = slot.xpub?;
+        let (xpub, _) = printed.iter().find(|(_, bytes)| bytes[13..] == payload)?;
+        let fp = slot
+            .fingerprint
+            .map(|f| format!("{:08x}", u32::from_be_bytes(f)));
+        let dry_fp = fp.as_deref().unwrap_or("00000000");
+        keys.push(format!("@{i}=[{dry_fp}{path}]{xpub}"));
+        let fp = fp.as_deref().unwrap_or("<8 hex>");
+        words.push(format!(" --key '@{i}=[{fp}{path}]{xpub}'"));
+    }
+
+    let builds = |experimental: bool| {
+        let Ok(again) = build_descriptor(&DescriptorInput {
+            experimental,
+            phrases: &[],
+            template: Some(&template),
+            keys: &keys,
+            fingerprints: &[],
+            path: None,
+            network: args.network,
+            cmd: "descriptor",
+        }) else {
+            return false;
+        };
+        let Ok(again_slots) = md_codec::canonicalize::expand_per_at_n(&again) else {
+            return false;
+        };
+        again.tree == d.tree
+            && again_slots.len() == slots.len()
+            && again_slots.iter().zip(&slots).all(|(a, b)| {
+                a.origin_path == b.origin_path
+                    && a.use_site_path == b.use_site_path
+                    && a.xpub == b.xpub
+            })
+            && (args.allow_invalid_miniscript || md_codec::policy_shape::policy_type_checks(&again))
+    };
+    let experimental = [false, true].into_iter().find(|&e| builds(e))?;
+
+    let mut command = format!(
+        "md descriptor --template {}",
+        crate::cmd::decompose::sh_quote(&template)
+    );
+    command.extend(words);
+    if experimental {
+        command.push_str(" --experimental");
+    }
+    if args.allow_invalid_miniscript {
+        command.push_str(" --allow-invalid-miniscript");
+    }
+    if args.accept_coin_type_mismatch {
+        command.push_str(" --accept-coin-type-mismatch");
+    }
+    if let Some(chain) = args.chain {
+        command.push_str(&format!(" --chain {chain}"));
+    }
+    command.push_str(&format!(" --network {}", args.network_str));
+    Some(command)
 }
 
 /// R3 — resolve `--verify-against`'s argument into a `Descriptor`. An

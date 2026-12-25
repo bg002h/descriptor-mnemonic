@@ -161,7 +161,7 @@ fn key_block(d: &Decomposition) -> Vec<String> {
 /// hardened step. The `'\''` idiom — close, escaped quote, reopen — is the
 /// portable way out, and `emit_commands_route1_line_actually_runs` executes
 /// the result rather than eyeballing it.
-fn sh_quote(s: &str) -> String {
+pub(crate) fn sh_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
 
