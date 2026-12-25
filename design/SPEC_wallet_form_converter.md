@@ -325,9 +325,10 @@ wallet's tie T (`compute_wallet_tie`). The verdict is on the wallet that
 all keys make together, never on one card:
 
 - V1: a card names T. A note names the cards that do; a card that names
-  other wallets, or none, is listed (a key can be in two wallets).
+  other wallets, or none, is listed (a key can be in two wallets). If one
+  names others, addresses 0 and 1.
 - V2: cards are tied and none names T. Refused, exit 2, nothing on stdout;
-  with `--accept-tie-mismatch` a warning and the output.
+  with `--accept-tie-mismatch` a warning, the output, and addresses 0 and 1.
 - V3: no card is tied. A warning, and addresses 0 and 1.
 
 A wallet with no address has no T, and md refuses it as before. The texts
@@ -339,9 +340,9 @@ id and could only warn.)
 the composed result must match the input descriptor's own derivation
 (automated; mismatch is an internal error). Split set WITH a keyed card
 supplied: the two compositions must be SPEND-EQUAL (the acceptance's
-relation (a); the checker ships in P2). Otherwise: address 0 printed on
-stderr (stdout stays the machine contract) with the standing
-instruction *"compare against your wallet software before trusting"* —
+relation (a); the checker ships in P2). Otherwise: address 0, and address 1
+where B1 says so, on stderr (stdout stays the machine contract) with the
+standing instruction *"compare against your wallet software before trusting"* —
 this SURFACES the CE-1 residue for human comparison. With tied cards B1
 refuses CE-1; with untied cards nothing in this engine can catch it alone.
 

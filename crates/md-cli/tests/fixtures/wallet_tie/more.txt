@@ -19,7 +19,7 @@ seat @5=20297
 exit 2
 line md: seating refused: cards 48a8e (names 8a40d8b9) and ba445 (names 8a40d8b9, f389c916) carry the SAME ~
 
-set 1: tap: right; V5 V1
+set 1: tap: right; V5 V1, others
 template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{{sortedmulti_a(2,@0/87'/1'/0'/<0;1>/*,@1/87'/1'/0'/<0;1>/*),{pk(@2/270028'/1'/0'/<0;1>/*),and_v(v:pk(@3/48'/1'/0'/3'/<0;1>/*),older(65535))}},{pk(@4/87'/1'/0'/<0;1>/*),and_v(v:pk(@5/48'/1'/0'/3'/<0;1>/*),after(1893456000))}})
 mk1 mk1pp76swzqpcq5qr977zuf72p5lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8e72zspe90wj97lhlyyy9096hty2459ywmk9dthdtza22
 mk1 mk1pp76swzpwj9j2a47w4zjfrj6hhddghfmmgldacgrte9jnkmzrmkgx9a0x7j0jmna6479y04dem8up58fusf86c2uwap0vz562yn85zt6zdwz
@@ -39,9 +39,10 @@ exit 0
 line note: the keys make wallet 04c59090, and 2 of 6 key cards name it: 7f02b, e5149
 line note: key card 0f31a names no wallet; its key is one of this wallet's
 line note: key card 327db names no wallet; its key is one of this wallet's
-line warning: key card 10672 names another wallet (400cbef0), not the one that these keys make. That is right only if its key is also used in wallet 04c59090. Compare the first address with one you know before you trust it.
-line warning: key card f6a0e names another wallet (400cbef0), not the one that these keys make. That is right only if its key is also used in wallet 04c59090. Compare the first address with one you know before you trust it.
+line warning: key card 10672 names another wallet (400cbef0), not the one that these keys make. That is right only if its key is also used in wallet 04c59090. Compare the first two addresses with ones you know before you trust it.
+line warning: key card f6a0e names another wallet (400cbef0), not the one that these keys make. That is right only if its key is also used in wallet 04c59090. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1pdqvnx92vacl9nc7tvj3t9x3xcpn9qum53eq6mf0gg758fu02m40qaqgp5q — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1ppp7353phuherxuxgm6kl7pfqq52zws6l0gs608l9a4lfzd3v8slqnmxhaj — compare against your wallet software before trusting.
 address tb1pdqvnx92vacl9nc7tvj3t9x3xcpn9qum53eq6mf0gg758fu02m40qaqgp5q
 address tb1ppp7353phuherxuxgm6kl7pfqq52zws6l0gs608l9a4lfzd3v8slqnmxhaj
 
@@ -504,7 +505,7 @@ mk1 mk1ppp2hlppe8w275qmqwyww40kgsuqh25fz34xzmlxcnad8je8fhnn9d7kl9q30g0jvwr82z40l
 exit 2
 line md: seating refused: this card set has 12 complete candidate assignments~
 
-set 22: seat: right, --seat right; V1
+set 22: seat: right, --seat right; V1, others
 template wsh(or_d(pk(@0/48'/1'/0'/3'/<0;1>/*),and_v(v:pk(@1/48'/1'/0'/3'/<0;1>/*),older(144))))
 mk1 mk1ppfm8qpqpgqhyvshhtlqfvyqszqq3qvqszqq3qyqszqq3quqszqqspp4sl8a7k9vrh3hx5jq5l9vf0kfsd7g6czj6pztz8vqn0av7uyvz603
 mk1 mk1ppfm8qpp45w6dnwh4f9xl8agc42u2m76q2t4c2aal7h4q04g5m49fu4f3dl5hlntqrxmwztje890mjfqxvxh5nkwqfcq67nxc5sc44l59zh
@@ -514,8 +515,9 @@ seat @1=5bfc8
 seat @0=4ece0
 exit 0
 line note: the keys make wallet 723217ba, and 1 of 2 key cards name it: 4ece0
-line warning: key card 5bfc8 names another wallet (cf0acf00), not the one that these keys make. That is right only if its key is also used in wallet 723217ba. Compare the first address with one you know before you trust it.
+line warning: key card 5bfc8 names another wallet (cf0acf00), not the one that these keys make. That is right only if its key is also used in wallet 723217ba. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1ql4ccyj6ufcehk2kef6xkcn3gver8df6ma9rgjmyjny3s7nm5ku6qpek6rk — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1qjtv2ck04k2wn485nfeswc3ahs32uz2e2a4nddrlfls2dcmkl4uqsrwfff5 — compare against your wallet software before trusting.
 address tb1ql4ccyj6ufcehk2kef6xkcn3gver8df6ma9rgjmyjny3s7nm5ku6qpek6rk
 address tb1qjtv2ck04k2wn485nfeswc3ahs32uz2e2a4nddrlfls2dcmkl4uqsrwfff5
 
@@ -672,7 +674,7 @@ line note: address 1 (chain 0, index 1) is tb1pq8tl4yxelpj5zxx43x02dk4n7h6nxh2p7
 address tb1pg34esljk7k5v5vnneh79mfhj8esvy5g4kwjxlzprry3a0as0wjvqene6ct
 address tb1pq8tl4yxelpj5zxx43x02dk4n7h6nxh2p78gtnujr5n76sv7smzss5mr0xh
 
-set 32: tap: swapped; V1
+set 32: tap: swapped; V1, others
 template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(2,@0/84'/1'/0'/<0;2>/*,@1/84'/1'/0'/<0;2>/*))
 fingerprint @1=7973076e
 mk1 mk1ppuxa2ppjm3rmfpkdlac0v3u5e7l9ctqmvg4d6lts0jn97gwdnvyutngqmsm4f46su0mp07rwfsyq
@@ -681,8 +683,9 @@ mk1 mk1ppfkjnppp3ncungt5xukl00cww2mypeeecxg9vp9lqwtnvwfaua8m8jlp3x62vdrcp8hwnn78
 mk1 mk1ppuxa2pqpcq54u3fj84lqtkjzvzrtp7007kv2tyaxckcwnm958vxxx3m43ugffdz8vcm8xcmqs23xa8dfzwzd0rsxupqjyzk53thj562rngf
 exit 0
 line note: the keys make wallet 4af22991, and 1 of 2 key cards name it: e1baa
-line warning: key card 4da53 names another wallet (b279e371), not the one that these keys make. That is right only if its key is also used in wallet 4af22991. Compare the first address with one you know before you trust it.
+line warning: key card 4da53 names another wallet (b279e371), not the one that these keys make. That is right only if its key is also used in wallet 4af22991. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1py5cr2xym2c7kwxqzjpmpz4ts72nff76837q365390qtvfer9ex7qujfdch — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1pcy3pry29ns5sc3f49yy7f779ljwru3hwhf323u7sdyqndfe4e45s9cqdna — compare against your wallet software before trusting.
 address tb1py5cr2xym2c7kwxqzjpmpz4ts72nff76837q365390qtvfer9ex7qujfdch
 address tb1pcy3pry29ns5sc3f49yy7f779ljwru3hwhf323u7sdyqndfe4e45s9cqdna
 
@@ -754,7 +757,7 @@ seat @4=556b9
 seat @8=e1a40
 seat @6=3705e
 exit 2
-line md: seating refused: 15 key cards for 14 places. By the wallet they name: none: 6d15f, 76422, 5ff36, e3e85, d7713, 3705e, 4d145, 0591a, 9896c, 55443, 556b9, e1a40, 89a16, 55439, f5c60. None names its wallet, so md cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try 14 cards at a time and compare the first address with one you know.
+line md: seating refused: 15 key cards for 14 places. By the wallet they name: none: 6d15f, 76422, 5ff36, e3e85, d7713, 3705e, 4d145, 0591a, 9896c, 55443, 556b9, e1a40, 89a16, 55439, f5c60. None names its wallet, so md cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try 14 cards at a time and compare the first two addresses with ones you know.
 
 set 34: seat: swapped, --seat any; N1
 template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{pk(@0/48'/1'/0'/3'/<0;1>/*),multi_a(3,@1/48'/1'/0'/3'/<0;1>/*,@2/48'/1'/0'/3'/<0;1>/*,@3/48'/1'/0'/2'/<0;1>/*,@4/48'/1'/0'/2'/<0;1>/*)})
@@ -1096,7 +1099,7 @@ accept
 exit 2
 line md: seating refused: this card set admits more than 720~
 
-set 48: tap: right, --seat any; V1
+set 48: tap: right, --seat any; V1, others
 template tr(@0/48'/1'/1'/2'/<0;1>/*,and_v(v:pk(@1/48'/1'/1'/2'/<0;1>/*),older(1)))
 mk1 mk1ppay07zqpcqc4kzgzs2cxaq6lcztpqyqsqygrqyqsqygrqyqsqyg9qyqsqyqgdv8eu207kmjhkjg8achd3eypuc0j52qzml5swf843jumnar
 mk1 mk1ppay07zpjfmtgrrxzlv087cec5ga65um8re0yvczwf437523ch0t0cwthljg74axfqy7vr6r4p0lge5l34mycxq43jhwjwtwgqpludpjlj78
@@ -1108,8 +1111,9 @@ accept
 seat @0=1efe8
 exit 0
 line note: the keys make wallet eaad11bf, and 1 of 2 key cards name it: 1efe8
-line warning: key card e91fe names another wallet (8ad84814), not the one that these keys make. That is right only if its key is also used in wallet eaad11bf. Compare the first address with one you know before you trust it.
+line warning: key card e91fe names another wallet (8ad84814), not the one that these keys make. That is right only if its key is also used in wallet eaad11bf. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1p5slcnpe6eq5qwksjy2hywzenv785jgg0e4r74n30cu3afmpvha2sgaz3nn — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1p573hvkf5h6mtqxu4exz32z6zak8eftucrsv8962v8yelrqvdjf4sm092ae — compare against your wallet software before trusting.
 address tb1p5slcnpe6eq5qwksjy2hywzenv785jgg0e4r74n30cu3afmpvha2sgaz3nn
 address tb1p573hvkf5h6mtqxu4exz32z6zak8eftucrsv8962v8yelrqvdjf4sm092ae
 
@@ -1222,7 +1226,7 @@ line note: address 1 (chain 0, index 1) is tb1ph0uyn7yj6zhufl2pflwn9qlqjvrlpg5n4
 address tb1p0nu8h4ryln9d42tnyqwuj940y2pjx438jexuumwkrtyaf3c948wqpddkks
 address tb1ph0uyn7yj6zhufl2pflwn9qlqjvrlpg5n4x3ys7ll6z58pu2k08vquvzwtt
 
-set 55: shared ids: swapped; V5 V1
+set 55: shared ids: swapped; V5 V1, others
 template wsh(thresh(4,pk(@0/270028'/1'/0'/*),s:pk(@1/270028'/1'/0'/*),s:pk(@2/270028'/1'/0'/*),s:pk(@3/270028'/1'/0'/*),s:pk(@4/270028'/1'/0'/*)))
 mk1 mk1pp2sepppg4dj4y4f74uzr6z7hu06qzgrkns4rfkp70sddhrjsquy3kfulpn2ja4lm5465zl489qgw9v8c2e5l0fztc9u4rqggfyxjnatr
 mk1 mk1ppzg69pqp3ya26rrlcpue0vssqygrqyqsqygpqyqsqyqgdv8ead4n3r4mzqhcjtdsmfshypk8xffr6k494cztrw345d7gurytfr5f6k62uxa
@@ -1238,8 +1242,9 @@ exit 0
 line note: the keys make wallet 98ad77f4, and 2 of 5 key cards name it: 54321#3, 54321#4
 line note: key card 12345 names no wallet; its key is one of this wallet's
 line note: key card 54321#2 names no wallet; its key is one of this wallet's
-line warning: key card 54321#1 names another wallet (1b1ae653), not the one that these keys make. That is right only if its key is also used in wallet 98ad77f4. Compare the first address with one you know before you trust it.
+line warning: key card 54321#1 names another wallet (1b1ae653), not the one that these keys make. That is right only if its key is also used in wallet 98ad77f4. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1qywfaf9z0lmvl8eqw672ewld2lfrhvnx86l2vzwdyc6qzrc46kayqun96gg — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1qd75y9kgckx4jvplx4wfu6manffxjp84uznmmhwp6enjp2kk0exws9ededy — compare against your wallet software before trusting.
 address tb1qywfaf9z0lmvl8eqw672ewld2lfrhvnx86l2vzwdyc6qzrc46kayqun96gg
 address tb1qd75y9kgckx4jvplx4wfu6manffxjp84uznmmhwp6enjp2kk0exws9ededy
 
@@ -1386,7 +1391,7 @@ seat @0=542d1
 exit 2
 line md: ~
 
-set 62: typed: groups; V1
+set 62: typed: groups; V1, others
 template wsh(thresh(2,pk(@0/84'/1'/0'/<0;1>/*),s:pk(@1/270028'/1'/0'/<0;1>/*)))
 mk1 mk1pp8cycpqpcq5sns95zg5svw9zvzrtp70y8egd74tmxumje2rc4gajr24rwg26gx3js8dgvve6xte2sgaefs78fugqypn26pthk6mzjcjs864
 mk1 mk1pp8cycppmm5j40y2egvh66qpznya3wf60xa7e6h3sas9pznekwzta8qvxslqnqyzjhlxc73tyc8g6
@@ -1394,8 +1399,9 @@ mk1 mk1pp a9scp qpcqj 66tnx 3jyr3 cylcp ue0vs sqygr qyqsq ygpqy qsqyq gdv8e 7dcj
 mk1 mk1ppa9scpp7xk9hx2edp53ka3rvnzvm0crh0dykaca0qxtrjf8r4nhywjtl7dajq9n2czj48dsevh9srp70u7wjcvwk5d906e42sge7zyl2
 exit 0
 line note: the keys make wallet 484e05a0, and 1 of 2 key cards name it: 3e098
-line warning: key card e9618 names another wallet (2d697334), not the one that these keys make. That is right only if its key is also used in wallet 484e05a0. Compare the first address with one you know before you trust it.
+line warning: key card e9618 names another wallet (2d697334), not the one that these keys make. That is right only if its key is also used in wallet 484e05a0. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1qnldx7fdc6utytdqy35kyhjdklvw3cpxl8z92uer8h99r2puxnfhskc88hm — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1q92jhu8xptcgpxnw6l94fljny8j3fhl3flpdrydxgr8wc5krckm7s533p4h — compare against your wallet software before trusting.
 address tb1qnldx7fdc6utytdqy35kyhjdklvw3cpxl8z92uer8h99r2puxnfhskc88hm
 address tb1q92jhu8xptcgpxnw6l94fljny8j3fhl3flpdrydxgr8wc5krckm7s533p4h
 
@@ -1475,7 +1481,7 @@ seat @9=d683e
 exit 2
 line md: seating refused: 12 key cards for 11 places. By the wallet they name: 00000000: b9d60, c7603, b5161, 17684; 3425cb8e: b9d60, 141c1, 794ba, bfcfe, 29ed1; 3dcfff99: 29ed1; dd813424: b9d60, c7603, b5161, 794ba, 17684, d683e, 8e534, 29ed1; none: 05990, 8596d. Give the cards of one wallet. A wallet made after its cards were cut can need cards from another group: if a group has fewer than 11 cards, try it with cards of the others.
 
-set 67: shared ids: swapped; V5 V1
+set 67: shared ids: swapped; V5 V1, others
 template wsh(multi(2,@0/86'/1'/3'/<0;2>/*,@1/86'/1'/3'/<0;2>/*,@2/86'/1'/3'/<0;2>/*))
 mk1 mk1ppykmspptq8q0utrsy350a8s9rxaekqrnkqvjqvg48dta90vhy9a76z0zejll03rtv2mck83gcdud5ajhkyztdc9tg0d7dszy9q2sxqhm
 mk1 mk1ppykmspqpcqunw4hc2qjlxgdlcpadqyqsqygrqyqsqyg8qyqsqyqgdv8euhv2argf43cy3xk4h2lp7v36p9ay9nmjy7g2gvk62fwlacscxmx
@@ -1485,9 +1491,10 @@ mk1 mk1ppzg69pqpgq5vgcs50lq845qszqq3qvqszqq3quqszqqspp4sl8a9x35ax9g5d86xamnght6a
 mk1 mk1ppzg69pqpcq5vgcs5wegekytlcpadqyqsqygrqyqsqyg8qyqsqyqgdv8e7ena7n276qxscn4fj0df0rdf87wjwmnmgel66m9nynnm603kzuq
 exit 0
 line note: the keys make wallet c9bab7c2, and 1 of 3 key cards name it: 25b70
-line warning: key card 12345#1 names another wallet (462310a3), not the one that these keys make. That is right only if its key is also used in wallet c9bab7c2. Compare the first address with one you know before you trust it.
-line warning: key card 12345#2 names another wallet (462310a3), not the one that these keys make. That is right only if its key is also used in wallet c9bab7c2. Compare the first address with one you know before you trust it.
+line warning: key card 12345#1 names another wallet (462310a3), not the one that these keys make. That is right only if its key is also used in wallet c9bab7c2. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 12345#2 names another wallet (462310a3), not the one that these keys make. That is right only if its key is also used in wallet c9bab7c2. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1q75wzrh42wym85t4tyevhc87c6w0wk6hmzx0q4a37kat4wchntscsldl36x — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1q2za5yl0xw7fyngpepwddw543c76jq4glm7c3lxncplh68aygs6ssxvp22l — compare against your wallet software before trusting.
 address tb1q75wzrh42wym85t4tyevhc87c6w0wk6hmzx0q4a37kat4wchntscsldl36x
 address tb1q2za5yl0xw7fyngpepwddw543c76jq4glm7c3lxncplh68aygs6ssxvp22l
 
@@ -1507,7 +1514,7 @@ line note: address 0 (chain 0, index 0) is tb1paeennnan2s5hthez0f9zhkjrdcl0ndw5g
 address tb1paeennnan2s5hthez0f9zhkjrdcl0ndw5gs3z4xpnc5zjtag6zegqarjzu7
 address tb1p3hqql3qw4xdtgf78ram04jpmunmskext3fc4dg56kzumq6z9wmpsqxd78z
 
-set 69: many orders: swapped, --seat part; V5 V1
+set 69: many orders: swapped, --seat part; V5 V1, others
 template wsh(or_d(pk(@0/48'/1'/0'/2'/<0;1>/*),and_v(v:multi(4,@1/48'/1'/0'/2'/<0;1>/*,@2/48'/1'/0'/2'/<0;1>/*,@3/48'/1'/0'/2'/<0;1>/*,@4/48'/1'/0'/2'/<0;1>/*,@5/48'/1'/0'/2'/<0;1>/*),older(144))))
 mk1 mk1ppe85ppqpcqnkm2awmh72s08z5zrtp70vjcsewvyv22gngvk5f5gdmmu0jcmcaklafqlyj7h2gxd5dexy0ac9fuakgpvjdf2vl5jps0qj7kf
 mk1 mk1ppe85pppngxc93whe8fgpj77kutr72wqnqxn3zyhm0m9sl6d0hackklkp8y7sx2r5gp9s4ck6zz4l
@@ -1526,11 +1533,12 @@ seat @4=c896d
 seat @1=ac75b
 exit 0
 line note: the keys make wallet 3b6d5d76, and 2 of 6 key cards name it: c9e81, df6d9
-line warning: key card 5e2db names another wallet (37a559dc), not the one that these keys make. That is right only if its key is also used in wallet 3b6d5d76. Compare the first address with one you know before you trust it.
-line warning: key card ac75b names another wallet (37a559dc), not the one that these keys make. That is right only if its key is also used in wallet 3b6d5d76. Compare the first address with one you know before you trust it.
-line warning: key card c896d names another wallet (37a559dc), not the one that these keys make. That is right only if its key is also used in wallet 3b6d5d76. Compare the first address with one you know before you trust it.
-line warning: key card eb5f8 names another wallet (37a559dc), not the one that these keys make. That is right only if its key is also used in wallet 3b6d5d76. Compare the first address with one you know before you trust it.
+line warning: key card 5e2db names another wallet (37a559dc), not the one that these keys make. That is right only if its key is also used in wallet 3b6d5d76. Compare the first two addresses with ones you know before you trust it.
+line warning: key card ac75b names another wallet (37a559dc), not the one that these keys make. That is right only if its key is also used in wallet 3b6d5d76. Compare the first two addresses with ones you know before you trust it.
+line warning: key card c896d names another wallet (37a559dc), not the one that these keys make. That is right only if its key is also used in wallet 3b6d5d76. Compare the first two addresses with ones you know before you trust it.
+line warning: key card eb5f8 names another wallet (37a559dc), not the one that these keys make. That is right only if its key is also used in wallet 3b6d5d76. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1q3hhdnkqgf5drfp495a0wkycje0ljd3c7fhslhwz0lmfas8cxdw0s0yxyjp — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1qzl2mfzsu3u6pfdrpwr72zutn837mlzyf4m78geaeh02uslv9vk7sfxuvgg — compare against your wallet software before trusting.
 address tb1q3hhdnkqgf5drfp495a0wkycje0ljd3c7fhslhwz0lmfas8cxdw0s0yxyjp
 address tb1qzl2mfzsu3u6pfdrpwr72zutn837mlzyf4m78geaeh02uslv9vk7sfxuvgg
 
@@ -1566,7 +1574,7 @@ seat @3=9ff57
 exit 2
 line md: seating refused: --seat @1: card 9896f (names ddc458ff) cannot sit~
 
-set 72: shared ids: all of wallet two; V5 V1
+set 72: shared ids: all of wallet two; V5 V1, others
 template sh(wsh(multi(2,@0/48'/1'/0'/3'/<0;1>/*,@1/48'/1'/0'/3'/<0;1>/*,@2/48'/1'/0'/3'/<0;1>/*,@3/48'/1'/0'/3'/<0;1>/*,@4/48'/1'/0'/3'/<0;1>/*)))
 mk1 mk1pp2sepzqpcq5n9gwa7qjlxgdlcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8eupzlxg9skdtrp5kt5j9xwrpkcnas73hdvs9wy9c7u6x
 mk1 mk1pp2sepzpawe804l23em7gtjwy02xt7zede5nrmgz5du0n5g6z99yzyr6pyad6qyv087fpgl6u3txg6jmn8ghlfgat07euzje32xju7vd466w
@@ -1583,11 +1591,12 @@ mk1 mk1ppzg69zpgcr7npcyv572pjgkxwaqt5ae4sp0tlcr5tewwlch7ngys2st9qz8a5r847etnmfw6
 mk1 mk1ppzg69zzdua4ul43ydyfcxzkg2
 exit 0
 line note: the keys make wallet 3febe29e, and 1 of 5 key cards name it: 12345#1
-line warning: key card 12345#2 names another wallet (49950eef), not the one that these keys make. That is right only if its key is also used in wallet 3febe29e. Compare the first address with one you know before you trust it.
-line warning: key card 12345#3 names another wallet (49950eef), not the one that these keys make. That is right only if its key is also used in wallet 3febe29e. Compare the first address with one you know before you trust it.
-line warning: key card 54321#1 names another wallet (2cfebb76), not the one that these keys make. That is right only if its key is also used in wallet 3febe29e. Compare the first address with one you know before you trust it.
-line warning: key card 54321#2 names another wallet (49950eef), not the one that these keys make. That is right only if its key is also used in wallet 3febe29e. Compare the first address with one you know before you trust it.
+line warning: key card 12345#2 names another wallet (49950eef), not the one that these keys make. That is right only if its key is also used in wallet 3febe29e. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 12345#3 names another wallet (49950eef), not the one that these keys make. That is right only if its key is also used in wallet 3febe29e. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 54321#1 names another wallet (2cfebb76), not the one that these keys make. That is right only if its key is also used in wallet 3febe29e. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 54321#2 names another wallet (49950eef), not the one that these keys make. That is right only if its key is also used in wallet 3febe29e. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is 2N8iL8PFHHpeircP7yy14sgwp4rPnzp3SsZ — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is 2MyByLoEoPKJWFGPc7v6TeqWq8wMemHjb54 — compare against your wallet software before trusting.
 address 2N8iL8PFHHpeircP7yy14sgwp4rPnzp3SsZ
 address 2MyByLoEoPKJWFGPc7v6TeqWq8wMemHjb54
 
@@ -1644,7 +1653,7 @@ line note: address 0 (chain 0, index 0) is tb1q39jj0v3awg3vdkjar5ldp3acrrjun8urt
 address tb1q39jj0v3awg3vdkjar5ldp3acrrjun8urtr56ns32f7kp62algynqe4rdew
 address tb1q9l8dj985745ep6k85yu4r6kzzwkaa4mx44522ne24vap0r97zvqqsm6m6a
 
-set 75: typed: capitals; V5 V1
+set 75: typed: capitals; V5 V1, others
 template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{pk(@0/86'/1'/3'/<0;1>/*),multi_a(2,@1/84'/1'/0'/<0;1>/*,@2/86'/1'/3'/<0;1>/*)})
 mk1 mk1ppmwwpzqpgpsqqqqqz0jum7vh7m2lrh7q0tgpqyqpzqcpqyqpzpcpqyqpqzrtp70q24ze7u32qjyewrv0x9u0jj9qsmy2ewsls20adnqc20j
 mk1 mk1ppmwwpzpd3wzu57r3wlfz9m9e70ugaf963aqxqj9h75y6qe3mudx8zx7yyauyw5ddhr82859nzdzucp7lrhhu4h4dtdecgfvrcqrv4fsz4xf
@@ -1655,9 +1664,10 @@ mk1 MK1PPNQJ9PQPCQ3UJ7EXGVRKX09ZVZRTP709VW2U627DFWCM6RNLRUZ8YJ6G34CZC8YMWM890TKV
 mk1 mk1ppnqj9ppd6udwkqdxsfx0h6v07594qf9kauypdkp9trhecas9c6uvc8w42vzg5htlrr4audsgtu48
 exit 0
 line note: the keys make wallet 9f2e6fcc, and 1 of 3 key cards name it: db9c1
-line warning: key card 98245 names another wallet (1e4bd932), not the one that these keys make. That is right only if its key is also used in wallet 9f2e6fcc. Compare the first address with one you know before you trust it.
-line warning: key card caca7 names another wallet (1e4bd932), not the one that these keys make. That is right only if its key is also used in wallet 9f2e6fcc. Compare the first address with one you know before you trust it.
+line warning: key card 98245 names another wallet (1e4bd932), not the one that these keys make. That is right only if its key is also used in wallet 9f2e6fcc. Compare the first two addresses with ones you know before you trust it.
+line warning: key card caca7 names another wallet (1e4bd932), not the one that these keys make. That is right only if its key is also used in wallet 9f2e6fcc. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1pkdu236mna75zy54laeexazl7ft3fvnr7cahnzyyh59nyx9xa6e2sfwh09y — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1pcfzlrv5yesl70t9h660a7v6l6l7ty7wesy0qkckg7egpk9379cnq3pcpyk — compare against your wallet software before trusting.
 address tb1pkdu236mna75zy54laeexazl7ft3fvnr7cahnzyyh59nyx9xa6e2sfwh09y
 address tb1pcfzlrv5yesl70t9h660a7v6l6l7ty7wesy0qkckg7egpk9379cnq3pcpyk
 
@@ -1690,7 +1700,7 @@ network mainnet
 exit 2
 line md: seating refused: 6 key cards for 5 places. By the wallet they name: 00000000: b8fff; 42fbd5fa: b8fff, c6859, 04c45, 41db1; e268e011: 41db1; f74008d1: a7a50, eb757. Give the cards of one wallet. A wallet made after its cards were cut can need cards from another group: if a group has fewer than 5 cards, try it with cards of the others.
 
-set 78: mainnet: all of wallet two, --seat swapped; V5 V1
+set 78: mainnet: all of wallet two, --seat swapped; V5 V1, others
 template tr(@0/86'/0'/3'/<0;1>/*,multi_a(3,@1/86'/0'/3'/<0;1>/*,@2/86'/0'/3'/<0;1>/*,@3/86'/0'/3'/<0;1>/*,@4/86'/0'/3'/<0;1>/*))
 mk1 mk1ppp7vwpqp3dk0e34lcpadqyqsqygpqyqsqyg8qyqsqyqfz9jrcn452s0wa3wme7qd22pmrnmhvglh65a2jklyr2vntxw20faqgzrnwlmg052
 mk1 mk1ppp7vwppdm9j2jxzq4fj2qqrdvh22u3mcs7630558evakuaanruf8fgyhzdl2wscg7t2t8x9zfsslx88yuwx3f2cp0r8sqjv3
@@ -1708,8 +1718,9 @@ exit 0
 line note: the keys make wallet ffba2d58, and 2 of 5 key cards name it: 52aa4, ce666
 line note: key card 0f98e names no wallet; its key is one of this wallet's
 line note: key card 7cd0a names no wallet; its key is one of this wallet's
-line warning: key card 1892e names another wallet (2e0d1a50), not the one that these keys make. That is right only if its key is also used in wallet ffba2d58. Compare the first address with one you know before you trust it.
+line warning: key card 1892e names another wallet (2e0d1a50), not the one that these keys make. That is right only if its key is also used in wallet ffba2d58. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is bc1p7vgp0xu6dnp85p88tlumwr3707dw8jjpl76kmknemh47f2hex68q24hdjv — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is bc1pu2l5fj9mwsttrzdxdq4s2vpd2wwnqa8nsnntt0rsyxrd57x0myvqek4cn4 — compare against your wallet software before trusting.
 address bc1p7vgp0xu6dnp85p88tlumwr3707dw8jjpl76kmknemh47f2hex68q24hdjv
 address bc1pu2l5fj9mwsttrzdxdq4s2vpd2wwnqa8nsnntt0rsyxrd57x0myvqek4cn4
 
@@ -2255,7 +2266,7 @@ line note: address 1 (chain 0, index 1) is 2N55HBTXsgxhmYuXagDTNChEYDdfbayCfZV �
 address 2MtsEx3tuqE8LFSuk8sZvB3PsV9MkkGPZzw
 address 2N55HBTXsgxhmYuXagDTNChEYDdfbayCfZV
 
-set 105: many orders: swapped; V1
+set 105: many orders: swapped; V1, others
 template wsh(sortedmulti(5,@0/48'/1'/0'/2'/<0;1>/*,@1/48'/1'/0'/2'/<0;1>/*,@2/48'/1'/0'/2'/<0;1>/*,@3/48'/1'/0'/2'/<0;1>/*,@4/48'/1'/0'/2'/<0;1>/*,@5/48'/1'/0'/2'/<0;1>/*,@6/48'/1'/0'/2'/<0;1>/*))
 fingerprint @0=9f5a8ac0
 fingerprint @1=b89f2834
@@ -2278,11 +2289,12 @@ accept
 exit 0
 line note: the keys make wallet 1749a3cb, and 2 of 7 key cards name it: 941bd, ce070
 line note: key card bd08e names no wallet; its key is one of this wallet's
-line warning: key card 751bc names another wallet (3ae50a28), not the one that these keys make. That is right only if its key is also used in wallet 1749a3cb. Compare the first address with one you know before you trust it.
-line warning: key card 8447d names another wallet (3ae50a28), not the one that these keys make. That is right only if its key is also used in wallet 1749a3cb. Compare the first address with one you know before you trust it.
-line warning: key card b154e names another wallet (3ae50a28), not the one that these keys make. That is right only if its key is also used in wallet 1749a3cb. Compare the first address with one you know before you trust it.
-line warning: key card c0c17 names another wallet (3ae50a28), not the one that these keys make. That is right only if its key is also used in wallet 1749a3cb. Compare the first address with one you know before you trust it.
+line warning: key card 751bc names another wallet (3ae50a28), not the one that these keys make. That is right only if its key is also used in wallet 1749a3cb. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 8447d names another wallet (3ae50a28), not the one that these keys make. That is right only if its key is also used in wallet 1749a3cb. Compare the first two addresses with ones you know before you trust it.
+line warning: key card b154e names another wallet (3ae50a28), not the one that these keys make. That is right only if its key is also used in wallet 1749a3cb. Compare the first two addresses with ones you know before you trust it.
+line warning: key card c0c17 names another wallet (3ae50a28), not the one that these keys make. That is right only if its key is also used in wallet 1749a3cb. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1qg6sl7rulvpx5wqez7p9cmkxmgk6wvcl9ns507tfj0s3teqz4mzgqxtmx7n — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1qvtdpe6dquhtj8nkvks9fd3ayjku25hk70zcnwr6hn8muw9mwx36s3jd9vx — compare against your wallet software before trusting.
 address tb1qg6sl7rulvpx5wqez7p9cmkxmgk6wvcl9ns507tfj0s3teqz4mzgqxtmx7n
 address tb1qvtdpe6dquhtj8nkvks9fd3ayjku25hk70zcnwr6hn8muw9mwx36s3jd9vx
 
@@ -2440,7 +2452,7 @@ seat @1=097b3
 exit 2
 line md: seating refused: 8 key cards for 4 places. By the wallet they name: a7492537: c5ae5, 07b98, 097b3; a96ebcff: b5f96, 80a31, 2a904; ee53316d: 40809, bfa21. Give the cards of one wallet. A wallet made after its cards were cut can need cards from another group: if a group has fewer than 4 cards, try it with cards of the others.
 
-set 113: seat: right, --seat part; V1
+set 113: seat: right, --seat part; V1, others
 template wsh(sortedmulti(5,@0/48'/1'/0'/3'/<2;3>/*,@1/48'/1'/1'/2'/<2;3>/*,@2/48'/1'/2'/2'/<2;3>/*,@3/48'/1'/1'/2'/<2;3>/*,@4/48'/1'/2'/2'/<2;3>/*))
 fingerprint @0=2159b2cc
 fingerprint @2=ab87d4ad
@@ -2464,11 +2476,12 @@ seat @1=2cffa
 seat @0=c7317
 exit 0
 line note: the keys make wallet ac948d25, and 1 of 5 key cards name it: 091ee
-line warning: key card 14fa2 names another wallet (3c3cbe88), not the one that these keys make. That is right only if its key is also used in wallet ac948d25. Compare the first address with one you know before you trust it.
-line warning: key card 2cffa names another wallet (3c3cbe88), not the one that these keys make. That is right only if its key is also used in wallet ac948d25. Compare the first address with one you know before you trust it.
-line warning: key card b9bd1 names another wallet (3c3cbe88), not the one that these keys make. That is right only if its key is also used in wallet ac948d25. Compare the first address with one you know before you trust it.
-line warning: key card c7317 names another wallet (3c3cbe88), not the one that these keys make. That is right only if its key is also used in wallet ac948d25. Compare the first address with one you know before you trust it.
+line warning: key card 14fa2 names another wallet (3c3cbe88), not the one that these keys make. That is right only if its key is also used in wallet ac948d25. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 2cffa names another wallet (3c3cbe88), not the one that these keys make. That is right only if its key is also used in wallet ac948d25. Compare the first two addresses with ones you know before you trust it.
+line warning: key card b9bd1 names another wallet (3c3cbe88), not the one that these keys make. That is right only if its key is also used in wallet ac948d25. Compare the first two addresses with ones you know before you trust it.
+line warning: key card c7317 names another wallet (3c3cbe88), not the one that these keys make. That is right only if its key is also used in wallet ac948d25. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1q83au752qnenda4jthxfnprdgr7478693pyzln8t8u8r655hdc5vstg4ms2 — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1qux7xl8ysqlfnkkmjwwf0r4zela6d2ux05jvet2sz9p73t5cmkyvq7yh3c4 — compare against your wallet software before trusting.
 address tb1q83au752qnenda4jthxfnprdgr7478693pyzln8t8u8r655hdc5vstg4ms2
 address tb1qux7xl8ysqlfnkkmjwwf0r4zela6d2ux05jvet2sz9p73t5cmkyvq7yh3c4
 
@@ -2637,7 +2650,7 @@ exit 2
 line note: key cards 12345 and 54321 name different wallets
 line md: seating refused: this card set does not seat.~
 
-set 122: tap: one doubled; V5 V1
+set 122: tap: one doubled; V5 V1, others
 template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{multi_a(1,@0/270028'/1'/0'/<0;1>/*,@1/270028'/1'/0'/<0;1>/*),and_v(v:pk(@2/270028'/1'/0'/<0;1>/*),after(500))})
 fingerprint @2=2e44c239
 mk1 mk1pp2wvfppnhqexmprgvw52q02n7z599qzfwehkl66q3f6ulkkrfg7823u2hr78s829m0pnhmj044ndqwzjpq98xy4dsq85xavmr65dnqft
@@ -2648,8 +2661,9 @@ mk1 mk1pprhpvpqpcq4uumaajegekytlcpue0vssqygrqyqsqygpqyqsqyqgdv8eaudnzdtcm6duhr77
 mk1 mk1pph44uppvjetkmgxz54djdzvfq3ta0sz0nx9ep9w4j82qnt7qe9nnja40jzrl6p7tu3az2xqf3q5h4rv4f6m667ftvcs3karr2vpqqwz3
 exit 0
 line note: the keys make wallet 5e737dec, and 2 of 3 key cards name it: 1dc2c, bd6bc
-line warning: key card 53989 names another wallet (4ede2f1f), not the one that these keys make. That is right only if its key is also used in wallet 5e737dec. Compare the first address with one you know before you trust it.
+line warning: key card 53989 names another wallet (4ede2f1f), not the one that these keys make. That is right only if its key is also used in wallet 5e737dec. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1pukfy9l59ljnaqyysc746kf397hhesnkn7yem343msn0dglgut9sq08p5nq — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1pqargethhrxnuke7d2aasvuh0zss98ceg044z8g4kzymwswnqe68qg5k0p0 — compare against your wallet software before trusting.
 address tb1pukfy9l59ljnaqyysc746kf397hhesnkn7yem343msn0dglgut9sq08p5nq
 address tb1pqargethhrxnuke7d2aasvuh0zss98ceg044z8g4kzymwswnqe68qg5k0p0
 
@@ -3188,7 +3202,7 @@ accept
 exit 2
 line md: seating refused: this card set has 6 complete candidate assignments~
 
-set 145: shared ids: swapped; V1
+set 145: shared ids: swapped; V1, others
 template wsh(sortedmulti(2,@0/270028'/1'/0'/<0;1>/*,@1/48'/1'/1'/2'/<0;1>/*,@2/48'/1'/1'/2'/<0;1>/*))
 mk1 mk1ppzg69zqpcqa3yv4z0t7dx95lcztpqyqsqygrqyqsqygrqyqsqyg9qyqsqyqgdv8eu4us627g67736yx2mr6kfx9jqw35gewquclftj3vmxc
 mk1 mk1ppzg69zz4uggczwyze6vpvltcv
@@ -3200,8 +3214,9 @@ mk1 mk1ppzg69zqpcqascpq4ld7g0awlcztpqyqsqygrqyqsqygrqyqsqyg9qyqsqyqgdv8elcdlzefw
 mk1 mk1ppzg69zphule7nn928wx8f0qzncdvrrl884vvasrjepdcdquxe9ddwu6pwrqwqawruhxa37ygd5x2n6fecw04nzht07059mada6lzdjzrwyt
 exit 0
 line note: the keys make wallet d86020af, and 2 of 3 key cards name it: 12345#1, 7a4ae
-line warning: key card 12345#2 names another wallet (d8919513), not the one that these keys make. That is right only if its key is also used in wallet d86020af. Compare the first address with one you know before you trust it.
+line warning: key card 12345#2 names another wallet (d8919513), not the one that these keys make. That is right only if its key is also used in wallet d86020af. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1qszw3rrx4t00vr38wyes4tuqkctl5xmqjp2trhgrwq0f5ce66gcys666w9p — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1qlrazav4p6gel05hzazf7jvaes45hfx6etm3w8c42ex2llv2zpd7s4h7trl — compare against your wallet software before trusting.
 address tb1qszw3rrx4t00vr38wyes4tuqkctl5xmqjp2trhgrwq0f5ce66gcys666w9p
 address tb1qlrazav4p6gel05hzazf7jvaes45hfx6etm3w8c42ex2llv2zpd7s4h7trl
 
@@ -3414,7 +3429,7 @@ seat @1=757be
 exit 2
 line md: seating refused: the keys make wallet a9ded07f, and no key card names it: 0ff51 names 0c81609b; 11c37 names 41a781d8; 757be names 0c81609b; 86064 names 0c81609b. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
-set 158: seat: swapped, --seat part; V1
+set 158: seat: swapped, --seat part; V1, others
 template sh(wsh(sortedmulti(13,@0/270028'/1'/0'/<0;1>/*,@1/86'/1'/3'/<0;1>/*,@2/86'/1'/3'/<0;1>/*,@3/87'/1'/0'/<0;1>/*,@4/48'/1'/0'/3'/<0;1>/*,@5/48'/1'/1'/2'/<0;1>/*,@6/84'/1'/0'/<0;1>/*,@7/84'/1'/0'/<0;1>/*,@8/48'/1'/0'/3'/<0;1>/*,@9/48'/1'/2'/2'/<0;1>/*,@10/87'/1'/0'/<0;1>/*,@11/270028'/1'/0'/<0;1>/*,@12/48'/1'/2'/2'/<0;1>/*)))
 mk1 mk1ppgmj4pqps2cxaq6lcztpqyqsqygrqyqsqyg9qyqsqyg9qyqsqyqgdv8eazrgj7kgwfa6hny5mqjvqxz8cepzmuzzjxpkk0psx7ch5zuedl3
 mk1 mk1ppgmj4pp57kynf8r5nl4xmwxc5k9mwqrru6l0axekusyy8rhgf6y083tp2mvvp5e99hlxv7dkjkdm7eg9upyde2swughhfgtsyql4ylfp
@@ -3456,13 +3471,14 @@ line note: key card 46e55 names no wallet; its key is one of this wallet's
 line note: key card 9b1fa names no wallet; its key is one of this wallet's
 line note: key card ae38f names no wallet; its key is one of this wallet's
 line note: key card d7713 names no wallet; its key is one of this wallet's
-line warning: key card 0e273 names another wallet (c0227194), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first address with one you know before you trust it.
-line warning: key card 2a877 names another wallet (c0227194), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first address with one you know before you trust it.
-line warning: key card 8254a names another wallet (a79a91f4), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first address with one you know before you trust it.
-line warning: key card 887f2 names another wallet (a79a91f4), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first address with one you know before you trust it.
-line warning: key card 9f32e names another wallet (a79a91f4), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first address with one you know before you trust it.
-line warning: key card a8932 names another wallet (a79a91f4), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first address with one you know before you trust it.
+line warning: key card 0e273 names another wallet (c0227194), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 2a877 names another wallet (c0227194), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 8254a names another wallet (a79a91f4), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 887f2 names another wallet (a79a91f4), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 9f32e names another wallet (a79a91f4), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first two addresses with ones you know before you trust it.
+line warning: key card a8932 names another wallet (a79a91f4), not the one that these keys make. That is right only if its key is also used in wallet 1b40301c. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is 2Mz9xrQN91oFZhv3jJ9ydiauQhZx6G3LmAA — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is 2NGRqqFZeHeW3nGJqBULo67iznxJ8JoCZsZ — compare against your wallet software before trusting.
 address 2Mz9xrQN91oFZhv3jJ9ydiauQhZx6G3LmAA
 address 2NGRqqFZeHeW3nGJqBULo67iznxJ8JoCZsZ
 
@@ -3560,7 +3576,7 @@ mk1 mk1ppsuu2pqpn5gvrsrzuzrtp708evvhku4nul7hnay6da80mdnrv7njn7dk9pcs9rhfc0fnq0f3
 mk1 mk1ppsuu2pp2s4af7fks8m8z4umclven832vl52u8v4fqw6pw5hw6rn3gjhtk9h7xnygc6l8
 accept
 exit 2
-line md: seating refused: 6 key cards for 5 places. By the wallet they name: none: 6af7d, 45763, 0daae, b64c3, a1956, 8738a. None names its wallet, so md cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try 5 cards at a time and compare the first address with one you know.
+line md: seating refused: 6 key cards for 5 places. By the wallet they name: none: 6af7d, 45763, 0daae, b64c3, a1956, 8738a. None names its wallet, so md cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try 5 cards at a time and compare the first two addresses with ones you know.
 
 set 164: tap: ties of another order; V1
 template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,pk(@0/48'/1'/0'/2'/<0;1>/*))
@@ -3642,7 +3658,7 @@ exit 2
 line note: key cards 86165 and e8095 name different wallets
 line md: seating refused: this card set does not seat.~
 
-set 169: seat: right, --seat not there; V5 V1
+set 169: seat: right, --seat not there; V5 V1, others
 template wsh(or_d(multi(2,@0/48'/1'/0'/3'/<0;1>/*,@1/48'/1'/0'/3'/<0;1>/*),and_v(v:multi(2,@2/48'/1'/0'/3'/<0;1>/*,@3/48'/1'/0'/3'/<0;1>/*),older(4320))))
 mk1 mk1ppldh6zqpcql3694ypsu3w4dlcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8eu3mue6fvl2uz6z734e6u02trnw6jm66hrev502glpup
 mk1 mk1ppyffapqpgql3694yrlqfvyqszqq3qvqszqq3qyqszqq3quqszqqspp4sl836sga32q8vjz83evf3mzgv5n5cw5akw7fvd63f8kgc3g8t52l
@@ -3659,8 +3675,9 @@ seat @1=fb6fa
 exit 0
 line note: the keys make wallet f8e8b520, and 2 of 4 key cards name it: 2253d, fb6fa
 line note: key card e164b names no wallet; its key is one of this wallet's
-line warning: key card a8343 names another wallet (bb7c0638), not the one that these keys make. That is right only if its key is also used in wallet f8e8b520. Compare the first address with one you know before you trust it.
+line warning: key card a8343 names another wallet (bb7c0638), not the one that these keys make. That is right only if its key is also used in wallet f8e8b520. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1q0xpcrdykrgk0znnqdn4l8kvw2x253c2jdnrcu7faxvg2sdn7n4sqzrzvx4 — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1q7rm5kazjstvyewz2tnh2v5cskvesxkvx6t5tfv5l8m343t32w3xq6qtr07 — compare against your wallet software before trusting.
 address tb1q0xpcrdykrgk0znnqdn4l8kvw2x253c2jdnrcu7faxvg2sdn7n4sqzrzvx4
 address tb1q7rm5kazjstvyewz2tnh2v5cskvesxkvx6t5tfv5l8m343t32w3xq6qtr07
 
@@ -4015,7 +4032,7 @@ seat @0=db0de
 exit 2
 line md: seating refused: 8 key cards for 4 places. By the wallet they name: 463cb0e4: c36d3, 87f74, 15711, 57765; b481ad8d: 2bb0a; none: 78a23, db0de, 9e616. Give the cards of one wallet. A wallet made after its cards were cut can need cards from another group: if a group has fewer than 4 cards, try it with cards of the others.
 
-set 185: seat: swapped, --seat any; V1
+set 185: seat: swapped, --seat any; V1, others
 template tr(@0/87'/1'/0'/<0;1>/*,pk(@1/270028'/1'/0'/<0;1>/*))
 mk1 mk1ppy664pqpcqa33ekeevcpc8klcpue0vssqygrqyqsqygpqyqsqyqgdv8e7kvcmlgz4ryv060s2akgc85zwxms3zwxxdxq7e28k90rfyp8jxk
 mk1 mk1ppy664ppr7jh4yczvk7det9x356hujqrmdfyvq9p0x8c38yvreh5astyykhztwgtn9hjvddt34sffglnfx8zdd2355uezkuw0mjxjxlxu
@@ -4024,8 +4041,9 @@ mk1 mk1pps5zlppu0vhw6u5r4upvqasyqvushp2p0gsxrnv3uva2uth26wq0f7rszzst7jdc6swavxla
 seat @1=26b55
 exit 0
 line note: the keys make wallet d8c736ce, and 1 of 2 key cards name it: 26b55
-line warning: key card 8505f names another wallet (b717ecd0), not the one that these keys make. That is right only if its key is also used in wallet d8c736ce. Compare the first address with one you know before you trust it.
+line warning: key card 8505f names another wallet (b717ecd0), not the one that these keys make. That is right only if its key is also used in wallet d8c736ce. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1pgwkz35p6uf9jjjutves5c9a606x4ez64dalh3v8vcp9wjznv6grqnhdww7 — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1pq82mfqnjkmw5eplxq8qjy9pp5e3apa9r7ar9uy4h2k0fzq22lxwsr4h78q — compare against your wallet software before trusting.
 address tb1pgwkz35p6uf9jjjutves5c9a606x4ez64dalh3v8vcp9wjznv6grqnhdww7
 address tb1pq82mfqnjkmw5eplxq8qjy9pp5e3apa9r7ar9uy4h2k0fzq22lxwsr4h78q
 
@@ -4199,7 +4217,7 @@ exit 2
 line note: key cards 54321#2 and 54321#3 name different wallets
 line md: seating refused: this card set does not seat.~
 
-set 195: shared ids: swapped; V5 V1
+set 195: shared ids: swapped; V5 V1, others
 template wsh(or_d(multi(1,@0/48'/1'/2'/2'/<2;3>/*,@1/86'/1'/3'/<2;3>/*,@2/48'/1'/2'/2'/<2;3>/*,@3/48'/1'/1'/2'/<2;3>/*),and_v(v:multi(2,@4/87'/1'/0'/<2;3>/*,@5/48'/1'/1'/2'/<2;3>/*,@6/84'/1'/0'/<2;3>/*),older(4320))))
 mk1 mk1pp2sepzqpcqh55q7w8qkfzvhlcztpqyqsqygrqyqsqyg9qyqsqyg9qyqsqyqgdv8e7zex5jh7966h59a5wnwe830rsuy79mwtcyuvtx05djt
 mk1 mk1pp2sepzpk3epxprq9p5gt3ma8z49l2m70cupfggrx4ezekqja88thp95nxmvv2jj8qxncfwfhrdyqwhrwnu4dzqy7utm7d3kfk6mxmsrp8xg
@@ -4221,10 +4239,11 @@ mk1 mk1pp2seppqpcqhkjsdj6w58hwnzvzrtp70z8nc7s8nyjwqjav53l2aj5hygd5kj87em2l6rqpvc
 mk1 mk1pp2sepppsmucr5hukyd9srvc5a6mr4vh69zuhaq32wytqnnv64m9r04uqhhlasraxwtw7ujvx8hvp
 exit 0
 line note: the keys make wallet 7a501e71, and 4 of 7 key cards name it: 12345#2, 12345#3, 54321#1, 94acf
-line warning: key card 12345#1 names another wallet (702c52f5), not the one that these keys make. That is right only if its key is also used in wallet 7a501e71. Compare the first address with one you know before you trust it.
-line warning: key card 54321#2 names another wallet (7b4a0d96), not the one that these keys make. That is right only if its key is also used in wallet 7a501e71. Compare the first address with one you know before you trust it.
-line warning: key card 54321#3 names another wallet (7b4a0d96), not the one that these keys make. That is right only if its key is also used in wallet 7a501e71. Compare the first address with one you know before you trust it.
+line warning: key card 12345#1 names another wallet (702c52f5), not the one that these keys make. That is right only if its key is also used in wallet 7a501e71. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 54321#2 names another wallet (7b4a0d96), not the one that these keys make. That is right only if its key is also used in wallet 7a501e71. Compare the first two addresses with ones you know before you trust it.
+line warning: key card 54321#3 names another wallet (7b4a0d96), not the one that these keys make. That is right only if its key is also used in wallet 7a501e71. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1q5cw4ddnq5q5lekk8u7qsn8ug7sfcaywe7zepkthrqpgc6hvd9qcs9jfuc8 — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1qg8dc5djqqmwsxzh7wp3jj4tv8kl3r06cyxp0hekt7v8yw20qmsqqgd59ks — compare against your wallet software before trusting.
 address tb1q5cw4ddnq5q5lekk8u7qsn8ug7sfcaywe7zepkthrqpgc6hvd9qcs9jfuc8
 address tb1qg8dc5djqqmwsxzh7wp3jj4tv8kl3r06cyxp0hekt7v8yw20qmsqqgd59ks
 

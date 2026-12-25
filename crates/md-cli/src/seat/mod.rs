@@ -232,7 +232,6 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
         req.network,
         req.accept_tie_mismatch,
         !req.seats.is_empty(),
-        req.cmd == "address",
     )?);
     // bh1125-r1-m4: every path md fills in is named.
     notes.extend(crate::origin_notes::filled_in_seating_line(

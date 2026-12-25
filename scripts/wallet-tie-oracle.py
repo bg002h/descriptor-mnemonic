@@ -414,7 +414,7 @@ def verdict(shape, places, strings, cards, accept, seats=(), hrp="tb"):
         by = [f"{t}: " + ", ".join(c.name for c in given if t in c.ties) for t in sorted({t for c in cards for t in c.ties})]
         free = [c.name for c in given if not c.ties]; some = f"{p} card" + "s" * (p > 1)
         end = (f"Give the cards of one wallet. A wallet made after its cards were cut can need cards from another group: if a group has fewer than {some}, try it with cards of the others." if by else
-               f"None names its wallet, so md cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try {some} at a time and compare the first address with one you know.")
+               f"None names its wallet, so md cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try {some} at a time and compare the first two addresses with ones you know.")
         return ("X1" if by else "X3"), 2, [f"{no}{n} key cards for {p} place{'s' * (p > 1)}. By the wallet they name: {'; '.join(by + (['none: ' + ', '.join(free)] if free else []))}. {end}"], None
     alone = n == p and any(all(j not in f for f in fits) for j in range(n))   # a card for no place: no order, known at once
     orders = [] if alone else list(itertools.islice(matchings(fits, n), 721))
@@ -440,8 +440,8 @@ def verdict(shape, places, strings, cards, accept, seats=(), hrp="tb"):
         ids = ", ".join(c.name for c in say)
         lines = [f"note: the key makes wallet {T}, and the key card names it: {ids}" if one else f"note: the keys make wallet {T}, and {len(say)} of {n} key cards name it: {ids}"]
         lines += [f"note: key card {c.name} names no wallet; its key is one of this wallet's" for c in cards if not c.ties]
-        lines += [f"warning: key card {c.name} names another wallet ({', '.join(c.ties)}), not the one that these keys make. That is right only if its key is also used in wallet {T}. Compare the first address with one you know before you trust it." for c in cards if c.ties and T not in c.ties]
-        return decided + "V1", 0, lines + old[:1], s
+        others = [f"warning: key card {c.name} names another wallet ({', '.join(c.ties)}), not the one that these keys make. That is right only if its key is also used in wallet {T}. Compare the first two addresses with ones you know before you trust it." for c in cards if c.ties and T not in c.ties]
+        return decided + "V1" + ", others" * bool(others), 0, lines + others + (old if others else old[:1]), s   # T1: address 1 when a card names others
     if named:                                                                  # V2
         facts = f"the keys make wallet {T}, and no key card names it: {'; '.join(c.names for c in cards)}. "
         if accept: return "V2 accepted", 0, ["warning: " + facts + "Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it."] + old, s
@@ -684,8 +684,7 @@ def run(md, seed, n, core, one=one_set):
             o = go(verb[0], *a, *verb[1:]); said = [x for x in o.stderr.splitlines() if SAID.match(x)]
             # md hides a run of more than three card ids that were typed in --seat too: "(not echoed)" stands for them
             like = lambda g, w: re.fullmatch(".*".join(map(re.escape, g.split("(not echoed)"))) if s.seats else re.escape(g), w)
-            lines = want[:-1] if kind == "V2 accepted" and verb[0] == "descriptor" else want   # md descriptor shows address 0 alone here
-            same = len(said) == len(lines) and all(g.startswith(w[:-1]) if w.endswith("~") else like(g, w) for g, w in zip(said, lines))
+            same = len(said) == len(want) and all(g.startswith(w[:-1]) if w.endswith("~") else like(g, w) for g, w in zip(said, want))
             assert o.returncode == code and same, ("\n".join([show(s, "that differs"), "GOT", str(o.returncode)] + said))
             assert (o.stdout == "") == (p is None)
             if p and verb[0] == "address": assert o.stdout.split() == [first(p, 0, hrp), first(p, 1, hrp)]

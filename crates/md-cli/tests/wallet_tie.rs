@@ -23,6 +23,8 @@ const FIRST_MIX: &str = "tb1q40az9rmmjkv5hx08f7eup75ujt5tumjqyx8u6f33nszv4ka5j3a
 const SECOND_MIX: &str = "tb1q6g86mt2c4zm4ufph3jpy4vgwzjzht8h0u0sqaa8yr66nu8xuc3rqnz04fd";
 /// Address 1 of wallet one, `sortedmulti` of A, B, C.
 const SECOND_ONE: &str = "tb1qfd7fatk9l5q75yqft27jsn4uehtkl4eyhalgusnccwtcha362ywskv2che";
+/// Address 1 of wallet two, `sortedmulti` of A, B, D.
+const SECOND_TWO: &str = "tb1q80kfzwjz9cu95wgvpd9qr8pmkasr8en00ldsy4f9fqryhug4swns0eek2a";
 /// Address 1 of `multi` of A, C, B, whose address 0 is that of wallet one.
 const SECOND_ACB: &str = "tb1qhleqfp0a4yspzedy69avpe5cfwdgjv33h64qw69940pjzuqvswcsfdz9qc";
 
@@ -116,6 +118,16 @@ fn address(template: &str, names: &[&str], more: &[&str]) -> Seated {
     seat("address", &policy(template, &[]), &strings, more)
 }
 
+/// The two verbs in each form that seats key cards.
+const EVERY_FORM: [(&str, &[&str]); 6] = [
+    ("address", &[]),
+    ("address", &["--json"]),
+    ("address", &["--chain", "1", "--index", "7"]),
+    ("descriptor", &[]),
+    ("descriptor", &["--json"]),
+    ("descriptor", &["--emit", "md1"]),
+];
+
 fn address_line(index: u32, address: &str) -> String {
     format!(
         "note: address {index} (chain 0, index {index}) is {address} — compare against your wallet software before trusting."
@@ -183,22 +195,26 @@ fn seat_one_tied_card_vouches() {
 
 #[test]
 fn seat_key_of_two_wallets() {
-    let s = address(ONE, &["A", "B", "D"], &[]);
     let other = |id: &str| {
         format!(
-            "warning: key card {id} names another wallet (7cb27ebf), not the one that these keys make. That is right only if its key is also used in wallet 4bb3aabd. Compare the first address with one you know before you trust it."
+            "warning: key card {id} names another wallet (7cb27ebf), not the one that these keys make. That is right only if its key is also used in wallet 4bb3aabd. Compare the first two addresses with ones you know before you trust it."
         )
     };
-    assert_eq!(
-        s.said,
-        [
-            "note: the keys make wallet 4bb3aabd, and 1 of 3 key cards name it: 1c2f4".to_string(),
-            other("75d4f"),
-            other("8a9e0"),
-            address_line(0, FIRST_TWO),
-        ]
-    );
-    assert_eq!((s.code, s.stdout.trim()), (0, FIRST_TWO));
+    // T1: a card that names others asks for two addresses, and every form shows both.
+    let want = [
+        "note: the keys make wallet 4bb3aabd, and 1 of 3 key cards name it: 1c2f4".to_string(),
+        other("75d4f"),
+        other("8a9e0"),
+        address_line(0, FIRST_TWO),
+        address_line(1, SECOND_TWO),
+    ];
+    let strings: Vec<&str> = ["A", "B", "D"].iter().flat_map(|n| card(n)).collect();
+    for (verb, more) in EVERY_FORM {
+        let s = seat(verb, &policy(ONE, &[]), &strings, more);
+        assert_eq!((s.code, &s.said[..]), (0, &want[..]), "{verb} {more:?}");
+    }
+    let s = seat("address", &policy(ONE, &[]), &strings, &["--count", "2"]);
+    assert_eq!(s.stdout, format!("{FIRST_TWO}\n{SECOND_TWO}\n"));
 }
 
 #[test]
@@ -220,7 +236,14 @@ fn seat_accept_flag() {
     assert_eq!((s.code, s.stdout.trim()), (0, FIRST_MIX));
     let strings: Vec<&str> = ["A", "C", "D"].iter().flat_map(|n| card(n)).collect();
     let s = seat("descriptor", &policy(ONE, &[]), &strings, &flag);
-    assert_eq!(s.said, [accepted, address_line(0, FIRST_MIX)]);
+    assert_eq!(
+        s.said,
+        [
+            accepted,
+            address_line(0, FIRST_MIX),
+            address_line(1, SECOND_MIX),
+        ]
+    );
     assert!(s.code == 0 && s.stdout.starts_with("wsh(sortedmulti(2,"));
     // It does nothing in V1, in V3 and with a card missing (V6).
     for names in [&["A", "B", "C"][..], &["A0", "B0", "C0"], &["A", "B"]] {
@@ -231,7 +254,7 @@ fn seat_accept_flag() {
 
 /// `multi` of A, C, B and the wallet that the cards name, `sortedmulti` of A, B, C, have one
 /// first address: a policy card of the wrong kind passes a look at one address. So a V2 asks
-/// for two, and `md address` shows both.
+/// for two, and `md address` and `md descriptor` show both.
 #[test]
 fn seat_one_address_is_not_enough_after_a_mismatch() {
     let strings: Vec<&str> = ["A", "B", "C"].iter().flat_map(|n| card(n)).collect();
@@ -258,18 +281,15 @@ fn seat_one_address_is_not_enough_after_a_mismatch() {
     let accepted = format!(
         "warning: {facts} Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it."
     );
-    for json in [&[][..], &["--json"]] {
-        let more = [&["--accept-tie-mismatch"][..], json].concat();
-        let s = seat("address", &wrong, &strings, &more);
-        assert_eq!(
-            s.said,
-            [
-                accepted.clone(),
-                address_line(0, FIRST_ONE),
-                address_line(1, SECOND_ACB),
-            ]
-        );
-        assert_eq!(s.code, 0);
+    let want = [
+        accepted,
+        address_line(0, FIRST_ONE),
+        address_line(1, SECOND_ACB),
+    ];
+    for (verb, form) in EVERY_FORM {
+        let more = [&["--accept-tie-mismatch"][..], form].concat();
+        let s = seat(verb, &wrong, &strings, &more);
+        assert_eq!((s.code, &s.said[..]), (0, &want[..]), "{verb} {form:?}");
     }
 }
 
@@ -457,14 +477,14 @@ fn seat_four_untied_cards() {
     assert_eq!(
         s.said,
         [
-            "md: seating refused: 4 key cards for 3 places. By the wallet they name: none: e336c, 3538b, af232, bac70. None names its wallet, so md cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try 3 cards at a time and compare the first address with one you know."
+            "md: seating refused: 4 key cards for 3 places. By the wallet they name: none: e336c, 3538b, af232, bac70. None names its wallet, so md cannot tell which belong together. If you know an address of the wallet and have one of its seeds, let mnemonic restore search: give it the seed with --from, each other key card once with --cosigner, and --search-cosigner-subset and --search-address. Without a seed, try 3 cards at a time and compare the first two addresses with ones you know."
         ]
     );
     assert_eq!((s.code, s.stdout.as_str()), (2, ""));
     let s = address(SINGLE, &["A0", "B0"], &[]);
     assert!(
         s.said[0].starts_with("md: seating refused: 2 key cards for 1 place. By the wallet they name: none: e336c, 3538b.")
-            && s.said[0].contains(" try 1 card at a time and compare "),
+            && s.said[0].ends_with(" try 1 card at a time and compare the first two addresses with ones you know."),
         "{:?}",
         s.said
     );

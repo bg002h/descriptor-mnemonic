@@ -111,7 +111,7 @@ pub fn more_cards_than_places(places: usize, cards: &[DecodedCard]) -> CliError 
              address of the wallet and have one of its seeds, let mnemonic restore search: give \
              it the seed with --from, each other key card once with --cosigner, and \
              --search-cosigner-subset and --search-address. Without a seed, try {places} \
-             card{plural} at a time and compare the first address with one you know."
+             card{plural} at a time and compare the first two addresses with ones you know."
         )
     } else {
         format!(
