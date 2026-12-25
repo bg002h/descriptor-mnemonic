@@ -24,15 +24,6 @@
 name: bitcoind-differential
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "crates/md-codec/src/derive.rs"
-      - "crates/md-codec/src/to_miniscript.rs"
-      - "crates/md-codec/src/canonicalize.rs"
-      - "crates/md-codec/src/encode.rs"
-      - "crates/md-codec/tests/bitcoind_differential.rs"
-      - ".github/workflows/bitcoind-differential.yml"
   schedule:
     # Daily at 05:17 UTC (off the hour to avoid the cron thundering herd).
     - cron: "17 5 * * *"
