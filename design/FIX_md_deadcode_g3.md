@@ -294,7 +294,9 @@ binary(cmd_encode) | binary(exit_codes) | binary(cmd_gui_schema) | test(render)'
 
 ## 7. Gate
 
-Use the full workflow in `.github/workflows/ci.yml` as the gate, including the FreeBSD and musl jobs.
+Use the full workflow in `.github/workflows/ci.yml` as the gate. Include `test-nightly` on a schedule or a full manual run,
+`freebsd-compile-gate` and `musl-check`. Check the separate `.github/workflows/fuzz-smoke.yml` build and the
+smoke results from a schedule or full manual run.
 For local Rust checks export `RUSTFLAGS="-D warnings"`. Run `bash ci/docs-only.test.sh`,
 `sha256sum --check --strict ci/shared-ci.sha256`, `bash ci/code-docs-check.test.sh` and
 `bash ci/code-docs-check.sh` from the repository root before Clippy.
