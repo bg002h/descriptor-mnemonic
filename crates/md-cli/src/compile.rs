@@ -153,6 +153,20 @@ pub fn compile_policy_to_template(
     let policy: Policy<String> = expr
         .parse()
         .map_err(|e| CompileError::Parse(format!("{e}")))?;
+    // Concrete policies store keys as opaque strings. Validate the whole
+    // key so placeholder substitution cannot leave a prefix or trailing
+    // residue in a successful template. Weights (e.g. 9@pk) are not keys.
+    use miniscript::ForEachKey;
+    if !policy.for_each_key(|k| {
+        !k.contains('@')
+            || (k.starts_with('@')
+                && crate::parse::template::lex_placeholders(k)
+                    .is_ok_and(|occurrences| occurrences.len() == 1))
+    }) {
+        return Err(CompileError::Parse(
+            "invalid key placeholder. Use @N or a complete @N derivation path".into(),
+        ));
+    }
     match ctx {
         ScriptContext::SegwitV0 => {
             check_or_depth(or_depth(&policy), "the policy")?;
@@ -208,6 +222,16 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn malformed_placeholder_does_not_gain_a_wildcard() {
+        for expr in ["pk(@0abc)", "pk(foo@1)", "pk(@0/*abc)"] {
+            assert!(
+                compile_policy_to_template(expr, ScriptContext::Tap, None).is_err(),
+                "{expr}"
+            );
+        }
     }
 
     /// The expected templates below are written with bare `@N` for
