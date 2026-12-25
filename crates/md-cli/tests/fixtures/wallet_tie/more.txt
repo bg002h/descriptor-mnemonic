@@ -99,7 +99,7 @@ mk1 mk1ppzg69zz5y5myj36666alfau05
 mk1 mk1pp2seppqpgq4njjxlgtsgdv8ell5fkyfqy9x6lw8yyxvzex06h5udaexl3wryjqzjfvh60ggrf9qedsvskxqyjyh594dxvup9gul9wy7wx6y
 mk1 mk1pp2seppplkzad5ny52cqzarc9mzg83ga7zv6xujam8upkpw6s2s4f5yx65lkqh3nyg73gq0
 exit 2
-line md: seating refused: the keys make wallet 1ab38c6f, and no key card names it: 12345#1 names 59ca46fa; 12345#2 names ca408946; 12345#3 names 59ca46fa; 12345#4 names ca408946; 54321#1 names 59ca46fa; 54321#2 names 59ca46fa; c829a names ca408946. A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet 1ab38c6f, and no key card names it: 12345#1 names 59ca46fa; 12345#2 names ca408946; 12345#3 names 59ca46fa; 12345#4 names ca408946; 54321#1 names 59ca46fa; 54321#2 names 59ca46fa; c829a names ca408946. A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 5: many orders: right; V5 V1
 template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,{sortedmulti_a(1,@0/48'/1'/0'/2'/<0;1>/*,@1/48'/1'/0'/2'/<0;1>/*),sortedmulti_a(1,@2/48'/1'/0'/2'/<0;1>/*,@3/48'/1'/0'/2'/<0;1>/*,@4/48'/1'/0'/2'/<0;1>/*,@5/48'/1'/0'/2'/<0;1>/*)})
@@ -211,8 +211,9 @@ mk1 mk1ppnd52pqpcq7zg9zqrqkfzvhz5zrtp70dzrfmpx4wacp3sh7qf0aldgm45kxmfkkzl7kj3098
 mk1 mk1ppnd52ppfasw2aqlayjy3ehudqn845hkctej5pk0wnp7t5jxsdt55ax40jdk3fahv7q26dmd6m5g3
 accept
 exit 0
-line warning: the keys make wallet 91a201a9, and no key card names it: 05e39 names e120a200; 5b6d5 names 8a51662f; 69efd names e120a200; 97c7a names e120a200; 9b68a names e120a200; b911c names f1282da3. Accepted by --accept-tie-mismatch. Compare the first address with one you know before you trust it.
+line warning: the keys make wallet 91a201a9, and no key card names it: 05e39 names e120a200; 5b6d5 names 8a51662f; 69efd names e120a200; 97c7a names e120a200; 9b68a names e120a200; b911c names f1282da3. Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is tb1qxc4jta4rjg0lnxz72ted0qx620egdpveyyzawge47ledvk9qm00qs423ag — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is tb1qkaffgvlv80vd0kjcc2ln40e4u50un5xufhaqsam9a2wy2l5zp6psrm78kh — compare against your wallet software before trusting.
 address tb1qxc4jta4rjg0lnxz72ted0qx620egdpveyyzawge47ledvk9qm00qs423ag
 address tb1qkaffgvlv80vd0kjcc2ln40e4u50un5xufhaqsam9a2wy2l5zp6psrm78kh
 
@@ -244,7 +245,7 @@ mk1 mk1ppl409pp45ua7mcunjrgv594q2t8akjelex4khd36hsu2c4nfjycma27zdqupyatsv7txwy68
 mk1 mk1ppxpl6pqpcq5j48gr4nqm9mclcpue0vssqygrqyqsqygpqyqsqyqgdv8eanqfgtf0axr6pnqtkphl7gayma5t4qnewtvsyml5st7amghpyrw
 mk1 mk1ppxpl6pprezml2uywgz5lpjljvtseacr3nye4jy6h90k2jpartsutsj7k6dn3gl3ypca4anavfee9q6g0fvnqlarkc399ltdj9rm0mm5d
 exit 2
-line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 12345 names 4954e81d; 307fa names 4954e81d; fd5e5 names 8d7d1dfc. A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it.
+line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 12345 names 4954e81d; 307fa names 4954e81d; fd5e5 names 8d7d1dfc. A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first two addresses before you trust it.
 
 set 12: no fit: swapped; place without a card
 template wsh(or_d(pk(@0/87'/1'/0'/<2;3>/*),and_v(v:multi(1,@1/86'/1'/3'/<2;3>/*,@2/48'/1'/2'/2'/<2;3>/*,@3/48'/1'/0'/3'/<2;3>/*,@4/48'/1'/2'/2'/<2;3>/*),older(65535))))
@@ -1285,7 +1286,7 @@ seat @2=15950
 seat @5=a8a11
 seat @1=863af
 exit 2
-line md: seating refused: the keys make wallet e7ca1d42, and no key card names it: 15950 names ed40b91e; 19413 names ed40b91e; 5a8aa names ed40b91e; 64204 names ed40b91e; 6fa70 names ed40b91e; 863af names ed40b91e; a8a11 names ed40b91e. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet e7ca1d42, and no key card names it: 15950 names ed40b91e; 19413 names ed40b91e; 5a8aa names ed40b91e; 64204 names ed40b91e; 6fa70 names ed40b91e; 863af names ed40b91e; a8a11 names ed40b91e. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 58: tap: one too many; X1
 template tr(UNSPENDABLE(liana),{{pk(@0/48'/1'/0'/3'/<0;1>/*),and_v(v:multi_a(2,@1/48'/1'/0'/3'/<0;1>/*,@2/48'/1'/0'/3'/<0;1>/*),older(144))},{and_v(v:multi_a(1,@3/48'/1'/0'/3'/<0;1>/*,@4/48'/1'/0'/3'/<0;1>/*),after(900000)),pk(@5/48'/1'/0'/3'/<0;1>/*)}})
@@ -1725,7 +1726,7 @@ mk1 mk1pp08vfzzmz0zwx9n3mdge76say
 mk1 mk1ppgwvepqpgq5w5sdcllqfvyqszqq3qvqszqq3q5qszqq3q5qszqqspp4sl8cq2pur46jfgz5zqcz2fzkkp50hresely2qgdsll4202ftt4u8
 mk1 mk1ppj2gpzqpcqmnkcuwsw99lyhlcztpqyqsqygrqyqsqyg9qyqsqyg9qyqsqyqgdv8elll4l4qh7r9vrkaa0w6je2rya8rwwvr30rs7edwv5uk
 exit 2
-line md: seating refused: in none of the 6 orders in which they fit do the keys make a wallet that a key card names: 43999 names 47520dc7; 79d89 names b9db1c74; 92901 names b9db1c74. A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it.
+line md: seating refused: in none of the 6 orders in which they fit do the keys make a wallet that a key card names: 43999 names 47520dc7; 79d89 names b9db1c74; 92901 names b9db1c74. A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first two addresses before you trust it.
 
 set 80: many orders: all of wallet two, --seat any; N1
 template tr(@0/48'/1'/0'/2'/<0;1>/*,{multi_a(1,@1/48'/1'/0'/2'/<0;1>/*,@2/48'/1'/0'/2'/<0;1>/*,@3/48'/1'/0'/2'/<0;1>/*),multi_a(1,@4/48'/1'/0'/2'/<0;1>/*,@5/48'/1'/0'/2'/<0;1>/*,@6/48'/1'/0'/2'/<0;1>/*)})
@@ -1964,8 +1965,9 @@ seat @3=f31ce
 seat @2=82935
 network mainnet
 exit 0
-line warning: the keys make wallet 82f0ce55, and no key card names it: 82935 names 59c8910e; 90efb names no wallet; e181b names 59c8910e; ee079 names 59c8910e; f31ce names 4cb4d6df. Accepted by --accept-tie-mismatch. Compare the first address with one you know before you trust it.
+line warning: the keys make wallet 82f0ce55, and no key card names it: 82935 names 59c8910e; 90efb names no wallet; e181b names 59c8910e; ee079 names 59c8910e; f31ce names 4cb4d6df. Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is bc1pqcg2ul2g9sv9u0kshe6lmm7x0fz2p4pj8ce0gvtw9594r29t2k2qvwgfcy — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is bc1pjzuftvwe8p8k9y75femyu2tf3046yl23gwx94lsjhlae7ecu3axs8y95ga — compare against your wallet software before trusting.
 address bc1pqcg2ul2g9sv9u0kshe6lmm7x0fz2p4pj8ce0gvtw9594r29t2k2qvwgfcy
 address bc1pjzuftvwe8p8k9y75femyu2tf3046yl23gwx94lsjhlae7ecu3axs8y95ga
 
@@ -2136,7 +2138,7 @@ mk1 mk1pp08epzpu7v7tw8d22mdus740lf45wyd2jgqrcqr0gfc8xdtp7p0s7jxeqqtf5g2epp2hyg8x
 mk1 mk1pp08epzz7ggk56mqskttmflfaf
 seat @0=79f21
 exit 2
-line md: seating refused: the keys make wallet c9a4bae3, and no key card names it: 79f21 names 652ffde1. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet c9a4bae3, and no key card names it: 79f21 names 652ffde1. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 99: mainnet: right; orders, no card tied
 template sh(multi(6,@0/84'/0'/0'/<0;1>/*,@1/48'/0'/2'/2'/<0;1>/*,@2/84'/0'/0'/<0;1>/*,@3/48'/0'/1'/2'/<0;1>/*,@4/86'/0'/3'/<0;1>/*,@5/48'/0'/2'/2'/<0;1>/*,@6/87'/0'/0'/<0;1>/*,@7/48'/0'/0'/2'/<0;1>/*,@8/270028'/0'/0'/<0;1>/*,@9/48'/0'/0'/3'/<0;1>/*,@10/48'/0'/0'/2'/<0;1>/*,@11/48'/0'/0'/3'/<0;1>/*,@12/48'/0'/1'/2'/<0;1>/*,@13/87'/0'/0'/<0;1>/*))
@@ -2247,8 +2249,9 @@ mk1 mk1pp2sepzzlddpyqx9hzjqv5x5dsa55gjd3
 accept
 seat @0=54321#1
 exit 0
-line warning: the keys make wallet e636503c, and no key card names it: 12345 names 7e931877; 54321#1 names 7e931877, 89616ce7; 54321#2 names 7e931877, dbb1051c; 5522a names 7e931877, 89616ce7, dbb1051c. Accepted by --accept-tie-mismatch. Compare the first address with one you know before you trust it.
+line warning: the keys make wallet e636503c, and no key card names it: 12345 names 7e931877; 54321#1 names 7e931877, 89616ce7; 54321#2 names 7e931877, dbb1051c; 5522a names 7e931877, 89616ce7, dbb1051c. Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is 2MtsEx3tuqE8LFSuk8sZvB3PsV9MkkGPZzw — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is 2N55HBTXsgxhmYuXagDTNChEYDdfbayCfZV — compare against your wallet software before trusting.
 address 2MtsEx3tuqE8LFSuk8sZvB3PsV9MkkGPZzw
 address 2N55HBTXsgxhmYuXagDTNChEYDdfbayCfZV
 
@@ -2905,7 +2908,7 @@ seat @4=3f1e7
 seat @1=12e4f
 seat @3=af553
 exit 2
-line md: seating refused: the keys make wallet 090b8393, and no key card names it: 0a9c2 names a18cec77; 12e4f names 7dc6ad45; 3f1e7 names 7dc6ad45; 934f2 names 7dc6ad45; af553 names 7dc6ad45, a18cec77, dbb297a5. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet 090b8393, and no key card names it: 0a9c2 names a18cec77; 12e4f names 7dc6ad45; 3f1e7 names 7dc6ad45; 934f2 names 7dc6ad45; af553 names 7dc6ad45, a18cec77, dbb297a5. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 133: seat: swapped, --seat part; V2 several orders
 template wsh(multi(3,@0/86'/1'/3'/<0;1>/*,@1/86'/1'/3'/<0;1>/*,@2/48'/1'/2'/2'/<0;1>/*,@3/86'/1'/3'/<0;1>/*,@4/48'/1'/2'/2'/<0;1>/*,@5/270028'/1'/0'/<0;1>/*))
@@ -2927,7 +2930,7 @@ seat @3=5fd41
 seat @1=eef60
 seat @5=ccd5f
 exit 2
-line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 01f7b names 3a829704; 563a5 names 72ee448d; 5fd41 names 35a33333; a44c8 names no wallet; ccd5f names no wallet; eef60 names 3a829704. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know which place each card has, say it for every place with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it.
+line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 01f7b names 3a829704; 563a5 names 72ee448d; 5fd41 names 35a33333; a44c8 names no wallet; ccd5f names no wallet; eef60 names 3a829704. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know which place each card has, say it for every place with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first two addresses before you trust it.
 
 set 134: seat: right, --seat right; V1
 template wsh(sortedmulti(1,@0/48'/1'/2'/2'/<0;1>/*,@1/87'/1'/0'/<0;1>/*,@2/87'/1'/0'/<0;1>/*))
@@ -3381,7 +3384,7 @@ seat @2=df8e6
 seat @3=2bfc0
 seat @1=ead10
 exit 2
-line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 2bfc0 names bfb0b3c6; 7ec35 names ce550a06; af002 names no wallet; df8e6 names no wallet; ead10 names 0e1322a6. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know which place each card has, say it for every place with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it.
+line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 2bfc0 names bfb0b3c6; 7ec35 names ce550a06; af002 names no wallet; df8e6 names no wallet; ead10 names 0e1322a6. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know which place each card has, say it for every place with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first two addresses before you trust it.
 
 set 156: seat: swapped, --seat part; V2
 template wsh(or_d(multi(2,@0/270028'/1'/0'/<0;1>/*,@1/86'/1'/3'/<0;1>/*),and_v(v:multi(1,@2/48'/1'/0'/3'/<0;1>/*,@3/48'/1'/1'/2'/<0;1>/*),older(65535))))
@@ -3395,7 +3398,7 @@ mk1 mk1pp6puppqpj0h0e0alcpue0vssqygrqyqsqygpqyqsqyqgdv8e7hdhayhsk77r72y5a6tfz6km
 mk1 mk1pp6pupppxqvl5mrk40vnhlgrjqewq8gm909hvlvhaukjpv3qd6qecxf8ert0glm3fmmqkjpj8u8aq7qn3szuufzzrd3qt3ze4
 seat @2=7683a
 exit 2
-line md: seating refused: the keys make wallet e525d26e, and no key card names it: 7683a names no wallet; 8bdba names 5beecbd9; c8660 names 5eec8cc5; d0781 names no wallet. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet e525d26e, and no key card names it: 7683a names no wallet; 8bdba names 5beecbd9; c8660 names 5eec8cc5; d0781 names no wallet. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 157: seat: swapped, --seat not there; V2
 template sh(wsh(sortedmulti(4,@0/86'/1'/3'/<0;1>/*,@1/86'/1'/3'/<0;1>/*,@2/86'/1'/3'/<0;1>/*,@3/86'/1'/3'/<0;1>/*)))
@@ -3409,7 +3412,7 @@ mk1 mk1pppl63pqpcqseqtqnduhxpmwlcpadqyqsqygrqyqsqyg8qyqsqyqgdv8elwrqduu23d9vq2zy
 mk1 mk1pppl63ppq3l5rtszlgx3xnls3lyz29grtsj0y8rg74dsxrkgx9540j0ux8nqf5recz7capnjd46s3ejwszrqlagl2cust0awpjqlzp3cv
 seat @1=757be
 exit 2
-line md: seating refused: the keys make wallet a9ded07f, and no key card names it: 0ff51 names 0c81609b; 11c37 names 41a781d8; 757be names 0c81609b; 86064 names 0c81609b. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet a9ded07f, and no key card names it: 0ff51 names 0c81609b; 11c37 names 41a781d8; 757be names 0c81609b; 86064 names 0c81609b. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 158: seat: swapped, --seat part; V1
 template sh(wsh(sortedmulti(13,@0/270028'/1'/0'/<0;1>/*,@1/86'/1'/3'/<0;1>/*,@2/86'/1'/3'/<0;1>/*,@3/87'/1'/0'/<0;1>/*,@4/48'/1'/0'/3'/<0;1>/*,@5/48'/1'/1'/2'/<0;1>/*,@6/84'/1'/0'/<0;1>/*,@7/84'/1'/0'/<0;1>/*,@8/48'/1'/0'/3'/<0;1>/*,@9/48'/1'/2'/2'/<0;1>/*,@10/87'/1'/0'/<0;1>/*,@11/270028'/1'/0'/<0;1>/*,@12/48'/1'/2'/2'/<0;1>/*)))
@@ -3522,7 +3525,7 @@ mk1 mk1pp0rpsppjaazd6j8vwx0ey3qdpygt68tpn4r8u2zlqqw5vp03232uhkeneuvxps03nsh4y7lp
 mk1 mk1pp06zjpqpgqk4rgqs52sgdv8ellpmpgsxnuvdqnp3jg9fyg5pnj9k4admkfucl0fls8d3jvx0q890vlc588sx85srzn2z4sv0mj4ht04ve63
 mk1 mk1pp06zjppd36rjqe0psgecw78lrr6pdg4s0c9l4au3zw6zg9q2ud8apffevhu4wcy0kzm6a5
 exit 2
-line md: seating refused: the keys make wallet fad4d0f3, and no key card names it: 78c30 names 6a8d0085; 79c4b names 6a8d0085; 7e852 names 6a8d0085; aad1b names 6a8d0085; abaed names 6a8d0085; f4455 names 6a8d0085. A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet fad4d0f3, and no key card names it: 78c30 names 6a8d0085; 79c4b names 6a8d0085; 7e852 names 6a8d0085; aad1b names 6a8d0085; abaed names 6a8d0085; f4455 names 6a8d0085. A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 162: mainnet: swapped; V1
 template tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,sortedmulti_a(3,@0/86'/0'/3'/<0;1>/*,@1/86'/0'/3'/<0;1>/*,@2/86'/0'/3'/<0;1>/*))
@@ -3584,7 +3587,7 @@ seat @3=3c948
 seat @0=2b62e
 seat @2=1b054
 exit 2
-line md: seating refused: the keys make wallet 4061e01e, and no key card names it: 1b054 names 00000000, 0934d4e7, eea9e8ec; 2b62e names eea9e8ec; 3c948 names eea9e8ec; 73654 names no wallet. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet 4061e01e, and no key card names it: 1b054 names 00000000, 0934d4e7, eea9e8ec; 2b62e names eea9e8ec; 3c948 names eea9e8ec; 73654 names no wallet. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 166: many orders: swapped, --seat part; V2 several orders
 template wsh(multi(5,@0/48'/1'/0'/2'/<2;3>/*,@1/48'/1'/0'/2'/<2;3>/*,@2/48'/1'/0'/2'/<2;3>/*,@3/48'/1'/0'/2'/<2;3>/*,@4/48'/1'/0'/2'/<2;3>/*,@5/48'/1'/0'/2'/<2;3>/*))
@@ -3605,7 +3608,7 @@ seat @1=15049
 seat @2=487d9
 seat @5=93385
 exit 2
-line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 09554 names 30621f64; 15049 names dc15aa24; 198af names 305922cb; 2b0da names no wallet; 487d9 names no wallet; 93385 names dc15aa24. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know which place each card has, say it for every place with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it.
+line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 09554 names 30621f64; 15049 names dc15aa24; 198af names 305922cb; 2b0da names no wallet; 487d9 names no wallet; 93385 names dc15aa24. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know which place each card has, say it for every place with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first two addresses before you trust it.
 
 set 167: tap: all of wallet two; V1
 template tr(UNSPENDABLE(liana),multi_a(1,@0/48'/1'/0'/3'/<0;1>/*,@1/87'/1'/0'/<0;1>/*))
@@ -3828,7 +3831,7 @@ mk1 mk1pp387jpp9uv99vzrnayt7ukln6cd9hsrv46ae8009mjg3n0h34v03u78aa6plysrf4g975dkc
 mk1 mk1pp655ppqpgqlyg2pu8lqfvyqszqq3qvqszqq3qyqszqq3quqszqqspp4sl8cdvtax00szxa3ea4gs80tp044xd3pr3uw6k2vard2nc4fhv9t
 mk1 mk1pp655pppflmnadxpvvfc8rvumyjsq6fpqdp6z2e4s0jjr6z0x8uj9jrnleutz5fa7l6m50ve7fw4zqwsx44e84fgz7gqc3pccnfd2jh2zv3
 exit 2
-line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 89fd2 names no wallet; d5281 names f22141e1. A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it.
+line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 89fd2 names no wallet; d5281 names f22141e1. A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first two addresses before you trust it.
 
 set 178: shared ids: swapped, --seat not there; --seat refused
 template sh(wsh(sortedmulti(5,@0/86'/1'/3'/<0;1>/*,@1/270028'/1'/0'/<0;1>/*,@2/86'/1'/3'/<0;1>/*,@3/270028'/1'/0'/<0;1>/*,@4/270028'/1'/0'/<0;1>/*,@5/86'/1'/3'/<0;1>/*)))
@@ -4100,7 +4103,7 @@ mk1 mk1ppe5dzppfdsr6zhzjvhstgvqgw8fyrqr5m42zz7z3cw06qk2u29nlatury94z53fdu2w8a37y
 seat @2=2cce5
 network mainnet
 exit 2
-line md: seating refused: the keys make wallet ca54d69f, and no key card names it: 2cce5 names 4c311a49; c2b2f names db1184fe; cd1a2 names db1184fe; d7f8c names 4c311a49. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet ca54d69f, and no key card names it: 2cce5 names 4c311a49; c2b2f names db1184fe; cd1a2 names db1184fe; d7f8c names 4c311a49. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 190: shared ids: swapped; V2 several orders
 template wsh(or_d(multi(2,@0/84'/1'/0'/<0;1>/*,@1/270028'/1'/0'/<0;1>/*),and_v(v:multi(2,@2/48'/1'/0'/2'/<0;1>/*,@3/86'/1'/3'/<0;1>/*,@4/48'/1'/0'/3'/<0;1>/*,@5/48'/1'/2'/2'/<0;1>/*,@6/48'/1'/0'/2'/<0;1>/*),after(900000))))
@@ -4120,7 +4123,7 @@ mk1 mk1pp2sepzzupad2zswcf2m8e53w9
 mk1 mk1pp2seppqpcqnhfq4hfvcpc8klcpue0vssqygrqyqsqygpqyqsqyqgdv8e7kvcmlgz4ryv060s2akgc85zwxms3zwxxdxqec4p04x0s3lawxk
 mk1 mk1pp2sepppr7jh4yczvk7det9x356hujqrmdfyvq9p0x8c38yvreh5astyykhztwgtn9hjvddt34sffglnfx8pkm7pdcgalzzw8823zv660
 exit 2
-line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 54321#1 names 3ba415ba; 54321#2 names 3ba415ba; 54321#3 names 3ba415ba; 54321#4 names 6af06d12; 6cca6 names 3ba415ba; 7428c names 3ba415ba; b9384 names 6af06d12. A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it.
+line md: seating refused: in none of the 2 orders in which they fit do the keys make a wallet that a key card names: 54321#1 names 3ba415ba; 54321#2 names 3ba415ba; 54321#3 names 3ba415ba; 54321#4 names 6af06d12; 6cca6 names 3ba415ba; 7428c names 3ba415ba; b9384 names 6af06d12. A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first two addresses before you trust it.
 
 set 191: shared ids: ties of another order, --seat part; V2
 template wsh(thresh(2,pk(@0/48'/1'/0'/2'/<0;1>/*),s:pk(@1/48'/1'/0'/2'/<0;1>/*)))
@@ -4130,7 +4133,7 @@ mk1 mk1pp2seppqpcq5leh77v4ryuhxz5zrtp7099hmqwyxn5m4hwrkcuc9lthajjf7q2cvqv9gk9wcc
 mk1 mk1pp2sepppp60xj6mxjwvh3damyv6su2z997q943k97m2k856rn3vck5upyk90hqv377gp7kxa36zh2
 seat @1=7971b
 exit 2
-line md: seating refused: the keys make wallet 99fe55b2, and no key card names it: 54321 names 4fe6fef3; 7971b names 4fe6fef3. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet 99fe55b2, and no key card names it: 54321 names 4fe6fef3; 7971b names 4fe6fef3. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 192: mainnet: swapped; V2
 template sh(wsh(sortedmulti(1,@0/270028'/0'/0'/<0;1>/*,@1/84'/0'/0'/<0;1>/*,@2/87'/0'/0'/<0;1>/*,@3/48'/0'/0'/3'/<0;1>/*,@4/87'/0'/0'/<0;1>/*)))
@@ -4146,7 +4149,7 @@ mk1 mk1pp8kpdpqpgqhetzk3qpsfz9jre6xlqhe4zplnltclqdeznk8krlwl8fnc72khhn4vqxkjuc0w
 mk1 mk1pp8kpdppespza9x4l8n2x76z4cmmlx9vce0lg43wvmvjlx65my2nmqkmgvknldzhfnq5fst
 network mainnet
 exit 2
-line md: seating refused: the keys make wallet 868ae8bc, and no key card names it: 1096b names 68503980; 3d82d names 7cac5688; d1c8c names 68503980; e0553 names 68503980; e799c names 68503980. A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first address before you trust it.
+line md: seating refused: the keys make wallet 868ae8bc, and no key card names it: 1096b names 68503980; 3d82d names 7cac5688; d1c8c names 68503980; e0553 names 68503980; e799c names 68503980. A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 193: shared ids: right; V1
 template wsh(sortedmulti(3,@0/84'/1'/0'/<0;1>/*,@1/84'/1'/0'/<0;1>/*,@2/87'/1'/0'/<0;1>/*,@3/48'/1'/0'/2'/<0;1>/*,@4/48'/1'/0'/3'/<0;1>/*,@5/270028'/1'/0'/<0;1>/*,@6/270028'/1'/0'/<0;1>/*,@7/87'/1'/0'/<0;1>/*,@8/48'/1'/1'/2'/<0;1>/*))
@@ -4304,8 +4307,9 @@ mk1 mk1pp4epezzgwgdyhfaf8c8f4ralt
 accept
 network mainnet
 exit 0
-line warning: the keys make wallet 3022b267, and no key card names it: 11dc7 names 7dc388d5; 13bf1 names 923f64f9; 1d867 names 7dc388d5; 22760 names 923f64f9; 94c4d names 923f64f9; a40e4 names 923f64f9; ae439 names 923f64f9; c363e names 923f64f9; ead31 names 7dc388d5. Accepted by --accept-tie-mismatch. Compare the first address with one you know before you trust it.
+line warning: the keys make wallet 3022b267, and no key card names it: 11dc7 names 7dc388d5; 13bf1 names 923f64f9; 1d867 names 7dc388d5; 22760 names 923f64f9; 94c4d names 923f64f9; a40e4 names 923f64f9; ae439 names 923f64f9; c363e names 923f64f9; ead31 names 7dc388d5. Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it.
 line note: address 0 (chain 0, index 0) is bc1pxv3dtvpajadl8du3zuwmya9hpkvd4j4v3c8fmfqdzt6qqrq3s8esrhrf29 — compare against your wallet software before trusting.
+line note: address 1 (chain 0, index 1) is bc1pcz2cf6luhv5xps2q5pp02gys4qysyf697ny3cln30ah7jnf8nvysmuwm0m — compare against your wallet software before trusting.
 address bc1pxv3dtvpajadl8du3zuwmya9hpkvd4j4v3c8fmfqdzt6qqrq3s8esrhrf29
 address bc1pcz2cf6luhv5xps2q5pp02gys4qysyf697ny3cln30ah7jnf8nvysmuwm0m
 

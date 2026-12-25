@@ -29,7 +29,7 @@ Next release: 0.28.0
 ### Added
 
 - `md address` and `md descriptor` compare the wallet that the key cards make together with the wallet the cards name (the wallet tie of mk1 version 1). A note says how many cards name it; a card that names other wallets only, or none, is listed.
-- `--accept-tie-mismatch` on both: go on when cards name a wallet and none names the one the keys make.
+- `--accept-tie-mismatch` on both: go on when cards name a wallet and none names the one the keys make. `md address` then shows addresses 0 and 1.
 - More than one order of the keys fits the policy card: the wallet that a key card names is used, so fewer sets need `--seat`.
 - `md inspect` prints `wallet-tie:` for a card that holds every key, and `wallet-tie: needs every key` for one that does not. `--json` has `wallet_tie`, a string or null.
 

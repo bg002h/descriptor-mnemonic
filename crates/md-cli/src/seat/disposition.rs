@@ -19,9 +19,9 @@
 //! that the card names the wallet.
 //!
 //! With no card that carries keys of its own there is nothing else to compare
-//! with, so address 0 goes to stderr with the standing instruction, and for
-//! untied cards address 1 too: nothing else shows a policy card that has
-//! `multi` in place of `sortedmulti`, and those two can share address 0.
+//! with, so address 0 goes to stderr with the standing instruction. For untied
+//! cards, and for `md address` after an accepted V2, address 1 goes too: a
+//! policy card that has `multi` in place of `sortedmulti` can share address 0.
 
 use crate::error::CliError;
 use crate::seat::input::DecodedCard;
@@ -43,7 +43,7 @@ fn facts(cards: &[DecodedCard]) -> String {
 }
 
 const V2_END: &str = "A card of another wallet may be among them. If you know that these keys \
-     belong together, add --accept-tie-mismatch, and compare the first address before you \
+     belong together, add --accept-tie-mismatch, and compare the first two addresses before you \
      trust it.";
 
 /// V2's end when `--seat` was given: right cards in a wrong place make a wallet
@@ -51,18 +51,18 @@ const V2_END: &str = "A card of another wallet may be among them. If you know th
 const V2_END_SEATED: &str = "A card of another wallet may be among them, or --seat puts a card \
      in the wrong place: leave --seat out, and md takes the order that a key card names, if \
      there is one. If you know that these keys belong together and that each card is in its \
-     place, add --accept-tie-mismatch, and compare the first address before you trust it.";
+     place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.";
 
 const V2_ORDERS_END: &str = "A card of another wallet may be among them, or a card is in the \
      wrong place. If you know which place each card has, say it with --seat; if the wallet they \
      then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first \
-     address before you trust it.";
+     two addresses before you trust it.";
 
 const V2_ORDERS_END_SEATED: &str = "A card of another wallet may be among them, or --seat puts a \
      card in the wrong place: leave --seat out, and md takes the order that a key card names, if \
      there is one. If you know which place each card has, say it for every place with --seat; if \
      the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. \
-     Compare the first address before you trust it.";
+     Compare the first two addresses before you trust it.";
 
 /// V2's second text: the cards fit in several orders, and none of the wallets
 /// that these make is named by a card. `seated` is whether `--seat` was given.
@@ -80,13 +80,15 @@ pub fn no_order_named(orders: usize, cards: &[DecodedCard], seated: bool) -> Cli
 }
 
 /// The verdict on seated keys: the lines for stderr, address lines included,
-/// or V2's refusal. `by_hand` is whether `--seat` was given.
+/// or V2's refusal. `by_hand` is whether `--seat` was given; `both_on_accept`
+/// is whether an accepted V2 shows address 1 too, as `md address` does.
 pub fn verdict(
     seated: &Descriptor,
     cards: &[DecodedCard],
     network: bitcoin::Network,
     accept_tie_mismatch: bool,
     by_hand: bool,
+    both_on_accept: bool,
 ) -> Result<Vec<String>, CliError> {
     let address_zero = address_note(seated, 0, network)?;
     let tie = md_codec::compute_wallet_tie(seated)?;
@@ -124,13 +126,18 @@ pub fn verdict(
             let end = if by_hand { V2_END_SEATED } else { V2_END };
             return Err(CliError::Seat(format!("{said} {end}")));
         }
-        return Ok(vec![
+        let mut out = vec![
             format!(
-                "warning: {said} Accepted by --accept-tie-mismatch. Compare the first address \
-                 with one you know before you trust it."
+                "warning: {said} Accepted by --accept-tie-mismatch. Compare the first two \
+                 addresses with ones you know before you trust it."
             ),
             address_zero,
-        ]);
+        ];
+        // `multi` and `sortedmulti` of the same keys can share address 0.
+        if both_on_accept {
+            out.push(address_note(seated, 1, network)?);
+        }
+        return Ok(out);
     }
 
     // V1
@@ -221,7 +228,7 @@ mod tests {
     fn v_b1_wallet_cards_that_name_the_wallet_are_right() {
         for (text, n) in [(V_B1_WALLET, 2), (PATHOLOGICAL, 11)] {
             let (seated, cards) = seat(text);
-            let lines = verdict(&seated, &cards, NET, false, false).unwrap();
+            let lines = verdict(&seated, &cards, NET, false, false, true).unwrap();
             let first = format!(
                 "note: the keys make wallet {}, and {n} of {n} key cards name it: ",
                 tie_of(&seated)
@@ -229,7 +236,10 @@ mod tests {
             assert!(lines[0].starts_with(&first), "{lines:?}");
             assert_eq!(lines.len(), 2, "the verdict, then address 0: {lines:?}");
             // The flag does nothing in V1.
-            assert_eq!(verdict(&seated, &cards, NET, true, false).unwrap(), lines);
+            assert_eq!(
+                verdict(&seated, &cards, NET, true, false, true).unwrap(),
+                lines
+            );
         }
     }
 
@@ -243,7 +253,7 @@ mod tests {
         let id = md_codec::compute_wallet_descriptor_template_id(&policy(V_B1_SHAPE)).unwrap();
         let start = crate::format::text::hex(&id.as_bytes()[..4]);
         assert!(cards.iter().all(|c| c.ties() == start));
-        let refused = verdict(&seated, &cards, NET, false, false).unwrap_err();
+        let refused = verdict(&seated, &cards, NET, false, false, true).unwrap_err();
         assert_eq!(refused.exit_code(), 2);
         assert!(refused.to_string().contains("no key card names it"));
     }
@@ -260,7 +270,7 @@ mod tests {
             cards[1].name()
         );
         assert_eq!(
-            verdict(&seated, &cards, NET, false, false)
+            verdict(&seated, &cards, NET, false, false, true)
                 .unwrap_err()
                 .to_string(),
             format!(
@@ -268,16 +278,17 @@ mod tests {
                  {V2_END}"
             )
         );
-        let lines = verdict(&seated, &cards, NET, true, false).unwrap();
+        let lines = verdict(&seated, &cards, NET, true, false, true).unwrap();
         assert_eq!(
             lines[0],
             format!(
                 "warning: the keys make wallet {t}, and no key card names it: {named}. Accepted \
-                 by --accept-tie-mismatch. Compare the first address with one you know before you \
-                 trust it."
+                 by --accept-tie-mismatch. Compare the first two addresses with ones you know \
+                 before you trust it."
             )
         );
-        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert!(lines[2].starts_with("note: address 1 (chain 0, index 1) is "));
+        assert_eq!(lines.len(), 3, "{lines:?}");
     }
 
     // ─── V-B1-CROSS ─────────────────────────────────────────────────────
@@ -289,7 +300,7 @@ mod tests {
         // about cards of another wallet and not about a nonsense value.
         let other = tie_of(&seat(PATHOLOGICAL).0);
         assert!(cards.iter().all(|c| c.ties() == other));
-        assert!(verdict(&seated, &cards, NET, false, false).is_err());
+        assert!(verdict(&seated, &cards, NET, false, false, true).is_err());
     }
 
     // ─── V-CE1 ──────────────────────────────────────────────────────────
@@ -300,7 +311,7 @@ mod tests {
     #[test]
     fn v_ce1_a_foreign_card_is_refused_when_tied_and_warned_of_when_not() {
         let (genuine, cards) = seat(V_CE1);
-        assert!(verdict(&genuine, &cards, NET, false, false).is_ok());
+        assert!(verdict(&genuine, &cards, NET, false, false, true).is_ok());
 
         let mut swapped: Vec<DecodedCard> = cards
             .iter()
@@ -312,10 +323,10 @@ mod tests {
         let (foreign, swapped) = seat_with(V_CE1, swapped);
         let address = |d: &Descriptor| d.derive_address(0, 0, NET).unwrap().assume_checked();
         assert_ne!(address(&genuine), address(&foreign), "another wallet");
-        assert!(verdict(&foreign, &swapped, NET, false, false).is_err());
+        assert!(verdict(&foreign, &swapped, NET, false, false, true).is_err());
 
         let (foreign, swapped) = seat_with(V_CE1, untied(swapped));
-        let lines = verdict(&foreign, &swapped, NET, false, false).unwrap();
+        let lines = verdict(&foreign, &swapped, NET, false, false, true).unwrap();
         assert!(lines[0].starts_with("warning: no key card names its wallet, "));
         assert!(lines[1].starts_with("note: address 0 (chain 0, index 0) is "));
         assert!(lines[1].contains(&address(&foreign).to_string()));

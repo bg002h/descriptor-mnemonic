@@ -39,7 +39,7 @@ const COIN_TYPE_HELP: &str = "Go on when an origin path's coin type (0h or 1h) d
 /// Help of `--accept-tie-mismatch` (SPEC_mk1_optional_wallet_tie v0.4, V6).
 const TIE_HELP: &str = "Go on, with a warning, when key cards name a wallet and none of them \
      names the one that these keys make. For a wallet made after its key cards were cut; compare \
-     the first address before you trust it";
+     the first two addresses before you trust it";
 
 /// CLI-facing network selector. Maps to `bitcoin::Network`.
 #[derive(Copy, Clone, Debug, clap::ValueEnum)]

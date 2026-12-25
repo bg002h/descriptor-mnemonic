@@ -21,12 +21,16 @@ const FIRST_ONE: &str = "tb1qr3az57pxl8z7q6d9q7v0fmeaphuwe3z0ghvkjr457ch4vqwmtka
 const FIRST_TWO: &str = "tb1qmv9kucx4tjtyfwddc3698p2flxqvts89n8kllr0hvdv7qs4z476s70nuf5";
 const FIRST_MIX: &str = "tb1q40az9rmmjkv5hx08f7eup75ujt5tumjqyx8u6f33nszv4ka5j3asqkez95";
 const SECOND_MIX: &str = "tb1q6g86mt2c4zm4ufph3jpy4vgwzjzht8h0u0sqaa8yr66nu8xuc3rqnz04fd";
+/// Address 1 of wallet one, `sortedmulti` of A, B, C.
+const SECOND_ONE: &str = "tb1qfd7fatk9l5q75yqft27jsn4uehtkl4eyhalgusnccwtcha362ywskv2che";
+/// Address 1 of `multi` of A, C, B, whose address 0 is that of wallet one.
+const SECOND_ACB: &str = "tb1qhleqfp0a4yspzedy69avpe5cfwdgjv33h64qw69940pjzuqvswcsfdz9qc";
 
-const V2_END: &str = "A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first address before you trust it.";
+const V2_END: &str = "A card of another wallet may be among them. If you know that these keys belong together, add --accept-tie-mismatch, and compare the first two addresses before you trust it.";
 /// The same with `--seat`: right cards in a wrong place are named by no card either.
-const V2_END_SEATED: &str = "A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first address before you trust it.";
-const V2_ORDERS_END: &str = "A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it.";
-const V2_ORDERS_END_SEATED: &str = "A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know which place each card has, say it for every place with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first address before you trust it.";
+const V2_END_SEATED: &str = "A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.";
+const V2_ORDERS_END: &str = "A card of another wallet may be among them, or a card is in the wrong place. If you know which place each card has, say it with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first two addresses before you trust it.";
+const V2_ORDERS_END_SEATED: &str = "A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know which place each card has, say it for every place with --seat; if the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. Compare the first two addresses before you trust it.";
 const V3: &str = "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it.";
 
 fn md(args: &[&str]) -> Output {
@@ -201,11 +205,18 @@ fn seat_key_of_two_wallets() {
 fn seat_accept_flag() {
     let accepted = format!(
         "warning: the keys make wallet 4ecb83de, and no key card names it: 1c2f4 names 4bb3aabd; 75d4f names 7cb27ebf; bddd0 names 7cb27ebf. {}",
-        "Accepted by --accept-tie-mismatch. Compare the first address with one you know before you trust it."
+        "Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it."
     );
     let flag = ["--accept-tie-mismatch"];
     let s = address(ONE, &["A", "C", "D"], &flag);
-    assert_eq!(s.said, [accepted.clone(), address_line(0, FIRST_MIX)]);
+    assert_eq!(
+        s.said,
+        [
+            accepted.clone(),
+            address_line(0, FIRST_MIX),
+            address_line(1, SECOND_MIX),
+        ]
+    );
     assert_eq!((s.code, s.stdout.trim()), (0, FIRST_MIX));
     let strings: Vec<&str> = ["A", "C", "D"].iter().flat_map(|n| card(n)).collect();
     let s = seat("descriptor", &policy(ONE, &[]), &strings, &flag);
@@ -215,6 +226,65 @@ fn seat_accept_flag() {
     for names in [&["A", "B", "C"][..], &["A0", "B0", "C0"], &["A", "B"]] {
         let (with, without) = (address(ONE, names, &flag), address(ONE, names, &[]));
         assert_eq!((with.code, with.said), (without.code, without.said));
+    }
+}
+
+/// `multi` of A, C, B and the wallet that the cards name, `sortedmulti` of A, B, C, have one
+/// first address: a policy card of the wrong kind passes a look at one address. So a V2 asks
+/// for two, and `md address` shows both.
+#[test]
+fn seat_one_address_is_not_enough_after_a_mismatch() {
+    let strings: Vec<&str> = ["A", "B", "C"].iter().flat_map(|n| card(n)).collect();
+    // The wrong policy card; its fingerprints say which seed has which place.
+    let wrong = policy(
+        MULTI,
+        &[
+            "--fingerprint",
+            "@0=73c5da0a",
+            "--fingerprint",
+            "@1=28645006",
+            "--fingerprint",
+            "@2=b8688df1",
+        ],
+    );
+    let facts = "the keys make wallet c1571a22, and no key card names it: 75d4f names 7cb27ebf; 8a9e0 names 7cb27ebf; bddd0 names 7cb27ebf.";
+    let s = seat("address", &wrong, &strings, &[]);
+    assert_eq!(s.said, [format!("md: seating refused: {facts} {V2_END}")]);
+    assert_eq!((s.code, s.stdout.as_str()), (2, ""));
+
+    let right = seat("address", &policy(ONE, &[]), &strings, &["--count", "2"]);
+    assert_eq!(right.stdout, format!("{FIRST_ONE}\n{SECOND_ONE}\n"));
+    // With the flag: address 0 is that of the right wallet, address 1 is not; both are shown.
+    let accepted = format!(
+        "warning: {facts} Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it."
+    );
+    for json in [&[][..], &["--json"]] {
+        let more = [&["--accept-tie-mismatch"][..], json].concat();
+        let s = seat("address", &wrong, &strings, &more);
+        assert_eq!(
+            s.said,
+            [
+                accepted.clone(),
+                address_line(0, FIRST_ONE),
+                address_line(1, SECOND_ACB),
+            ]
+        );
+        assert_eq!(s.code, 0);
+    }
+}
+
+#[test]
+fn help_of_accept_tie_mismatch_asks_for_two_addresses() {
+    for verb in ["address", "descriptor"] {
+        let o = md(&[verb, "--help"]);
+        let words = text(&o.stdout)
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(
+            words.contains("compare the first two addresses before you trust it"),
+            "{words}"
+        );
     }
 }
 
