@@ -280,6 +280,131 @@ fn w4_each_known_purpose_is_held_to_its_hardened_steps() {
     }
 }
 
+// ── W7: a relative lock that waits less than its number says ─────────────
+
+const NONE: &str = "Zero delay. This relative timelock requires no waiting time.";
+
+/// BIP-68 reads the low 16 bits and bit 22. For each value: the exit code of
+/// `md encode`, the exit code of `md compile`, and what a verb that shows the
+/// wallet says (`None`: `md` refuses the value everywhere).
+type Lock = (u32, i32, i32, Option<&'static str>);
+const LOCKS: [Lock; 10] = [
+    (0, 2, 2, None),
+    (1, 0, 0, Some("")),
+    (65535, 0, 0, Some("")),
+    (65536, 2, 2, Some(NONE)),
+    (65537, 2, 0, Some("this lock waits 1 block.")),
+    (210_000, 2, 0, Some("this lock waits 13392 blocks.")),
+    (4_194_304, 8, 8, Some(NONE)),
+    (4_194_305, 0, 0, Some("")),
+    (4_259_839, 0, 0, Some("")),
+    (2_147_483_648, 2, 2, None),
+];
+
+fn says_no_more_than(stderr: &str, says: &str, what: &str) {
+    if says.is_empty() {
+        assert!(!stderr.contains("does not wait"), "{what}: {stderr}");
+        assert!(!stderr.contains("no waiting time"), "{what}: {stderr}");
+    } else {
+        assert!(stderr.contains(says), "{what}: {stderr}");
+    }
+}
+
+#[test]
+fn w7_a_verb_that_shows_a_wallet_names_the_real_wait_and_goes_on() {
+    let key = format!("@0=[73c5da0a/48'/0'/0'/2']{K48A}");
+    for (n, _, _, shown) in LOCKS {
+        let t = format!("wsh(and_v(v:pk(@0/<0;1>/*),older({n})))");
+        for verb in ["address", "descriptor"] {
+            let o = md(&[verb, "--template", &t, "--key", &key]);
+            let what = format!("{verb} older({n})");
+            match shown {
+                Some(says) => {
+                    assert_eq!(o.code, 0, "{what}: {}", o.stderr);
+                    assert!(!o.stdout.is_empty(), "{what}");
+                    says_no_more_than(&o.stderr, says, &what);
+                }
+                None => assert_eq!(o.code, 2, "{what}: {}", o.stderr),
+            }
+        }
+    }
+    // Cards that exist: `older` 65536, 210000 and 4194304, origin on the card.
+    for (card, says) in [
+        ("md1pqztvyyy4qqxpye55uqqqsqqqtgrnchdq57m2ffrmf48l9z", NONE),
+        (
+            "md1pqztvyyy4qqxpye55uqqpng5qtgrnchdq5fnnjwsh0val8e",
+            "this lock waits 13392 blocks.",
+        ),
+        ("md1pqztvyyy4qqxpye55uqpqqqqqqnhn6dk2hwcnu", NONE),
+    ] {
+        let mut keyed = md_codec::decode::decode_md1_string(card).unwrap();
+        let x: bitcoin::bip32::Xpub = K48A.parse().unwrap();
+        let mut payload = [0u8; 65];
+        payload[..32].copy_from_slice(x.chain_code.as_bytes());
+        payload[32..].copy_from_slice(&x.public_key.serialize());
+        keyed.tlv.pubkeys = Some(vec![(0, payload)]);
+        let keyed = md_codec::chunk::split(&keyed).unwrap().join("\n");
+        for verb in ["address", "descriptor"] {
+            let o = md_card(&[verb], &keyed);
+            assert_eq!(o.code, 0, "{verb}: {}", o.stderr);
+            says_no_more_than(&o.stderr, says, verb);
+        }
+        for verb in ["decode", "inspect"] {
+            let o = md(&[verb, card]);
+            assert_eq!(o.code, 0, "{verb}: {}", o.stderr);
+            says_no_more_than(&o.stderr, says, verb);
+        }
+    }
+}
+
+#[test]
+fn w7_encode_makes_no_card_that_waits_less_than_typed() {
+    for (n, encode, _, _) in LOCKS {
+        let o = md(&[
+            "encode",
+            &format!("wsh(and_v(v:pk(@0/48'/0'/0'/2'/<0;1>/*),older({n})))"),
+        ]);
+        assert_eq!(o.code, encode, "older({n}): {}", o.stderr);
+        assert_eq!(o.stdout.is_empty(), encode != 0, "older({n})");
+    }
+}
+
+#[cfg(feature = "cli-compiler")]
+#[test]
+fn w7_compile_refuses_no_wait_and_names_a_short_one() {
+    for (n, _, compile, shown) in LOCKS {
+        for context in ["segwitv0", "tap"] {
+            let policy = format!("and(pk(@0),older({n}))");
+            let o = md(&["compile", &policy, "--context", context]);
+            let what = format!("compile {context} older({n})");
+            assert_eq!(o.code, compile, "{what}: {}", o.stderr);
+            assert_eq!(o.stdout.is_empty(), compile != 0, "{what}: {}", o.stdout);
+            if compile == 0 {
+                says_no_more_than(&o.stderr, shown.unwrap(), &what);
+            }
+        }
+    }
+    // The refusal is the one `md encode` gives.
+    for n in [65536, 4_194_304] {
+        let policy = format!("and(pk(@0),older({n}))");
+        let compiled = md(&["compile", &policy, "--context", "segwitv0", "--json"]);
+        let encoded = md(&[
+            "encode",
+            &format!("wsh(and_v(v:pk(@0/48'/0'/0'/2'/<0;1>/*),older({n})))"),
+        ]);
+        assert_eq!(compiled.code, encoded.code);
+        assert_eq!(compiled.stderr, encoded.stderr);
+        assert!(compiled.stdout.is_empty());
+    }
+    // What `md compile` says of a short wait is what `md encode` then does.
+    let o = md(&["compile", "and(pk(@0),older(210000))", "--context", "segwitv0"]);
+    assert!(
+        o.stderr.contains("`md encode` refuses to make a card with it."),
+        "{}",
+        o.stderr
+    );
+}
+
 // ── W1: a fingerprint without a path ─────────────────────────────────────
 
 #[test]

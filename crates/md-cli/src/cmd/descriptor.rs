@@ -266,6 +266,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
         )?;
         return Ok(verify_exit.unwrap_or(code));
     }
+    crate::output_advisory::emit_short_wait_warning(&descriptor, &mut std::io::stderr());
     // md#1 (bug hunt 2026-11-25): a keyed CARD with no origin path is
     // rendered without guessing one, and said so loudly. (`--template` input
     // is not a card; its origin is whatever the template and --path give.)

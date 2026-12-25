@@ -35,9 +35,7 @@ pub fn run(
     // holder what they have. Same predicate and same body as the refusal --
     // only the disposition differs (`crate::parse::reuse`).
     crate::parse::reuse::check_descriptor(&descriptor, crate::parse::reuse::Disposition::Warn)?;
-    if let Some(note) = md_codec::validate::zero_delay_warning(&descriptor.tree) {
-        eprintln!("warning: {note}");
-    }
+    crate::output_advisory::emit_short_wait_warning(&descriptor, &mut std::io::stderr());
     let unres = descriptor.unresolved_origin_indices();
     let partial = !unres.is_empty();
 

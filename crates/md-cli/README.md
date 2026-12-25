@@ -63,6 +63,9 @@ cargo install --path crates/md-cli --no-default-features
 
 A bare `@N` in the policy compiles to BIP 388's canonical `@N/<0;1>/*`, so the
 printed template mints as it stands; an `@N` that already has a tail keeps it.
+An `older` that would wait no time is refused, as `md encode` refuses it. One
+that waits less than its number (BIP-68 reads the low 16 bits, and bit 22 for
+the unit) compiles with a warning, and `md encode` refuses to make a card of it.
 
 ```text
 # Single-key tap (key-path-only):

@@ -37,6 +37,53 @@ pub fn emit_output_class_advisory<W: Write>(class: OutputClass, stderr: &mut W) 
     let _ = writeln!(stderr, "{line}");
 }
 
+/// What md says of a relative lock that waits some time, but less than its
+/// number says (BIP-68: the network reads the low 16 bits, and bit 22 for the
+/// unit). `None` where the number is what is enforced, or nothing is.
+pub fn short_wait_text(v: u32) -> Option<String> {
+    let wait = v & 0xffff;
+    if wait == 0 || v & !(0xffff | (1 << 22)) == 0 {
+        return None;
+    }
+    let unit = match (v & (1 << 22) != 0, wait == 1) {
+        (false, true) => "block",
+        (false, false) => "blocks",
+        (true, true) => "unit of 512 seconds",
+        (true, false) => "units of 512 seconds",
+    };
+    Some(format!(
+        "older({v}) does not wait for {v}: the network reads only the low 16 bits (and bit 22 \
+         for the unit), so this lock waits {wait} {unit}."
+    ))
+}
+
+/// `md encode` refuses to make a card whose lock waits less than typed; a verb
+/// that shows a wallet, which may hold money, says the real wait and goes on.
+pub fn emit_short_wait_warning<W: Write>(d: &md_codec::encode::Descriptor, stderr: &mut W) {
+    if let Some(note) = md_codec::validate::zero_delay_warning(&d.tree) {
+        let _ = writeln!(stderr, "warning: {note}");
+    }
+    let mut values = std::collections::BTreeSet::new();
+    older_values(&d.tree, &mut values);
+    for text in values.into_iter().filter_map(short_wait_text) {
+        let _ = writeln!(stderr, "warning: {text}");
+    }
+}
+
+fn older_values(node: &md_codec::tree::Node, out: &mut std::collections::BTreeSet<u32>) {
+    use md_codec::tree::Body;
+    match &node.body {
+        Body::Timelock(v) if node.tag == md_codec::tag::Tag::Older => {
+            out.insert(*v);
+        }
+        Body::Children(c) | Body::Variable { children: c, .. } => {
+            c.iter().for_each(|n| older_values(n, out));
+        }
+        Body::Tr { tree: Some(t), .. } => older_values(t, out),
+        _ => {}
+    }
+}
+
 /// Bug hunt 2026-11-25 md#6: the BIP's MUSTs on fingerprints
 /// (`bip/bip-mnemonic-descriptor.mediawiki`, the `Fingerprints` TLV paragraph): "Recovery tools MUST
 /// warn the user before including fingerprints" and "Decoders that surface
