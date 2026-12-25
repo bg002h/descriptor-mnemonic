@@ -214,6 +214,72 @@ fn w3_one_key_without_an_origin_is_named() {
     assert!(!o.stderr.contains("NO key origins"), "{}", o.stderr);
 }
 
+// ── W4: marks taken by the shell ─────────────────────────────────────────
+
+#[cfg(unix)]
+#[test]
+fn w4_a_path_that_lost_its_marks_is_refused() {
+    // The shell takes the marks: md reads m/48/0/0/2.
+    let typed = format!("md encode '{MULTI}' --path m/48'/0'/0'/2'");
+    let o = sh(&typed);
+    assert_eq!(o.code, 2, "{}{}", o.stdout, o.stderr);
+    assert!(o.stdout.is_empty(), "{}", o.stdout);
+    assert!(
+        o.stderr
+            .contains("A shell takes a ' away when the path is not in quotes"),
+        "{}",
+        o.stderr
+    );
+
+    // Both ways it names run.
+    for path in ["--path \"m/48'/0'/0'/2'\"", "--path m/48h/0h/0h/2h"] {
+        assert!(o.stderr.contains(path), "{}", o.stderr);
+        let good = sh(&format!("md encode '{MULTI}' {path}"));
+        assert_eq!(good.code, 0, "{path}\n{}", good.stderr);
+    }
+
+    // So does the way it names to keep a path with no hardened step.
+    assert!(o.stderr.contains("(@N/48/0/0/2/<0;1>/*)"), "{}", o.stderr);
+    let odd = "wsh(sortedmulti(2,@0/48/0/0/2/<0;1>/*,@1/48/0/0/2/<0;1>/*))";
+    let o = sh(&format!("md encode '{odd}'"));
+    assert_eq!(o.code, 0, "{}", o.stderr);
+
+    // A good card is not called wrong because the shell took the marks.
+    let card = sh(&format!("md encode '{MULTI}' --path m/48h/0h/0h/2h")).stdout;
+    let o = sh(&format!(
+        "md verify {} --template '{MULTI}' --path m/48'/0'/0'/2'",
+        card.split_whitespace()
+            .filter(|w| w.starts_with("md1"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    ));
+    assert_eq!(o.code, 2, "{}{}", o.stdout, o.stderr);
+    assert!(o.stderr.contains("--path m/48h/0h/0h/2h"), "{}", o.stderr);
+}
+
+#[test]
+fn w4_each_known_purpose_is_held_to_its_hardened_steps() {
+    let template = "wpkh(@0/<0;1>/*)";
+    for (path, code) in [
+        ("m/84/0/0", 2),
+        ("m/44h/0/0h", 2),
+        ("m/49h/0h/0", 2),
+        ("m/86h/0h/0", 2),
+        ("m/87h/0/0h", 2),
+        ("m/48h/0h/0h/2", 2),
+        ("m/45", 2),
+        // Steps below the account, or below `45h`, are not hardened anywhere.
+        ("m/45h/0", 0),
+        ("m/84h/0h/0h/0/5", 0),
+        ("m/48h/1h/0h/2h", 0),
+        ("m/1/2/3", 0),
+        ("bip84", 0),
+    ] {
+        let o = md(&["encode", template, "--path", path]);
+        assert_eq!(o.code, code, "{path}: {}", o.stderr);
+    }
+}
+
 // ── W1: a fingerprint without a path ─────────────────────────────────────
 
 #[test]
