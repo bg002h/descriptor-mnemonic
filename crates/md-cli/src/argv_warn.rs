@@ -113,10 +113,10 @@ fn ms1_run(argv: &[String]) -> Option<(usize, usize)> {
 }
 
 /// The first and last position of a phrase typed unquoted.
-fn phrase_run(argv: &[String]) -> Option<(usize, usize)> {
+fn phrase_run(argv: &[String], after: usize) -> Option<(usize, usize)> {
     bip39::Language::ALL.iter().find_map(|lang| {
         let (mut run, mut start, mut end) = (0usize, 0usize, 0usize);
-        for (i, arg) in argv.iter().enumerate().skip(1) {
+        for (i, arg) in argv.iter().enumerate().skip(after) {
             let (breaks, text) = piece(arg);
             if breaks {
                 if run >= PHRASE_RUN {
@@ -195,7 +195,11 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     if !found {
         let run = ms1_run(argv)
             .map(|r| (r, true))
-            .or_else(|| phrase_run(argv).map(|r| (r, false)));
+            // The verb may be a word of a list (`address`): the run starts after it.
+            .or_else(|| {
+                let after = if surface == TOOL { 1 } else { 2 };
+                phrase_run(argv, after).map(|r| (r, false))
+            });
         if let Some(((first, last), ms1)) = run {
             warn(format!("arguments {first} through {last} look"), ms1);
         }

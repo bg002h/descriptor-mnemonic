@@ -372,3 +372,15 @@ fn paths_dates_and_flags_stay_silent() {
         assert!(!e.contains("warning: argument"), "{t:?}: {e}");
     }
 }
+
+/// `address` is a word of the English list; a verb is no part of the range.
+#[test]
+fn the_verb_is_not_counted_in_a_range() {
+    let mut args = vec!["address"];
+    args.extend(PHRASE.split_whitespace());
+    let e = err(&run(&args));
+    assert!(
+        e.starts_with("warning: arguments 2 through 13 look like"),
+        "{e}"
+    );
+}
