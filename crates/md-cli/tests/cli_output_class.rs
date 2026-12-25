@@ -4,11 +4,15 @@
 //! and that `md decode` emits the Template advisory at BOTH the `--json` and
 //! text return sites.
 
+#[allow(dead_code)]
+#[path = "../src/output_advisory.rs"]
+mod output_advisory;
+
 use assert_cmd::Command;
 use std::process::Command as StdCommand;
 
 /// Byte-identical to mnemonic-toolkit secret_advisory.rs + ms-cli advisory.rs.
-const PRIVATE_KEY_LINE: &str = "warning: stdout carries private key material (can spend) \u{2014} redirect or encrypt (e.g. '> file.txt' or '| age -e ...')";
+const PRIVATE_KEY_LINE: &str = "warning: stdout carries private key material (can spend) \u{2014} encrypt it (e.g. '| age -e ...')";
 const WATCH_ONLY_LINE: &str = "note: stdout is watch-only \u{2014} public keys only, cannot spend";
 const TEMPLATE_LINE: &str = "note: stdout is a keyless descriptor template (no keys)";
 
@@ -21,10 +25,10 @@ const CODEX32_ALPHABET: &[u8; 32] = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
 
 #[test]
 fn byte_parity_advisory_lines() {
-    assert_eq!(
-        PRIVATE_KEY_LINE,
-        "warning: stdout carries private key material (can spend) \u{2014} redirect or encrypt (e.g. '> file.txt' or '| age -e ...')"
-    );
+    use output_advisory::{OutputClass, emit_output_class_advisory};
+    let mut line = Vec::new();
+    emit_output_class_advisory(OutputClass::PrivateKeyMaterial, &mut line);
+    assert_eq!(line, format!("{PRIVATE_KEY_LINE}\n").as_bytes());
     assert_eq!(
         WATCH_ONLY_LINE,
         "note: stdout is watch-only \u{2014} public keys only, cannot spend"

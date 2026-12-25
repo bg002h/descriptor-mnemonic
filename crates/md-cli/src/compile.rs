@@ -137,20 +137,41 @@ pub fn compile_policy_to_template(
     unspendable_key: Option<&str>,
 ) -> Result<String, CompileError> {
     use miniscript::policy::concrete::Policy;
+    if let Some(key) = unspendable_key {
+        if matches!(ctx, ScriptContext::SegwitV0) {
+            return Err(CompileError::Compile(
+                "an internal key is only valid in tap context".into(),
+            ));
+        }
+        if key != crate::parse::template::NUMS_H_POINT_X_ONLY_HEX {
+            return Err(CompileError::Compile(
+                "the fallback key must be the BIP-341 NUMS point".into(),
+            ));
+        }
+    }
     let expr = canonical_tails(expr);
     let policy: Policy<String> = expr
         .parse()
         .map_err(|e| CompileError::Parse(format!("{e}")))?;
+    // Concrete policies store keys as opaque strings. Validate the whole
+    // key so placeholder substitution cannot leave a prefix or trailing
+    // residue in a successful template. Weights (e.g. 9@pk) are not keys.
+    use miniscript::ForEachKey;
+    if !policy.for_each_key(|k| {
+        !k.contains('@')
+            || (k.starts_with('@')
+                && !k.contains(char::is_whitespace)
+                && crate::parse::template::lex_placeholders(k)
+                    .is_ok_and(|occurrences| occurrences.len() == 1))
+    }) {
+        return Err(CompileError::Parse(
+            "invalid key placeholder. Write @N, or @N with its path after it, for example \
+             @0/48'/0'/0'/2'/<0;1>/*. Hardened steps end in ', and there is no white space."
+                .into(),
+        ));
+    }
     match ctx {
         ScriptContext::SegwitV0 => {
-            // wsh() has no internal-key concept; unspendable_key is silently
-            // ignored. The CLI layer rejects the flag for --context segwitv0
-            // before reaching here, but the assertion guards programmatic
-            // callers in debug builds.
-            debug_assert!(
-                unspendable_key.is_none(),
-                "unspendable_key must be None for SegwitV0; CLI should reject upstream"
-            );
             check_or_depth(or_depth(&policy), "the policy")?;
             let ms = policy
                 .compile::<miniscript::Segwitv0>()
@@ -192,6 +213,52 @@ pub fn compile_policy_to_template(
 mod tests {
     use super::*;
     use crate::parse::template::NUMS_H_POINT_X_ONLY_HEX;
+
+    #[test]
+    fn compiler_rejects_non_nums_fallback_internally() {
+        assert!(compile_policy_to_template("pk(@0)", ScriptContext::Tap, Some("@1")).is_err());
+        assert!(
+            compile_policy_to_template(
+                "pk(@0)",
+                ScriptContext::SegwitV0,
+                Some(NUMS_H_POINT_X_ONLY_HEX)
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn malformed_placeholder_does_not_gain_a_wildcard() {
+        for expr in [
+            "pk(@0abc)",
+            "pk(foo@1)",
+            "pk(@0/*abc)",
+            "pk(@0 )",
+            "pk(@0 abc)",
+            "pk(@0/<0;1>/* x)",
+            "pk(@0/48 )",
+        ] {
+            assert!(
+                compile_policy_to_template(expr, ScriptContext::Tap, None).is_err(),
+                "{expr}"
+            );
+        }
+    }
+
+    /// The path that the refusal above gives as its example compiles, and
+    /// white space between the parts of a policy is not white space in a key.
+    #[test]
+    fn placeholder_refusal_names_a_form_that_compiles() {
+        let refusal = compile_policy_to_template("pk(@0 )", ScriptContext::Tap, None)
+            .unwrap_err()
+            .to_string();
+        assert!(refusal.contains("@0/48'/0'/0'/2'/<0;1>/*."), "{refusal}");
+        assert_eq!(
+            compile_policy_to_template("pk(@0/48'/0'/0'/2'/<0;1>/*)", ScriptContext::Tap, None)
+                .unwrap(),
+            "tr(@0/48'/0'/0'/2'/<0;1>/*)"
+        );
+    }
 
     /// The expected templates below are written with bare `@N` for
     /// readability; the compiler emits each with BIP-388's canonical tail

@@ -7,7 +7,7 @@
 //! It (1) builds a fixed set of valid single- and multi-chunk md1
 //! descriptors via the public structural API, (2) writes seed files into
 //! the cargo-fuzz default `corpus/<target>/` layout, and (3) — THE GATE
-//! (R0 [I6] / round-2 minor) — asserts every committed seed passes the
+//! (R0 [I6] / round-2 minor) — asserts every generated seed passes the
 //! SAME split-then-call the corresponding target uses. A seed that does not
 //! round-trip is a generation bug and fails the test loudly.
 //!
@@ -232,14 +232,23 @@ fn gen_corpus() {
     let mut correction_count = 0usize;
 
     for (name, d) in &catalog {
-        // --- md1_decode_string seed: the whole md1 string. ---
-        let s = encode_md1_string(d)
-            .unwrap_or_else(|e| panic!("gen-corpus: {name} failed to encode md1 string: {e}"));
-        // GATE: the seed must decode via the SAME entry the target uses.
-        decode_md1_string(&s)
-            .unwrap_or_else(|e| panic!("gen-corpus GATE: {name} md1 string does not decode: {e}"));
-        write_seed(&dir_string, &format!("{name}.md1"), s.as_bytes());
-        single_count += 1;
+        // The wallet-policy case belongs only to the payload and chunk
+        // targets. The regular single-string code has an 80-symbol cap.
+        if *name == "wsh_multi_wallet_policy_chunked" {
+            assert!(matches!(
+                encode_md1_string(d),
+                Err(md_codec::Error::PayloadTooLongForSingleString { .. })
+            ));
+            assert!(!dir_string.join(format!("{name}.md1")).exists());
+        } else {
+            let s = encode_md1_string(d)
+                .unwrap_or_else(|e| panic!("gen-corpus: {name} failed to encode md1 string: {e}"));
+            decode_md1_string(&s).unwrap_or_else(|e| {
+                panic!("gen-corpus GATE: {name} md1 string does not decode: {e}")
+            });
+            write_seed(&dir_string, &format!("{name}.md1"), s.as_bytes());
+            single_count += 1;
+        }
 
         // --- md1_decode_payload seed: 2-byte LE total_bits prefix + payload
         //     bytes. The target clamps, so we prefix the EXACT canonical
@@ -317,4 +326,9 @@ fn gen_corpus() {
          (wallet-policy split into {} chunks)",
         wp_chunks.len()
     );
+}
+
+#[test]
+fn old_overlong_single_string_is_a_negative_fixture() {
+    assert!(decode_md1_string(include_str!("fixtures/overlong.md1")).is_err());
 }
