@@ -283,6 +283,19 @@ fn encode_payload_inner(d: &Descriptor, admission: Admission) -> Result<(Vec<u8>
         // Last, so every older refusal keeps its own error.
         crate::policy_shape::policy_type_check(d)
             .map_err(|reason| Error::NotMiniscript { reason })?;
+        // Match md encode. A template may still specify private derivation,
+        // but xpubs on a new card cannot derive hardened wildcard children.
+        if d.is_wallet_policy()
+            && (d.use_site_path.wildcard_hardened
+                || d.tlv
+                    .use_site_path_overrides
+                    .as_deref()
+                    .unwrap_or_default()
+                    .iter()
+                    .any(|(_, path)| path.wildcard_hardened))
+        {
+            return Err(Error::HardenedPublicDerivation);
+        }
     }
     Ok((bytes, total_bits))
 }
