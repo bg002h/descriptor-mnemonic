@@ -13,9 +13,7 @@ use crate::parse::keys::{
 };
 use crate::parse::path::apply_path_override_per_slot;
 use crate::parse::template::{ctx_for_template, lex_placeholders};
-use bitcoin::bip32::DerivationPath;
-use md_codec::chunk::reassemble;
-use md_codec::decode::decode_md1_string;
+use bitcoin::bip32::{ChildNumber, DerivationPath};
 use md_codec::encode::Descriptor;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -80,75 +78,141 @@ pub fn gate_invalid_miniscript(
     Ok(())
 }
 
+/// `/84'/1'/0'`.
+fn steps_text(steps: &[ChildNumber]) -> String {
+    steps
+        .iter()
+        .fold(String::new(), |acc, c| acc + "/" + &c.to_string())
+}
+
+/// The steps of `steps` below `key`, when the key's own depth proves that it
+/// does not stand at that path and every step below it is one an xpub derives.
+/// A hardened step below the key is [`refuse_key_origin_contradiction`]'s: no
+/// xpub derives it.
+///
+/// [`refuse_key_origin_contradiction`]: crate::cmd::encode::refuse_key_origin_contradiction
+fn steps_below_the_key<'a>(steps: &'a [ChildNumber], key: &ParsedKey) -> Option<&'a [ChildNumber]> {
+    let below = steps.get(usize::from(key.depth)..)?;
+    (key.depth > 0 && !below.is_empty() && !below.iter().any(ChildNumber::is_hardened))
+        .then_some(below)
+}
+
+fn deeper_text(steps: &[ChildNumber], below: &[ChildNumber], key: &ParsedKey) -> String {
+    let below = steps_text(below);
+    format!(
+        "@{}'s path runs DEEPER than the key given for it: `{}` is {} steps, but the key's \
+         header says it stands {} steps below its master. md derives nothing through `{below}`: \
+         it takes the whole path before the `/*` or `<...>` as the place the key comes from. The \
+         result would NOT be the wallet that a descriptor with `{below}` after this key \
+         describes, so md makes none.",
+        key.i,
+        steps_text(steps),
+        steps.len(),
+        key.depth,
+    )
+}
+
 /// `wpkh(@0/84'/0'/0'/0/*)` with the account key: Bitcoin Core and Sparrow read
 /// the `/0` as a derivation step, md reads it as part of the key's origin and
-/// derives nothing through it, so the address is of another wallet. `md encode`
-/// notes it on the card (`emit_unhardened_origin_note`, F-411); here the result
-/// is paid to or handed to a signer, so it is a warning with the right spelling.
-/// The key's own depth proves it: a key of depth 3 does not stand at 4 steps.
-fn warn_of_steps_below_the_key<W: std::io::Write>(
+/// derives nothing through it, so a card, an address or a descriptor made from
+/// it would be of another wallet. Refused by every verb that takes a template
+/// and keys. The key's own depth proves it: a key of depth 3 does not stand at
+/// 4 steps.
+///
+/// The TYPED path is judged, whatever `--path` puts in its place: `--path`
+/// would drop the step without deriving it.
+pub(crate) fn refuse_typed_steps_below_a_key(
     template: &str,
     keys: &[ParsedKey],
-    stderr: &mut W,
-) {
-    let Ok(occs) = lex_placeholders(template) else {
-        return; // the template has parsed already
-    };
-    let mut said = BTreeSet::new();
-    for occ in &occs {
+) -> Result<(), CliError> {
+    for occ in &lex_placeholders(template)? {
         let (Some(path), Some(key)) =
             (occ.origin_path.as_ref(), keys.iter().find(|k| k.i == occ.i))
         else {
             continue;
         };
-        let steps: &[bitcoin::bip32::ChildNumber] = path.as_ref();
-        let depth = usize::from(key.depth);
-        // A hardened step below the key is refused elsewhere: no xpub derives it.
-        if steps.len() <= depth
-            || steps[depth..]
-                .iter()
-                .any(bitcoin::bip32::ChildNumber::is_hardened)
-            || !said.insert(occ.i)
-        {
+        let steps: &[ChildNumber] = path.as_ref();
+        let Some(below) = steps_below_the_key(steps, key) else {
             continue;
-        }
-        let i = occ.i;
-        let text = |s: &[bitcoin::bip32::ChildNumber]| {
-            s.iter()
-                .fold(String::new(), |acc, c| acc + "/" + &c.to_string())
         };
-        let excess = text(&steps[depth..]);
-        let mut remedy = String::new();
+        let above = &steps[..usize::from(key.depth)];
+        let mut why = deeper_text(steps, below, key);
+        // A way out is offered only where the rest of the path can be the key's.
+        if above.last().map(|c| u32::from(*c)) != Some(key.child_number) {
+            why += " Write the path at which your wallet shows this key.";
+            return Err(CliError::BadXpub { i: key.i, why });
+        }
+        let below = steps_text(below);
+        let mut ways = Vec::new();
         // Only `/0/*` and `/1/*` are what `/<0;1>/*` stands for.
-        if occ.multipath_alts.is_empty() && (excess == "/0" || excess == "/1") {
-            remedy += &format!(
-                " If `{excess}` is meant as a derivation step, write \
-                 `@{i}{}/<0;1>/*` instead (receive 0, change 1).",
-                text(&steps[..depth])
-            );
+        if occ.multipath_alts.is_empty() && (below == "/0" || below == "/1") {
+            ways.push(format!(
+                " If `{below}` is meant as a derivation step, write `@{}{}/<0;1>/*` instead \
+                 (receive 0, change 1).",
+                key.i,
+                steps_text(above)
+            ));
         }
         // `parse_key` takes no key below depth 4.
         if steps.len() <= 4 {
-            remedy += &format!(
+            ways.push(format!(
                 " If the key is meant to stand at `m{}`, give that key.",
-                text(steps)
+                steps_text(steps)
+            ));
+        }
+        if ways.is_empty() {
+            ways.push(
+                " md cannot write a wallet with such a step after the key: keep its descriptor, \
+                 and open it in the program that made it."
+                    .into(),
             );
         }
-        if remedy.is_empty() {
-            remedy += " md cannot write a wallet with such a step after the key: keep its \
-                       descriptor, and open it in the program that made it.";
-        }
-        let _ = writeln!(
-            stderr,
-            "warning: @{i}'s path runs DEEPER than the key given for it: `{}` is {} steps, but \
-             the key's header says it stands {depth} steps below its master. md derives nothing \
-             through `{excess}`: it takes the whole path before the `/*` or `<...>` as the place \
-             the key comes from. What is printed is NOT the wallet that a descriptor with \
-             `{excess}` after this key describes: do not send coins to it.{remedy}",
-            text(steps),
-            steps.len(),
-        );
+        why += &ways.concat();
+        return Err(CliError::BadXpub { i: key.i, why });
     }
+    Ok(())
+}
+
+/// The same proof on the path that a slot is about to get, which can also come
+/// from `--path` or from the bracket of `--key`. A slot whose typed path is at
+/// fault was refused above, with its own way out.
+pub(crate) fn refuse_path_below_a_key(
+    descriptor: &Descriptor,
+    keys: &[ParsedKey],
+) -> Result<(), CliError> {
+    for key in keys {
+        let Some(path) = md_codec::validate::recorded_origin(descriptor, key.i) else {
+            continue;
+        };
+        let steps: Vec<ChildNumber> = path
+            .components
+            .iter()
+            .map(|c| {
+                if c.hardened {
+                    ChildNumber::Hardened { index: c.value }
+                } else {
+                    ChildNumber::Normal { index: c.value }
+                }
+            })
+            .collect();
+        if let Some(below) = steps_below_the_key(&steps, key) {
+            let mut why = deeper_text(&steps, below, key);
+            why += &format!(
+                " Give the path at which this key stands, which has {} steps",
+                key.depth
+            );
+            why += &if steps.len() <= 4 {
+                format!(
+                    ", or give the key that stands at `m{}`.",
+                    steps_text(&steps)
+                )
+            } else {
+                ".".into()
+            };
+            return Err(CliError::BadXpub { i: key.i, why });
+        }
+    }
+    Ok(())
 }
 
 pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliError> {
@@ -186,15 +250,16 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
             args.experimental,
             crate::parse::reuse::Disposition::Refuse,
         )?;
+        refuse_typed_steps_below_a_key(template, &parsed_keys)?;
         apply_path_override_per_slot(
             &mut descriptor,
             args.path,
+            template,
             args.network,
             &inline_declared,
             &bracket_sourced,
         )?;
         refuse_key_reuse_across_slots(&descriptor, args.cmd)?;
-        warn_of_steps_below_the_key(template, &parsed_keys, &mut std::io::stderr());
         // `md descriptor` prints `[fp/path]` for a key with a fingerprint. With no
         // path that reads as "this key is the master key" (BIP-380), so the
         // standard path is filled in as `md encode` does, and a key whose own
@@ -212,6 +277,24 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
             .cloned()
             .collect();
         crate::cmd::encode::refuse_key_origin_contradiction(&descriptor, &judged, &filled)?;
+        // `--path m` puts the key at the master itself. The descriptor would
+        // print it anew as a key of depth 0, which no wallet exported.
+        if args.path.is_some() {
+            let at_master = |k: &&ParsedKey| {
+                k.depth > 0 && md_codec::validate::recorded_origin(&descriptor, k.i).is_none()
+            };
+            if let Some(k) = parsed_keys.iter().find(at_master) {
+                return Err(CliError::BadXpub {
+                    i: k.i,
+                    why: format!(
+                        "--path m says that this key is the master key itself, but its header \
+                         says it stands {} steps below it. Leave --path out, or give the path \
+                         at which your wallet shows this key.",
+                        k.depth
+                    ),
+                });
+            }
+        }
         if args.cmd == "descriptor" {
             // `--key` admits account-level xpubs only, so a key here is never
             // the master key: with a fingerprint it needs a path.
@@ -239,12 +322,7 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
     // Phrase path. mstring display-grouping (SPEC §3.2): strip separators so a
     // grouped or unbroken card both re-ingest.
     let phrases = crate::cmd::strip_md1_inputs(args.phrases);
-    let descriptor = if phrases.len() == 1 {
-        decode_md1_string(&phrases[0])?
-    } else {
-        let refs: Vec<&str> = phrases.iter().map(String::as_str).collect();
-        reassemble(&refs)?
-    };
+    let descriptor = crate::cmd::card::read(&phrases, md_codec::decode::DecodeOpts::default())?;
     // N1 on the CARD input (plan P3 step 1). `descriptor` and `address` are
     // on the REFUSE surface for BOTH of their inputs -- the template branch
     // above inherits it from `parse_template`, and until P3 this branch had
@@ -379,7 +457,7 @@ fn resolve_keys_fingerprints_and_precedence(
     //     non-canonical-wrapper refusal it always has -- N3 adds a SOURCE, it
     //     does not manufacture one.
     let shared_path = match path {
-        Some(arg) => Some(crate::parse::path::parse_path(arg, network)?),
+        Some(arg) => Some(crate::parse::path::parse_path(arg, template, network)?),
         None => None,
     };
     let mut bracket_sourced: BTreeMap<u8, DerivationPath> = BTreeMap::new();

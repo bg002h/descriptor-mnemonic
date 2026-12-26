@@ -196,7 +196,14 @@ fn chunks(so: &str) -> usize {
 #[test]
 fn c5_at_cap_printed_remedy_is_not_refused() {
     let t = c5_template(74);
-    let base = ["encode", t.as_str(), "--path", "bip86", "--group-size", "0"];
+    let base = [
+        "encode",
+        t.as_str(),
+        "--path",
+        "m/86'/0'/0'",
+        "--group-size",
+        "0",
+    ];
     let (rc, so, se) = out_of(md().args(base));
     assert_eq!((rc, chunks(&so)), (0, 64), "{se}");
     if se.contains("Pass one --fingerprint @N=HEX per slot") {
@@ -223,7 +230,14 @@ fn c5_at_cap_printed_remedy_is_not_refused() {
 #[test]
 fn c5_below_cap_cost_is_exact() {
     let t = c5_template(73);
-    let base = ["encode", t.as_str(), "--path", "bip86", "--group-size", "0"];
+    let base = [
+        "encode",
+        t.as_str(),
+        "--path",
+        "m/86'/0'/0'",
+        "--group-size",
+        "0",
+    ];
     let (rc, so, se) = out_of(md().args(base));
     assert_eq!(rc, 0);
     let i = se
@@ -590,7 +604,14 @@ fn c6_control_width_not_bounded() {
 #[test]
 fn c5_single_string_card_cost_is_exact() {
     let t = c5_template(1);
-    let base = ["encode", t.as_str(), "--path", "bip86", "--group-size", "0"];
+    let base = [
+        "encode",
+        t.as_str(),
+        "--path",
+        "m/86'/0'/0'",
+        "--group-size",
+        "0",
+    ];
     let (rc, so, se) = out_of(md().args(base));
     assert_eq!(rc, 0);
     let i = se

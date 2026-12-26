@@ -1,6 +1,10 @@
-# md-cli JSON schema v1
+# The JSON output of md-cli
 
-Every JSON output carries `"schema"`. Schema version bumps with breaking changes.
+This page holds every schema version; the output now says `md-cli/2` (the `v1`
+in the file name is only its age). Every JSON output carries `"schema"`, except
+`md repair --json`, which carries `"schema_version"`. Schema version bumps with
+breaking changes. `crates/md-cli/tests/json_doc.rs` compares the tables below
+with what the verbs print.
 
 ## Version history
 
@@ -31,6 +35,8 @@ not have to be reverse-engineered from git blame.
 | `chunk_set_id` | string `0xXXXXX` | iff the card is chunked |
 | `chunks` | array of string | iff the card is chunked |
 | `policy_id_fingerprint` | string `0xXXXXXXXX` | iff `--policy-id-fingerprint` |
+| `filled_origins` | array of `FilledOrigin` | iff `md` wrote a standard path for a key given without one |
+| `unstated_origins` | array of `UnstatedOrigin` | iff the card has no keys and states no path, and its script has a standard one |
 
 A card is chunked when `--force-chunked` is given **or** when the payload does
 not fit in one string (encode chunks it automatically). So exactly one of
@@ -42,15 +48,20 @@ it passed `--force-chunked`.
 |---|---|
 | `schema` | string |
 | `descriptor` | `JsonDescriptor` (see below) |
+| `unstated_origins` | array of `UnstatedOrigin`, or ABSENT |
+| `partial` | `Partial`, or ABSENT; the exit code is then 4 |
 
 ### `inspect --json`
 | Field | Type |
 |---|---|
 | `schema` | string |
 | `descriptor` | `JsonDescriptor` |
-| `md1_encoding_id` | `JsonHash` |
-| `wallet_descriptor_template_id` | `JsonHash` |
-| `wallet_policy_id` | `JsonHash` (with `fingerprint`) |
+| `md1_encoding_id` | `JsonHash`; ABSENT when the card holds a field that this md does not know |
+| `wallet_descriptor_template_id` | `JsonHash`; ABSENT as above |
+| `wallet_policy_id` | `JsonHash` (with `fingerprint`); ABSENT as above, and when `partial` is there |
+| `wallet_tie` | string (8 hex characters), or `null` when the card does not hold every key or has no address |
+| `unstated_origins` | array of `UnstatedOrigin`, or ABSENT |
+| `partial` | `Partial`, or ABSENT; the exit code is then 4 |
 
 ### `bytecode --json`
 | Field | Type |
@@ -80,6 +91,7 @@ it passed `--force-chunked`.
 | `experimental` | array of string — **PROSE for humans**, byte-identical to the `warning: EXPERIMENTAL:` lines on stderr. Its path numbers count from **1**. |
 | `experimental_paths` | array of `{ "kind": "keyless_path"\|"unsorted_keys", "path": usize }` — `path` is **0-based** and joins `slots[].path` |
 | `preset` | `{ "name": string, "params": object }` or `null` — present with `--scheme` (spelled `--preset` before md-cli 0.22.0; the key keeps the old word) |
+| `filled_origins` | array of `FilledOrigin`: the paths `md` wrote into `template_with_origins` |
 
 **`unspendable_kind` is compose's half of SPEC §4a's third state**, with
 decode's vocabulary and presence rule (`JsonBody::Tr` below): ABSENT for a
@@ -113,6 +125,7 @@ move.
 | `schema` | string |
 | `network` | string — `"mainnet"`/`"testnet"`/`"signet"`/`"regtest"` |
 | `addresses` | array of `{ "chain": u32, "index": u32, "address": string }` |
+| `filled_origins` | array of `FilledOrigin`, or ABSENT: the policy card stated no path and key cards were seated at the standard one |
 
 Example:
 
@@ -133,8 +146,39 @@ Example:
 | `network` | string — `"mainnet"`/`"testnet"`/`"signet"`/`"regtest"` |
 | `chain` | u32, or `null` for the default multipath `<0;1>` form (`--chain N` / `--change` set it) |
 | `descriptor` | string — the concrete output descriptor with its BIP-380 `#checksum` |
+| `filled_origins` | array of `FilledOrigin`, or ABSENT, as in `address --json` |
+
+### `repair --json`
+The same object as `mnemonic repair --json`; it has no `schema`.
+
+| Field | Type |
+|---|---|
+| `schema_version` | string `"1"` |
+| `kind` | string `"md1"` |
+| `corrected_chunks` | array of string — every string of the card, corrected |
+| `repairs` | array of `{ "chunk_index": usize, "original_chunk": string, "corrected_chunk": string, "corrected_positions": [{ "position": usize, "was": string, "now": string }] }` |
 
 ## Shadow types
+
+### `FilledOrigin`
+| Field | Type |
+|---|---|
+| `slot` | u8 |
+| `path` | string — the path that `md` wrote |
+| `remedy` | string — what to do if the key was derived elsewhere |
+
+### `UnstatedOrigin`
+| Field | Type |
+|---|---|
+| `slot` | u8 |
+| `standard_path` | string — of the script type, on mainnet |
+| `standard_path_test_network` | string — the same on a test network |
+
+### `Partial`
+| Field | Type |
+|---|---|
+| `reason` | string `"missing_explicit_origin"` |
+| `unresolved_indices` | array of u8 — the slots whose path is not on the card |
 
 ### `JsonDescriptor`
 | Field | Type |

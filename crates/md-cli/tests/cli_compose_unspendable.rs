@@ -294,7 +294,7 @@ const LIANA_REFUSES: &str = "Liana 8.0-15.0: refuses (";
 /// SPEC §6 row 1's message as md-codec ships it (`Error::UnspendableWithSortedMultiA`)
 /// -- asserted by substring so a re-worded copy in md-cli fails here.
 const SORTEDMULTI_A_REFUSAL: &str =
-    "wire kind 1 (Liana unspendable internal key) with a sortedmulti_a leaf is refused";
+    "--unspendable liana does not go with a path of several sorted keys";
 
 fn compose_tr(extra: &[&str]) -> (String, String, i32) {
     let mut args = vec!["compose", "--wrapper", "tr"];
@@ -322,7 +322,7 @@ fn liana_refuses_a_sortedmulti_a_leaf_and_the_default_still_composes() {
         assert!(out.is_empty(), "a refusal printed a template: {out}");
         assert!(
             err.contains(SORTEDMULTI_A_REFUSAL),
-            "§6's own message: {err}"
+            "the refusal in plain words: {err}"
         );
 
         // The control: the SAME shape without the flag still composes.

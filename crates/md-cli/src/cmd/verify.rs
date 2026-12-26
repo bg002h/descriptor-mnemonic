@@ -2,8 +2,6 @@ use crate::error::CliError;
 use crate::parse::keys::{parse_fingerprint, parse_key};
 use crate::parse::path::apply_path_override;
 use crate::parse::template::{ctx_for_template, parse_template_ext};
-use md_codec::chunk::reassemble;
-use md_codec::decode::decode_md1_string;
 use md_codec::encode::encode_payload_unadmitted;
 
 pub struct VerifyArgs<'a> {
@@ -27,12 +25,7 @@ pub struct VerifyArgs<'a> {
 pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
     // P3 §6b: argv, `--in FILE` or `-`; separators stripped on intake (§3.2).
     let strings = crate::cmd::read_md1_inputs(args.strings, args.in_file, "--in")?;
-    let decoded = if strings.len() == 1 {
-        decode_md1_string(&strings[0])?
-    } else {
-        let refs: Vec<&str> = strings.iter().map(String::as_str).collect();
-        reassemble(&refs)?
-    };
+    let decoded = crate::cmd::card::read(&strings, md_codec::decode::DecodeOpts::default())?;
     let ctx = ctx_for_template(args.template);
     let parsed_keys = args
         .keys
@@ -57,11 +50,17 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
         args.experimental,
         crate::parse::reuse::Disposition::Warn,
     )?;
+    // C-1 of the pre-release review: a template with a step below its key is of
+    // another wallet than it seems. An `OK` would vouch for a card made from it.
+    crate::cmd::build::refuse_typed_steps_below_a_key(args.template, &parsed_keys)?;
     // Mirrors `md encode --path`; see cmd/address.rs for why a verify without it
     // cannot reach a non-canonical wrapper at all.
-    for line in apply_path_override(&mut expected, args.path, args.network)? {
+    for line in apply_path_override(&mut expected, args.path, args.template, args.network)
+        .map_err(|e| crate::parse::path::with_old_name(e, args.path, args.network))?
+    {
         eprintln!("{line}");
     }
+    crate::cmd::build::refuse_path_below_a_key(&expected, &parsed_keys)?;
     // md#1 (bug hunt 2026-11-25): `md encode` writes a keyed card's missing
     // canonical origin explicitly, so the template is expanded the same way
     // before comparing. A keyless template is unchanged.
@@ -122,7 +121,20 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
         // makes verification pass by re-minting WITHOUT --fingerprint gets a
         // set two gates bless and a third had already condemned as unseatable.
         // So the hint points at the template side, never at re-minting.
-        let hint = if parsed_fps.is_empty() && decoded_bytes.len() > expected_bytes.len() {
+        let lacking = card_holds_more(&decoded, &expected);
+        let more;
+        let hint = if lacking.iter().any(|(what, _)| *what != "fingerprints") {
+            let whats: Vec<&str> = lacking.iter().map(|(what, _)| *what).collect();
+            let hows: Vec<&str> = lacking.iter().map(|(_, how)| *how).collect();
+            more = format!(
+                "\n      The card holds {}, and the command gives none. Give the SAME ones to \
+                 verify: {}. Do not make the card again without them to make this pass: that is \
+                 another card.",
+                whats.join(" and "),
+                hows.join("; ")
+            );
+            more.as_str()
+        } else if !lacking.is_empty() {
             "\n      The card is LARGER than the template. Fingerprints are part of the \
              payload, and none were given here: if this plate was minted with \
              --fingerprint, pass the SAME values to verify. Do not re-mint without \
@@ -166,7 +178,7 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
             .path
             .and_then(|p| {
                 let states = crate::parse::path::template_states_a_path(args.template);
-                crate::parse::path::named_path_coin_note(p, args.network, states)
+                crate::parse::path::named_path_note(p, args.template, args.network, states)
             })
             .map(|n| format!("\n{n}"))
             .unwrap_or_default();
@@ -177,5 +189,42 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
         )));
     }
     println!("OK");
+    let keyed: Vec<u8> = parsed_keys.iter().map(|k| k.i).collect();
+    for line in crate::coin_type::keyed_slot_mismatches(&expected, &keyed, args.network)
+        .iter()
+        .map(|m| m.verify_warning(args.network))
+    {
+        eprintln!("{line}");
+    }
     Ok(0)
+}
+
+/// What the card holds and the command does not give, each with the way to give
+/// it.
+fn card_holds_more(
+    card: &md_codec::Descriptor,
+    given: &md_codec::Descriptor,
+) -> Vec<(&'static str, &'static str)> {
+    let paths = |d: &md_codec::Descriptor| {
+        (0..d.n).any(|i| md_codec::validate::recorded_origin(d, i).is_some())
+    };
+    let some = |n: Option<usize>| n.unwrap_or(0) > 0;
+    let keys = |d: &md_codec::Descriptor| some(d.tlv.pubkeys.as_ref().map(Vec::len));
+    let fps = |d: &md_codec::Descriptor| some(d.tlv.fingerprints.as_ref().map(Vec::len));
+    [
+        (keys(card) && !keys(given), "keys", "--key '@i=<xpub>'"),
+        (
+            fps(card) && !fps(given),
+            "fingerprints",
+            "--fingerprint '@i=<8 hex>'",
+        ),
+        (
+            paths(card) && !paths(given),
+            "paths",
+            "each path after its placeholder in the template (@i/PATH/<0;1>/*, with ' and not h)",
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(lacks, what, how)| lacks.then_some((what, how)))
+    .collect()
 }

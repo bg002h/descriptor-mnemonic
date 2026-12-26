@@ -26,6 +26,7 @@ const S_H: &str = " Whoever learns a preimage named there can spend that path wi
 const TAIL_E: &str =
     " Malleability, resource limits, repeated keys and timelock mixing were still checked.";
 const TAIL_D: &str = " It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.";
+const NOT_MINISCRIPT: &str = "warning: the policy of this card is not valid miniscript (a type, timelock or script-limit rule is broken, or a taproot leaf can never be satisfied). Coins sent to this wallet may be impossible to spend, or anyone may be able to spend them. Do not fund it.";
 const UNCHECKED: &str = "warning: md could not check whether every way to spend needs a signature. Check each spend path before you fund this wallet.";
 
 fn is_hash(p: &Pol) -> bool {
@@ -221,7 +222,8 @@ fn ways_to_spend(descriptor: &md_codec::encode::Descriptor) -> (Pol, bool) {
 }
 
 /// The warnings for a card that can be spent without a key, or that md cannot check for
-/// it. None: every way to spend needs a signature. Also for a card that `md encode` does
+/// it; else one for a policy that is no valid miniscript. None: every way to spend needs a
+/// signature. Also for a card that `md encode` does
 /// not mint, whatever it is refused for: another program can have written it.
 pub(crate) fn card_warnings(descriptor: &md_codec::encode::Descriptor, verb: Verb) -> Vec<String> {
     let (policy, checked) = ways_to_spend(descriptor);
@@ -231,6 +233,9 @@ pub(crate) fn card_warnings(descriptor: &md_codec::encode::Descriptor, verb: Ver
     }
     if !checked {
         out.push(UNCHECKED.to_string());
+    }
+    if out.is_empty() && !md_codec::policy_shape::policy_type_checks(descriptor) {
+        out.push(NOT_MINISCRIPT.to_string());
     }
     out
 }
@@ -244,7 +249,7 @@ pub(crate) fn emit_card_advisories(
     descriptor: &md_codec::encode::Descriptor,
     w: &mut impl std::io::Write,
 ) {
-    emit_card_advisories_as(descriptor, Verb::Decode, w);
+    advisories(descriptor, Verb::Decode, true, w);
 }
 
 /// A card with keys for some slots only. It is a designed thing (the other keys
@@ -291,8 +296,23 @@ pub(crate) fn emit_card_advisories_as(
     verb: Verb,
     w: &mut impl std::io::Write,
 ) {
+    advisories(descriptor, verb, false, w);
+}
+
+/// `shown_card`: `decode`, `inspect` and `bytecode`, which show a card as it is.
+fn advisories(
+    descriptor: &md_codec::encode::Descriptor,
+    verb: Verb,
+    shown_card: bool,
+    w: &mut impl std::io::Write,
+) {
     use crate::output_advisory::{OutputClass, emit_output_class_advisory};
     emit_partly_keyed_warning(descriptor, verb, w);
+    if shown_card {
+        if let Some(line) = crate::origin_notes::carried_steps_line(descriptor) {
+            let _ = writeln!(w, "{line}");
+        }
+    }
     let wallet = descriptor.is_wallet_policy();
     let warnings = card_warnings(descriptor, verb);
     for line in &warnings {

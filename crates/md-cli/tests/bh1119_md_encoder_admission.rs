@@ -25,7 +25,7 @@ fn run(args: &[&str]) -> (i32, String, String) {
 #[test]
 fn bh_md_row10_cli_depth_127_encode_refused() {
     let t = template(127);
-    let got = run(&["encode", &t, "--path", "bip84"]);
+    let got = run(&["encode", &t, "--path", "m/84'/0'/0'"]);
     assert_eq!(
         got,
         (
@@ -39,7 +39,7 @@ fn bh_md_row10_cli_depth_127_encode_refused() {
 #[test]
 fn bh_md_row10_cli_depth_126_encodes_and_decodes() {
     let t = template(126);
-    let (code, out, _) = run(&["encode", &t, "--path", "bip84"]);
+    let (code, out, _) = run(&["encode", &t, "--path", "m/84'/0'/0'"]);
     assert_eq!(code, 0);
     let lines: Vec<&str> = out.lines().filter(|l| l.starts_with("md1")).collect();
     assert!(!lines.is_empty());

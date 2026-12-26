@@ -32,6 +32,22 @@ pub struct Mismatch {
     coin: u32,
 }
 
+impl Mismatch {
+    /// `md verify` found the card right. `md encode` asks before it makes such
+    /// a card, so the person hears of it here too.
+    pub fn verify_warning(&self, network: bitcoin::Network) -> String {
+        format!(
+            "warning: the card is as you gave it, but {}'s path {} is a {} path and its key is \
+             for {}. A signer or recovery tool that looks only at the paths of that network will \
+             not find these coins. Compare the path with the one your wallet shows.",
+            self.who,
+            spelled(&self.path),
+            class(self.coin),
+            network_name(network)
+        )
+    }
+}
+
 /// The coin type of `path`: its second step when that is `0h` or `1h` and the
 /// first is a purpose that carries one. Any other path has none.
 pub(crate) fn coin_type(path: &DerivationPath) -> Option<u32> {

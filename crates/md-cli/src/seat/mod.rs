@@ -121,6 +121,37 @@ pub struct Seating {
     pub filled: Vec<u8>,
 }
 
+/// A policy card that states no path, in a wrapper without a standard one: no
+/// key card can be matched to a place by its path. The key cards carry their
+/// paths, so the wallet can still be put together from the template.
+fn no_path_way_out(e: CliError, phrases: &[String], cmd: &str) -> CliError {
+    if !matches!(
+        &e,
+        CliError::Codec(md_codec::Error::MissingExplicitOrigin { .. })
+    ) {
+        return e;
+    }
+    let opts = md_codec::decode::DecodeOpts::partial();
+    let Ok(d) = crate::cmd::card::read(phrases, opts) else {
+        return e;
+    };
+    let Ok(template) = crate::format::text::descriptor_to_template(&d) else {
+        return e;
+    };
+    let keys: Vec<String> = (0..d.n)
+        .map(|i| format!(" --key '@{i}=[<fingerprint>/<path>]<xpub>'"))
+        .collect();
+    CliError::Seat(format!(
+        "this policy card states no path for its keys, so a key card cannot be matched to its \
+         place. The key cards state their paths: read each with `mk decode`, and run\n  \
+         md {cmd} --template {}{}\nwith the fingerprint, path and xpub of one key card in each. \
+         You must know which key belongs at which place: with the keys in another order this can \
+         be another wallet, so compare the first address with one that your wallet has shown.",
+        crate::cmd::decompose::sh_quote(&template),
+        keys.concat()
+    ))
+}
+
 /// Run the whole engine, in PHASE order.
 ///
 /// PHASE A runs before any assignment is chosen; PHASE B after a total
@@ -138,12 +169,8 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
     // Step 1 of the pipeline applies to the md1 side too: a policy card
     // scanned twice is one card.
     let phrases = input::dedupe_strings(&crate::cmd::strip_md1_inputs(req.phrases));
-    let refs: Vec<&str> = phrases.iter().map(String::as_str).collect();
-    let policy = if refs.len() == 1 {
-        md_codec::decode_md1_string(refs[0])?
-    } else {
-        md_codec::reassemble(&refs)?
-    };
+    let policy = crate::cmd::card::read(&phrases, md_codec::decode::DecodeOpts::default())
+        .map_err(|e| no_path_way_out(e, &phrases, req.cmd))?;
     if policy.is_wallet_policy() {
         return Err(CliError::Seat(format!(
             "{} --from-mk1 seats key cards into a KEYLESS policy card, but these md1 \

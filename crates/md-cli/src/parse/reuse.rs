@@ -471,7 +471,7 @@ fn card_occurrences(d: &Descriptor) -> Vec<PlaceholderOccurrence> {
 /// `Pubkeys` entry is 65 bytes, chain code ‖ compressed point, and nothing
 /// else. That is safe here and only here: `classify` reads `i` and
 /// `payload`, these values never leave this module, and the advisories that
-/// DO read `depth` (F-411's `emit_unhardened_origin_note`) are on the
+/// DO read `depth` (F-411's `refuse_typed_steps_below_a_key`) are on the
 /// template path and build their own `ParsedKey`s from a real xpub.
 fn card_key_bindings(d: &Descriptor) -> Vec<ParsedKey> {
     d.tlv

@@ -30,10 +30,10 @@ pub enum ScriptContext {
 impl FromStr for ScriptContext {
     type Err = CompileError;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s {
+        match s.to_ascii_lowercase().as_str() {
             "tap" => Ok(Self::Tap),
             "segwitv0" => Ok(Self::SegwitV0),
-            other => Err(CompileError::BadContext(other.into())),
+            _ => Err(CompileError::BadContext(s.into())),
         }
     }
 }

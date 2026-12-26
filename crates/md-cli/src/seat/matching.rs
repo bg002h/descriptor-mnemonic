@@ -323,7 +323,8 @@ fn multi_slot_cards(
 const REMEDIES: &str = "Two remedies, both of which make the seating an assertion rather than a \
      guess:\n  (1) re-mint the POLICY card with one --fingerprint per slot. It costs about \
      one extra md1 chunk and changes no path, no key and no policy — it only makes the \
-     slots tell apart.\n  (2) assert the seating yourself with --seat '@i=<chunk-set-id>' \
+     slots tell apart. You must know which key belongs in which slot: with a guess you can make \
+     the card of another wallet.\n  (2) assert the seating yourself with --seat '@i=<chunk-set-id>' \
      (repeatable; add '#<k>' for a chunk-set id that auto-partitioned into several collided \
      cards, e.g. '@0=12345#1'), using the ids (and, where shown, the '#<k>' labels) printed \
      above. A --seat must still satisfy the slot's declared origin, so it can never place a \

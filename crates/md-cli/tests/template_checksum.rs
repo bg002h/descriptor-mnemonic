@@ -38,7 +38,7 @@ fn the_typed_checksum_is_taken_by_every_template_verb() {
     let typed = format!("{T}#{TYPED}");
     let card = md(&["encode", T]).1;
     let card = card.lines().find(|l| l.starts_with("md1")).unwrap();
-    let keyed = md(&["encode", T, "--key", KEY, "--path", "bip84"]).1;
+    let keyed = md(&["encode", T, "--key", KEY, "--path", "m/84'/0'/0'"]).1;
     let keyed: Vec<&str> = keyed.lines().filter(|l| l.starts_with("md1")).collect();
     assert!(!keyed.is_empty());
 
@@ -53,13 +53,21 @@ fn the_typed_checksum_is_taken_by_every_template_verb() {
     );
     let mut args = vec!["verify"];
     args.extend(&keyed);
-    args.extend(["--template", &typed, "--key", KEY, "--path", "bip84"]);
+    args.extend(["--template", &typed, "--key", KEY, "--path", "m/84'/0'/0'"]);
     let v = md(&args);
     assert_eq!(v.0, 0, "{}", v.2);
 
     for verb in ["address", "descriptor"] {
-        let base = md(&[verb, "--template", T, "--key", KEY, "--path", "bip84"]);
-        let got = md(&[verb, "--template", &typed, "--key", KEY, "--path", "bip84"]);
+        let base = md(&[verb, "--template", T, "--key", KEY, "--path", "m/84'/0'/0'"]);
+        let got = md(&[
+            verb,
+            "--template",
+            &typed,
+            "--key",
+            KEY,
+            "--path",
+            "m/84'/0'/0'",
+        ]);
         assert_eq!(base.0, 0, "{}", base.2);
         assert_eq!((got.0, got.1), (0, base.1), "{verb}: {}", got.2);
     }
@@ -77,19 +85,21 @@ fn a_double_wildcard_template_is_checked_as_typed() {
 }
 
 #[test]
-fn a_checksum_of_other_text_is_refused_and_names_the_right_one() {
+fn a_checksum_of_other_text_is_refused_and_the_right_one_is_not_named() {
     for wrong in [SYNTHETIC, "qqqqqqqq", "", "abc"] {
         let (code, out, err) = md(&["encode", &format!("{T}#{wrong}")]);
         assert_eq!((code, out.as_str()), (2, ""), "#{wrong}: {err}");
         assert_eq!(
             err.lines().next(),
             Some(
-                "md: template parse error: the checksum after `#` is wrong: expected vdujlgv8, the \
-                 BIP-380 checksum of the template before it. Use 8 lowercase letters or digits \
-                 with nothing after them. Check the template against its source."
+                "md: template parse error: the checksum after `#` does not belong to the template \
+                 before it: a character was changed or lost, in the template or in the checksum (8 \
+                 lowercase letters or digits, with nothing after them). Compare every character \
+                 with the source of the template, or copy it again."
             ),
             "#{wrong}"
         );
+        assert!(!err.contains(&sum(T)), "#{wrong}: {err}");
     }
 }
 

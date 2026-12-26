@@ -282,6 +282,12 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
     if args.template.is_none() {
         crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
     }
+    // A key card proves its key's place; a key on the md1 card does not.
+    if args.template.is_none() && args.from_mk1.is_empty() {
+        if let Some(line) = crate::origin_notes::carried_steps_line(&descriptor) {
+            eprintln!("{line}");
+        }
+    }
 
     let rendered = rendered.expect("rendered above unless --emit md1");
 

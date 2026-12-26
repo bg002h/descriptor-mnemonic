@@ -157,7 +157,7 @@ fn a_template_card_without_an_origin_is_not_reported_as_corrupt() {
             "encode",
             "wsh(and_v(v:sha256(2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881),pk(@0/<0;1>/*)))",
             "--path",
-            "bip84",
+            "m/84'/0'/0'",
             "--group-size",
             "0",
         ])

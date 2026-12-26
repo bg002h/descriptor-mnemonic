@@ -36,11 +36,12 @@ pub fn template_states_a_path(template: &str) -> bool {
 pub fn apply_path_override(
     descriptor: &mut Descriptor,
     path: Option<&str>,
+    template: &str,
     network: bitcoin::Network,
 ) -> Result<Vec<String>, CliError> {
     let mut replaced = Vec::new();
     if let Some(arg) = path {
-        let parsed = parse_path(arg, network)?;
+        let parsed = parse_path(arg, template, network)?;
         refuse_lost_marks(&parsed)?;
         let new = to_origin_path(Some(&parsed));
         for i in 0..descriptor.path_decl.n {
@@ -158,6 +159,7 @@ fn refuse_lost_marks(path: &DerivationPath) -> Result<(), CliError> {
 pub fn apply_path_override_per_slot(
     descriptor: &mut Descriptor,
     path: Option<&str>,
+    template: &str,
     network: bitcoin::Network,
     inline_declared: &BTreeSet<u8>,
     bracket_sourced: &BTreeMap<u8, DerivationPath>,
@@ -175,7 +177,7 @@ pub fn apply_path_override_per_slot(
         return Ok(());
     }
     let shared: Option<OriginPath> = match path {
-        Some(arg) => Some(to_origin_path(Some(&parse_path(arg, network)?))),
+        Some(arg) => Some(to_origin_path(Some(&parse_path(arg, template, network)?))),
         None => None,
     };
     let current = |i: u8| -> OriginPath {
@@ -211,9 +213,14 @@ pub fn apply_path_override_per_slot(
 }
 
 /// Parse a `--path <PATH>` argument: a name, a hex indicator, or a literal path.
-pub fn parse_path(arg: &str, network: bitcoin::Network) -> Result<DerivationPath, CliError> {
-    if let Some(p) = parse_path_name(arg, network) {
-        return Ok(p);
+/// A name stands for the path that its BIP gives to the script of `template`.
+pub fn parse_path(
+    arg: &str,
+    template: &str,
+    network: bitcoin::Network,
+) -> Result<DerivationPath, CliError> {
+    if let Some(p) = parse_path_name(arg, template, network) {
+        return p;
     }
     if let Some(p) = parse_path_hex(arg)? {
         return Ok(p);
@@ -225,22 +232,27 @@ pub fn parse_path(arg: &str, network: bitcoin::Network) -> Result<DerivationPath
     })
 }
 
-/// The verify hint for a card minted before named `--path` forms followed the
-/// network (md-cli 0.24.0): `Some(text)` when `arg` is a named form and
-/// `network` is not mainnet, naming both paths. Explicit and hex paths never
-/// change with the network, so they get no hint.
+/// The verify hint for a card that an earlier md made with a named `--path`:
+/// the names follow the network since md-cli 0.24.0, and `bip48` follows the
+/// script since 0.28.0 (it wrote `2'` on `sh(wsh(...))`). `Some(text)` when the
+/// name stands for another path today. Explicit and hex paths never changed, so
+/// they get no hint.
 /// `template_states`: a placeholder of the template states a path, so the
 /// hint says where to write the old one instead of naming `--path`.
-pub fn named_path_coin_note(
+pub fn named_path_note(
     arg: &str,
+    template: &str,
     network: bitcoin::Network,
     template_states: bool,
 ) -> Option<String> {
-    if network == bitcoin::Network::Bitcoin {
-        return None;
+    let current = parse_path_name(arg, template, network)?.ok()?;
+    let mut olds = vec![old_named_path(arg, bitcoin::Network::Bitcoin)?];
+    let nested = old_named_path(arg, network)? != current;
+    if nested && network != bitcoin::Network::Bitcoin {
+        olds.insert(0, old_named_path(arg, network)?);
     }
-    let current = parse_path_name(arg, network)?;
-    let old = parse_path_name(arg, bitcoin::Network::Bitcoin)?;
+    olds.retain(|old| *old != current);
+    let old = olds.first()?;
     let remedy = if template_states {
         format!(
             "take --path off and write m/{old} as the path of each key in the template \
@@ -249,18 +261,113 @@ pub fn named_path_coin_note(
     } else {
         format!("run the same command with --path \"m/{old}\"")
     };
+    let on = crate::parse::keys::network_name(network);
+    if nested {
+        let older = olds
+            .get(1)
+            .map(|p| format!(" (before md-cli 0.24.0 m/{p})"))
+            .unwrap_or_default();
+        return Some(format!(
+            "note: --path {arg} is m/{current} for sh(wsh(...)) on {on}, as BIP-48 has it, since \
+             md-cli 0.28.0. A card made by an earlier md with --path {arg} records \
+             m/{old}{older}: if this card is that old, {remedy}. Then look in your wallet where \
+             its keys stand: the path on that card may be wrong."
+        ));
+    }
     Some(format!(
-        "note: --path {arg} is m/{current} on {} (coin type 1' off mainnet since md-cli 0.24.0). \
+        "note: --path {arg} is m/{current} on {on} (coin type 1' off mainnet since md-cli 0.24.0). \
          A card made by an earlier md with --path {arg} records m/{old}: if this card is that old, \
-         {remedy}.",
-        crate::parse::keys::network_name(network)
+         {remedy}."
     ))
 }
 
-fn parse_path_name(s: &str, network: bitcoin::Network) -> Option<DerivationPath> {
+/// What the BIP of a name covers, for a refusal.
+fn name_covers(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "bip44" => "BIP-44 is for pkh(...)",
+        "bip49" => "BIP-49 is for sh(wpkh(...))",
+        "bip84" => "BIP-84 is for wpkh(...)",
+        "bip86" => "BIP-86 is for tr(...) with one key and no script",
+        "bip48" => "BIP-48 is for wsh(...) and sh(wsh(...))",
+        _ => return None,
+    })
+}
+
+/// The script of a template in words, and the name, purpose and last steps of
+/// the one path that a BIP gives to it.
+fn standard_name(template: &str) -> (&'static str, Option<(&'static str, u32, &'static str)>) {
+    let head = template.trim_start();
+    if crate::parse::template::is_bare_keypath_tr(head) {
+        return ("tr(...) with one key", Some(("bip86", 86, "")));
+    }
+    for (start, script, name) in [
+        ("wpkh(", "wpkh(...)", Some(("bip84", 84, ""))),
+        ("pkh(", "pkh(...)", Some(("bip44", 44, ""))),
+        ("sh(wpkh(", "sh(wpkh(...))", Some(("bip49", 49, ""))),
+        ("sh(wsh(", "sh(wsh(...))", Some(("bip48", 48, "/1'"))),
+        ("wsh(", "wsh(...)", Some(("bip48", 48, "/2'"))),
+        ("sh(", "sh(...)", None),
+        ("tr(", "tr(...) with a script", None),
+    ] {
+        if head.starts_with(start) {
+            return (script, name);
+        }
+    }
+    ("this script", None)
+}
+
+/// `None`: not a name. A name whose BIP does not cover the script is refused:
+/// the path on the card is what an heir follows.
+fn parse_path_name(
+    s: &str,
+    template: &str,
+    network: bitcoin::Network,
+) -> Option<Result<DerivationPath, CliError>> {
+    let name = s.to_ascii_lowercase();
+    let covers = name_covers(&name)?;
     // Only names select a coin. An explicit path remains authoritative,
     // including an older off-mainnet card that recorded coin 0.
-    let (purpose, suffix) = match s {
+    let coin = u32::from(network != bitcoin::Network::Bitcoin);
+    let (script, standard) = standard_name(template);
+    let fits = match standard {
+        Some((fit, purpose, last)) if fit == name => Ok(format!("m/{purpose}'/{coin}'/0'{last}")),
+        Some((_, purpose, last)) => {
+            let path = format!("m/{purpose}h/{coin}h/0h{}", last.replace('\'', "h"));
+            Err(format!(
+                "The standard path of {script} is {path}: if your wallet shows its keys there, \
+                 run the same command with --path {path}, else with --path and the path that your \
+                 wallet shows."
+            ))
+        }
+        None => Err(format!(
+            "None of the names is for {script}: run the same command with --path and the path at \
+             which your wallet shows its keys."
+        )),
+    };
+    Some(match fits {
+        Ok(path) => Ok(DerivationPath::from_str(&path).expect("fixed named path")),
+        Err(way) => Err(CliError::Input(format!(
+            "--path {s} does not fit this script: {covers}, and this is {script}. {way}"
+        ))),
+    })
+}
+
+/// `md verify`: a name that does not fit the script is refused, and the card in
+/// hand can be of the time when md took it. Name the path it stood for.
+pub fn with_old_name(e: CliError, arg: Option<&str>, network: bitcoin::Network) -> CliError {
+    let old = arg.and_then(|a| old_named_path(a, network));
+    match (e, old) {
+        (CliError::Input(refusal), Some(old)) => CliError::Input(format!(
+            "{refusal} An earlier md wrote m/{old} for this name on every script: to check a card \
+             of that time, run the same command with --path \"m/{old}\"."
+        )),
+        (e, _) => e,
+    }
+}
+
+/// What a name stood for before it followed the script.
+pub fn old_named_path(s: &str, network: bitcoin::Network) -> Option<DerivationPath> {
+    let (purpose, last) = match s {
         "bip44" => (44, ""),
         "bip49" => (49, ""),
         "bip84" => (84, ""),
@@ -269,18 +376,18 @@ fn parse_path_name(s: &str, network: bitcoin::Network) -> Option<DerivationPath>
         _ => return None,
     };
     let coin = u32::from(network != bitcoin::Network::Bitcoin);
-    Some(
-        DerivationPath::from_str(&format!("m/{purpose}'/{coin}'/0'{suffix}"))
-            .expect("fixed named path"),
-    )
+    let path = format!("m/{purpose}'/{coin}'/0'{last}");
+    Some(DerivationPath::from_str(&path).expect("fixed named path"))
 }
 
 fn parse_path_hex(s: &str) -> Result<Option<DerivationPath>, CliError> {
     let Some(rest) = s.strip_prefix("0x") else {
         return Ok(None);
     };
-    let n = u32::from_str_radix(rest, 16)
-        .map_err(|_| CliError::Input(format!("--path hex value invalid: {s}")))?;
+    let n = Some(rest)
+        .filter(|r| r.bytes().all(|b| b.is_ascii_hexdigit()))
+        .and_then(|r| u32::from_str_radix(r, 16).ok())
+        .ok_or_else(|| CliError::Input(format!("--path hex value invalid: {s}")))?;
     // Hex indicator selects a single hardened account-level path m/n'.
     let path = DerivationPath::from_str(&format!("m/{n}'"))
         .map_err(|e| CliError::Input(format!("--path hex {s} → m/{n}': {e}")))?;
@@ -290,48 +397,66 @@ fn parse_path_hex(s: &str) -> Result<Option<DerivationPath>, CliError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bitcoin::Network::{Bitcoin, Regtest, Signet, Testnet};
 
+    const ANY: &str = "wpkh(@0/<0;1>/*)";
+
+    /// Every name on every script: the path of its BIP, or a refusal that names
+    /// the standard path of the script. BIP-48: 1' is p2sh-p2wsh, 2' is p2wsh.
     #[test]
-    fn parses_name_bip48() {
-        let p = parse_path("bip48", bitcoin::Network::Bitcoin).unwrap();
-        assert_eq!(p.to_string(), "48'/0'/0'/2'");
+    fn a_name_is_the_path_of_its_bip_for_the_script_or_refused() {
+        let scripts = [
+            ("pkh(@0/<0;1>/*)", "bip44", "44'/C'/0'"),
+            ("sh(wpkh(@0/<0;1>/*))", "bip49", "49'/C'/0'"),
+            (ANY, "bip84", "84'/C'/0'"),
+            ("tr(@0/<0;1>/*)", "bip86", "86'/C'/0'"),
+            ("wsh(multi(1,@0/<0;1>/*))", "bip48", "48'/C'/0'/2'"),
+            ("sh(wsh(multi(1,@0/<0;1>/*)))", "bip48", "48'/C'/0'/1'"),
+            ("sh(multi(1,@0/<0;1>/*))", "", ""),
+            ("tr(@0/<0;1>/*,pk(@1/<0;1>/*))", "", ""),
+        ];
+        for (network, coin) in [
+            (Bitcoin, "0"),
+            (Testnet, "1"),
+            (Signet, "1"),
+            (Regtest, "1"),
+        ] {
+            for (template, fit, path) in scripts {
+                let path = path.replace('C', coin);
+                for name in ["bip44", "bip49", "bip84", "bip86", "bip48", "BIP48"] {
+                    let got = parse_path(name, template, network);
+                    if name.eq_ignore_ascii_case(fit) {
+                        assert_eq!(got.unwrap().to_string(), path, "{template}");
+                        continue;
+                    }
+                    let e = got.unwrap_err().to_string();
+                    assert!(e.contains(&format!("--path {name} does not fit")), "{e}");
+                    let way = path.replace('\'', "h");
+                    let named = e.contains(&format!("run the same command with --path m/{way},"));
+                    assert_eq!(named, !fit.is_empty(), "{template} {name}: {e}");
+                }
+            }
+        }
     }
 
     #[test]
-    fn named_coin_follows_network_and_literal_coin_is_preserved() {
-        use bitcoin::Network::{Bitcoin, Regtest, Signet, Testnet};
-        for (network, coin) in [(Bitcoin, 0), (Testnet, 1), (Signet, 1), (Regtest, 1)] {
-            for (name, purpose, tail) in [
-                ("bip44", 44, ""),
-                ("bip48", 48, "/2'"),
-                ("bip49", 49, ""),
-                ("bip84", 84, ""),
-                ("bip86", 86, ""),
-            ] {
-                let expected = format!("{purpose}'/{coin}'/0'{tail}");
-                assert_eq!(parse_path(name, network).unwrap().to_string(), expected);
+    fn a_literal_path_keeps_its_coin() {
+        for network in [Bitcoin, Testnet, Signet, Regtest] {
+            for p in ["84'/0'/3'", "48'/0'/0'/2'"] {
+                let got = parse_path(&format!("m/{p}"), ANY, network).unwrap();
+                assert_eq!(got.to_string(), p);
             }
-            assert_eq!(
-                parse_path("m/84'/0'/3'", network).unwrap().to_string(),
-                "84'/0'/3'"
-            );
         }
     }
 
     #[test]
     fn parses_hex() {
-        let p = parse_path("0x05", bitcoin::Network::Signet).unwrap();
+        let p = parse_path("0x05", ANY, Signet).unwrap();
         assert_eq!(p.to_string(), "5'");
     }
 
     #[test]
-    fn parses_literal() {
-        let p = parse_path("m/48'/0'/0'/2'", bitcoin::Network::Signet).unwrap();
-        assert_eq!(p.to_string(), "48'/0'/0'/2'");
-    }
-
-    #[test]
     fn rejects_garbage() {
-        assert!(parse_path("not-a-path", bitcoin::Network::Signet).is_err());
+        assert!(parse_path("not-a-path", ANY, Signet).is_err());
     }
 }

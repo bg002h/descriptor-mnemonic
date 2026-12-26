@@ -163,7 +163,7 @@ enum Command {
         )]
         from_policy: Option<String>,
         /// Script context for `--from-policy`.
-        #[arg(long, requires = "from_policy", conflicts_with_all = ["template","in_file"], value_name = "CTX", value_parser = ["tap", "segwitv0"])]
+        #[arg(long, requires = "from_policy", conflicts_with_all = ["template","in_file"], value_name = "CTX", ignore_case = true, value_parser = ["tap", "segwitv0"])]
         context: Option<String>,
         /// Tap-context only: fallback unspendable internal key passed to
         /// miniscript's `compile_tr`. Defaults to BIP-341 NUMS H-point when
@@ -175,6 +175,9 @@ enum Command {
         /// (flattens Divergent mode to Shared). Accepts named (bip44|48|49|84|86),
         /// hex (0xNN), or literal (m/...) forms. Named forms use coin type 0' on
         /// mainnet and 1' on testnet, signet and regtest.
+        /// A name fits one script and is refused on another: bip44 pkh, bip49
+        /// sh(wpkh), bip84 wpkh, bip86 tr with one key, bip48 wsh (2') and
+        /// sh(wsh) (1').
         #[arg(long, value_name = "PATH")]
         path: Option<String>,
         /// Concrete xpub for placeholder `@i`. Repeatable.
@@ -263,6 +266,9 @@ enum Command {
         /// (flattens Divergent mode to Shared). Accepts named (bip44|48|49|84|86),
         /// hex (0xNN), or literal (m/...) forms. Named forms use coin type 0' on
         /// mainnet and 1' on testnet, signet and regtest.
+        /// A name fits one script and is refused on another: bip44 pkh, bip49
+        /// sh(wpkh), bip84 wpkh, bip86 tr with one key, bip48 wsh (2') and
+        /// sh(wsh) (1').
         ///
         /// Mirrors `md encode --path`. Without it the non-canonical wrappers this
         /// flag exists for are unreachable here: they refuse with "non-canonical
@@ -314,7 +320,7 @@ enum Command {
     /// Compile a sub-Miniscript-Policy expression into a BIP 388 template.
     Compile {
         expr: String,
-        #[arg(long, value_name = "CTX", value_parser = ["tap", "segwitv0"], required = true)]
+        #[arg(long, value_name = "CTX", ignore_case = true, value_parser = ["tap", "segwitv0"], required = true)]
         context: String,
         /// Tap-context only: fallback unspendable internal key passed to
         /// miniscript's `compile_tr`. Defaults to BIP-341 NUMS H-point when
@@ -381,7 +387,7 @@ enum Command {
     /// template, partitions, key-path kind).
     #[command(group = clap::ArgGroup::new("shape_key_input").required(true).args(["phrases", "descriptor"]))]
     ShapeKey {
-        /// One or more md1 strings of one card.
+        /// One or more md1 strings of one card, or `-` to read them from stdin.
         #[arg(num_args = 0.., conflicts_with = "descriptor")]
         phrases: Vec<String>,
         /// A multipath (`<0;1>`) BIP-380 descriptor instead of a card: a
@@ -759,6 +765,9 @@ enum Command {
         /// wins. Accepts named (bip44|48|49|84|86), hex (0xNN), or literal
         /// (m/...) forms. Named forms use coin type 0' on mainnet and 1' on
         /// testnet, signet and regtest.
+        /// A name fits one script and is refused on another: bip44 pkh, bip49
+        /// sh(wpkh), bip84 wpkh, bip86 tr with one key, bip48 wsh (2') and
+        /// sh(wsh) (1').
         ///
         /// Same VALUE grammar as `md encode --path` but NOT the same rule:
         /// `md encode --path` replaces the declaration wholesale, this fills
@@ -977,7 +986,7 @@ fn render_cards(
     verify: Option<&str>,
 ) -> Result<Vec<String>, CliError> {
     if !phrases.iter().any(|p| p == "-") {
-        return Ok(phrases);
+        return cmd::card::strings_of_args(&phrases, "- <");
     }
     if mk_file == Some(std::path::Path::new("-")) || verify == Some("-") {
         return Err(CliError::Usage(
@@ -1206,14 +1215,12 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                     }
                 }
             };
-            if in_file.as_deref() == Some(std::path::Path::new("-"))
-                && template_str.lines().count() > 1
-            {
-                eprintln!(
-                    "note: stdin has multiple lines. md encode expects one template on one line."
-                );
+            let lines = template_str.lines().count();
+            let template_str = parse::template::without_white_space(&template_str)?;
+            if json && group_size > 0 && out_file.is_none() {
+                eprintln!("note: --group-size changes nothing here: --json prints whole strings.");
             }
-            cmd::encode::run(cmd::encode::EncodeArgs {
+            let done = cmd::encode::run(cmd::encode::EncodeArgs {
                 template: &template_str,
                 out_file: out_file.as_deref(),
                 keys: &keys,
@@ -1229,7 +1236,13 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 json,
                 experimental,
                 accept_coin_type_mismatch,
-            })
+            });
+            if done.is_err() && lines > 1 && in_file.as_deref() == Some(std::path::Path::new("-")) {
+                eprintln!(
+                    "note: stdin has multiple lines. md encode takes one template at a time."
+                );
+            }
+            done
         }
         Command::Decode {
             strings,
@@ -1260,6 +1273,7 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 false,
                 &cmd::InputName::in_or_stdin(in_file.as_deref(), &strings),
             )?;
+            let template = parse::template::without_white_space(&template)?;
             cmd::verify::run(cmd::verify::VerifyArgs {
                 strings: &strings,
                 in_file: in_file.as_deref(),
@@ -1346,7 +1360,14 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
         Command::ShapeKey {
             phrases,
             descriptor,
-        } => cmd::shape_key::run(&phrases, descriptor.as_deref()),
+        } => {
+            let phrases = if phrases.is_empty() {
+                phrases
+            } else {
+                cmd::read_md1_strings(&phrases, "- <")?
+            };
+            cmd::shape_key::run(&phrases, descriptor.as_deref())
+        }
         Command::Descriptor {
             phrases,
             template,
@@ -1416,6 +1437,14 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             let phrases =
                 render_cards(phrases, from_mk1_file.as_deref(), verify_against.as_deref())?;
             let from_mk1 = collect_mk1(&from_mk1, from_mk1_file.as_deref())?;
+            let template = template
+                .map(|t| parse::template::without_white_space(&t))
+                .transpose()?;
+            if emit.is_some() && chain.is_some() {
+                eprintln!(
+                    "note: --chain and --change change nothing here: an md1 card holds both chains."
+                );
+            }
             cmd::descriptor::run(cmd::descriptor::DescriptorArgs {
                 experimental,
                 allow_invalid_miniscript,
@@ -1480,6 +1509,9 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
             )?;
             let phrases = render_cards(phrases, from_mk1_file.as_deref(), None)?;
             let from_mk1 = collect_mk1(&from_mk1, from_mk1_file.as_deref())?;
+            let template = template
+                .map(|t| parse::template::without_white_space(&t))
+                .transpose()?;
             cmd::address::run(cmd::address::AddressArgs {
                 experimental,
                 allow_invalid_miniscript,

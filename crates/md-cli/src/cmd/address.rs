@@ -105,6 +105,12 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
     if args.template.is_none() {
         crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
     }
+    // A key card proves its key's place; a key on the md1 card does not.
+    if args.template.is_none() && args.from_mk1.is_empty() {
+        if let Some(line) = crate::origin_notes::carried_steps_line(&descriptor) {
+            eprintln!("{line}");
+        }
+    }
 
     // Collect (chain, index, address) tuples first; then emit text or JSON.
     let mut rows: Vec<(u32, u32, String)> = Vec::with_capacity(args.count as usize);
@@ -115,6 +121,11 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
                 args.index, args.count
             ))
         })?;
+        if i > 0x7fff_ffff {
+            return Err(CliError::Input(format!(
+                "there is no address with index {i}: the last index of a wallet is 2147483647."
+            )));
+        }
         let addr = descriptor
             .derive_address(args.chain, i, args.network)?
             .assume_checked();

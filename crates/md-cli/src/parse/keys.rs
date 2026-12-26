@@ -33,7 +33,7 @@ pub struct ParsedKey {
     /// carrying it here can move no wire byte, no address and no wallet id.
     /// It exists for ADVISORIES that must compare a template's DECLARED origin
     /// against the key actually seated in that slot — see
-    /// `emit_unhardened_origin_note` (F-411), which cannot ask the question
+    /// `refuse_typed_steps_below_a_key` (F-411), which cannot ask the question
     /// without it.
     ///
     /// The admitted set is `{3, 4}` (see the depth-admission comment in
@@ -74,6 +74,30 @@ pub fn parse_key(
         CliError::Input("--key expects @i=XPUB (argument not shown: it may be secret)".to_string())
     })?;
     let i = parse_index(i_str)?;
+    if holds_private_key(xpub_str) {
+        return Err(CliError::BadXpub {
+            i,
+            why: PRIVATE_KEY.into(),
+        });
+    }
+    if xpub_str.starts_with('[') {
+        return Err(CliError::BadXpub {
+            i,
+            why: format!(
+                "this verb takes the key alone, without the [fingerprint/path] before it: give \
+                 --key '@{i}=<xpub>' and --fingerprint '@{i}=<8 hex>', and write the path after \
+                 @{i} in the template (@{i}/PATH/<0;1>/*, with ' and not h)."
+            ),
+        });
+    }
+    if xpub_str.contains('/') {
+        return Err(CliError::BadXpub {
+            i,
+            why: "there are steps behind the key (a `/` stands in it). Give the key alone: the \
+                  template says what is derived from it (/<0;1>/* or /*)."
+                .into(),
+        });
+    }
     let bytes = base58::decode_check(xpub_str).map_err(|e| CliError::BadXpub {
         i,
         why: format!("base58check decode: {e}"),
@@ -196,9 +220,48 @@ pub fn parse_key(
     })
 }
 
+/// One word that is a private key, whole or damaged: an extended private key
+/// (`xprv`, `tprv` and the SLIP-132 kinds), or a WIF key.
+fn private_key_word(w: &str) -> bool {
+    const EXTENDED: [&str; 10] = [
+        "xprv", "tprv", "yprv", "zprv", "uprv", "vprv", "Yprv", "Zprv", "Uprv", "Vprv",
+    ];
+    // A typing slip does not make the key public.
+    if w.len() >= 100 && EXTENDED.iter().any(|p| w.starts_with(p)) {
+        return true;
+    }
+    if !(50..=52).contains(&w.len()) && !(100..=113).contains(&w.len()) {
+        return false;
+    }
+    match base58::decode_check(w) {
+        // A private key stands behind one zero byte, a public one behind 02 or 03.
+        Ok(b) if b.len() == XPUB_LEN => b[45] == 0 && b[46..].iter().any(|x| *x != 0),
+        Ok(b) => {
+            matches!(b.first(), Some(0x80 | 0xEF))
+                && (b.len() == 33 || (b.len() == 34 && b[33] == 1))
+        }
+        Err(_) => false,
+    }
+}
+
+/// Whether a private key stands anywhere in `text` (an argument, a descriptor).
+pub(crate) fn holds_private_key(text: &str) -> bool {
+    text.split(|c: char| !c.is_ascii_alphanumeric())
+        .any(private_key_word)
+}
+
+/// What md says of it: never a word of the key itself. A command line gets the
+/// history purge steps too (`argv_warn`).
+pub(crate) const PRIVATE_KEY: &str = "this is a PRIVATE key (not shown), and md takes public keys \
+     only. Whoever has seen it can spend with it. Give the public key that belongs to it, the \
+     xpub or tpub that your wallet shows.";
+
+/// Read the slot number: digits alone, as md prints it.
 fn parse_index(s: &str) -> Result<u8, CliError> {
-    let stripped = s.strip_prefix('@').unwrap_or(s);
-    stripped.parse::<u8>().map_err(|_| {
+    let digits = s.strip_prefix('@').unwrap_or(s);
+    let plain = digits.bytes().all(|b| b.is_ascii_digit())
+        && (digits.len() == 1 || !digits.starts_with('0'));
+    digits.parse::<u8>().ok().filter(|_| plain).ok_or_else(|| {
         CliError::Input(
             "--key index must be 0..255 (argument not shown: it may be secret)".to_string(),
         )
@@ -647,7 +710,11 @@ pub fn parse_fingerprint(arg: &str) -> Result<ParsedFingerprint, CliError> {
             "--fingerprint expects @i=HEX (argument not shown: it may be secret)".to_string(),
         )
     })?;
-    let i = parse_index(i_str)?;
+    let i = parse_index(i_str).map_err(|_| {
+        CliError::Input(
+            "--fingerprint index must be 0..255 (argument not shown: it may be secret)".to_string(),
+        )
+    })?;
     let hex = hex_str.strip_prefix("0x").unwrap_or(hex_str);
     if hex.len() != 8 {
         return Err(CliError::BadFingerprint {

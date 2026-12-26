@@ -1,43 +1,26 @@
-//! F-411 — `md encode` notes a declared origin that runs DEEPER than the xpub
-//! seated in that slot, when the excess steps are unhardened.
-//!
-//! ## The two tiers, and why only one of them is keyed
+//! F-411, changed on 2026-12-25 — `md encode` REFUSES a declared origin that
+//! runs DEEPER than the xpub given for that slot, when the steps below the key
+//! are unhardened. It was a note until then.
 //!
 //! In an md template the path written after `@i` **is** that key's origin
-//! declaration — the same grammatical slot that carries `@0/48'/0'/0'/2'`.
-//! Nothing is relocated and nothing is dropped, so `wpkh(@0/0/*)` and
-//! `wpkh(@0/*)` derive the identical address. The risk is a reader's INTENT: a
-//! reader arriving from descriptors reads the trailing steps as derivation
-//! ("give me `/0/i` from the key I supply"), and the two readings diverge the
-//! moment a non-master xpub is seated.
+//! declaration — the same grammatical slot that carries `@0/48'/0'/0'/2'` — and
+//! md derives nothing through it. A reader arriving from descriptors reads the
+//! last steps as derivation ("give me `/0/i` from the key I supply").
 //!
-//! **Keyless (F-410, `cli_unhardened_origin_note.rs`)** — with no key seated,
-//! a trailing-unhardened origin is indistinguishable from every ordinary
-//! single-chain template, so the note is deliberately narrow: it fires only
-//! when the origin has NO hardened component at all. It is not that the risk is
-//! smaller there, it is **undecidable**, and silence beats note fatigue.
+//! **Keyless (F-410, `cli_unhardened_origin_note.rs`)** — with no key given, a
+//! trailing-unhardened origin is indistinguishable from every ordinary
+//! single-chain template, so nothing is said unless the origin has NO hardened
+//! component at all.
 //!
-//! **Keyed (this file)** — a seated xpub carries its own BIP-32 depth, which
-//! makes the question decidable. If the declared origin is longer than the
-//! seated key's depth and every step past that depth is unhardened, the excess
-//! is exactly what a descriptor-thinker meant as derivation and exactly what
-//! that xpub COULD have derived. Standard workflows stay silent: an account
-//! xpub with a matching-depth origin has no excess at all.
+//! **Keyed (this file)** — an xpub carries its own BIP-32 depth, which decides
+//! the question: a key of depth 3 does not stand at a path of 4 steps. A card
+//! would record it there for ever, and a signer deriving at that path gets
+//! another key. With the depth-3 key below, `wpkh(@0/84'/0'/0'/0/*)` would give
+//! `bc1qr932kkqd95r3chv9sh36wkjez4jvsmlf46xuc9`; the reader meant
+//! `bc1qmxrw6qdh5g3ztfcwm0et5l8mvws4eva24kmp8m`.
 //!
-//! ## Measured, not asserted
-//!
-//! With the depth-3 key below seated, the excess `/0` changes no address —
-//! `md address` gives `bc1qr932kkqd95r3chv9sh36wkjez4jvsmlf46xuc9` for BOTH
-//! `wpkh(@0/84'/0'/0'/0/*)` and `wpkh(@0/84'/0'/0'/*)`, because md derives
-//! nothing through an origin. What the descriptor-style reading meant, `X/0/i`,
-//! is `bc1qmxrw6qdh5g3ztfcwm0et5l8mvws4eva24kmp8m`. That gap is the finding.
-//!
-//! ## Note, never a refusal
-//!
-//! Both spellings are legitimate origin declarations, so refusing would reject
-//! correct templates to catch a misreading. Every golden `stdout` below was
-//! captured from the binary BEFORE this note existed, so a note that ever leaks
-//! onto stdout — or moves the exit code — fails here.
+//! `md address` and `md descriptor` refuse the same input:
+//! `prerelease_1225.rs`.
 
 #![allow(missing_docs)]
 
@@ -50,10 +33,10 @@ const K4: &str = "xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZY
 /// BIP-32 master (depth 0), for the case the CLI refuses outright.
 const MASTER: &str = "xpub661MyMwAqRbcFkPHucMnrGNzDwb6teAX1RbKQmqtEF8kK3Z7LZ59qafCjB9eCRLiTVG3uxBxgKvRgbubRhqSKXnGGb1aoaqLrpMBDrVxga8";
 
-/// This note's distinguishing phrase, in one place.
-const KEYED: &str = "declared origin runs DEEPER than the xpub seated there";
+/// The refusal's distinguishing phrase, in one place.
+const KEYED: &str = "path runs DEEPER than the key given for it";
 /// The F-410 keyless note's phrase — asserted ABSENT/PRESENT independently, so
-/// the two tiers cannot be confused for one another.
+/// the two cannot be confused for one another.
 const NARROW: &str = "key ORIGIN, not a derivation step";
 
 fn encode(args: &[&str]) -> (String, String, i32) {
@@ -77,149 +60,103 @@ fn encode_keyed(template: &str, keys: &[&str]) -> (String, String, i32) {
     encode(&args)
 }
 
-// ---------------------------------------------------------------- it FIRES
+fn refused(args: &[&str]) -> String {
+    let (stdout, stderr, code) = encode(args);
+    assert_eq!((code, stdout.as_str()), (2, ""), "{args:?}: {stderr}");
+    assert!(stderr.contains(KEYED), "{args:?}: {stderr}");
+    stderr
+}
+
+// ------------------------------------------------------------- it is REFUSED
 
 #[test]
-fn excess_unhardened_suffix_under_a_depth3_key_fires() {
-    // origin `84'/0'/0'/0` is 4 levels; the seated key is depth 3; the excess
-    // `/0` is unhardened. All three conditions hold.
-    let (stdout, stderr, code) = encode_keyed("wpkh(@0/84'/0'/0'/0/*)", &[&format!("@0={K3}")]);
-    assert_eq!(
-        code, 0,
-        "the note must never change the exit code: {stderr}"
-    );
-    assert!(stderr.contains(KEYED), "expected the note, got: {stderr}");
-    let note = stderr
-        .lines()
-        .find(|l| l.contains(KEYED))
-        .expect("note line");
-    // It must name the slot, the origin AND the excess, or nobody can act on it.
-    assert!(note.contains("@0"), "must name the slot: {note}");
-    assert!(note.contains("84'/0'/0'/0"), "must echo the origin: {note}");
-    assert!(
-        note.contains("depth 3"),
-        "must name the seated depth: {note}"
-    );
-    // stdout is BYTE-IDENTICAL to the pre-note binary's output.
-    assert_eq!(
-        stdout,
-        "md1p4fm8sgqyqf02ggqqq92pq76f0qepgngqygax8adlhystu487m8803h3pxgez9hj202tutm3l094ap77\n\
-         md1p4fm8sgyx3zjryphwny3pl8s075k3ph2098s6h9wmxh7xz6yhqlhugfmhy5npe7lf0grskgdftf7vepg\n"
-    );
+fn excess_unhardened_suffix_under_a_depth3_key_is_refused() {
+    let key = format!("@0={K3}");
+    let e = refused(&["encode", "wpkh(@0/84'/0'/0'/0/*)", "--key", &key]);
+    // It must name the slot, the origin AND the step, or nobody can act on it.
+    for part in [
+        "--key @0: @0's path",
+        "`/84'/0'/0'/0` is 4 steps",
+        "stands 3 steps below its master",
+        "nothing through `/0`",
+    ] {
+        assert!(e.contains(part), "{part}: {e}");
+    }
+    // The way out runs, and the card is of the wallet that was meant.
+    assert!(e.contains("write `@0/84'/0'/0'/<0;1>/*` instead"), "{e}");
+    let (card, stderr, code) = encode_keyed("wpkh(@0/84'/0'/0'/<0;1>/*)", &[&key]);
+    assert_eq!(code, 0, "{stderr}");
+    let mut args = vec!["address"];
+    args.extend(card.lines());
+    let (address, stderr, code) = encode(&args);
+    assert_eq!(code, 0, "{stderr}");
+    assert_eq!(address.trim(), "bc1qmxrw6qdh5g3ztfcwm0et5l8mvws4eva24kmp8m");
 }
 
 #[test]
-fn the_clause_is_not_hardcoded_to_depth_three() {
-    // A DEPTH-4 key with a 5-level origin: same shape, different depth. Without
-    // this, a `depth == 3` constant would pass every other test in this file.
-    let (stdout, stderr, code) = encode_keyed(
+fn the_rule_is_not_hardcoded_to_depth_three() {
+    let key = format!("@0={K4}");
+    let e = refused(&[
+        "encode",
         "wsh(multi(1,@0/48'/0'/0'/2'/0/<0;1>/*))",
-        &[&format!("@0={K4}")],
-    );
-    assert_eq!(code, 0, "{stderr}");
-    let note = stderr
-        .lines()
-        .find(|l| l.contains(KEYED))
-        .unwrap_or_else(|| panic!("expected the note, got: {stderr}"));
-    assert!(
-        note.contains("depth 4"),
-        "must name the seated depth: {note}"
-    );
-    assert_eq!(
-        stdout,
-        "md1plckgqgqyqtdsssjsyqqcyxqqz4q3waqcl9pvz58pmltjs9tjrg0g2z0agd4urfpzanhaq3uyk3e5dv0f46nl\n\
-         md1plckgqg8cdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5lcxlmx9ayav9mj0jjqv3sv6jjuw5l3j\n"
-    );
+        "--key",
+        &key,
+    ]);
+    assert!(e.contains("stands 4 steps below its master"), "{e}");
 }
 
 #[test]
 fn only_the_deeper_slot_is_named() {
-    // @0: depth-3 key under a 4-level origin -> fires.
-    // @1: depth-4 key under its matching 4-level BIP-48 origin -> silent.
-    let (stdout, stderr, code) = encode_keyed(
-        "wsh(multi(2,@0/84'/0'/0'/0/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))",
-        &[&format!("@0={K3}"), &format!("@1={K4}")],
-    );
-    assert_eq!(code, 0, "{stderr}");
-    let note = stderr
-        .lines()
-        .find(|l| l.contains(KEYED))
-        .unwrap_or_else(|| panic!("expected the note, got: {stderr}"));
-    assert!(note.contains("@0"), "must name @0: {note}");
-    assert!(
-        !note.contains("@1"),
-        "must NOT sweep in the matching-depth slot @1: {note}"
-    );
-    assert_eq!(
-        stdout,
-        "md1psl4vqcq9pf02ggqykcggf2qqvzrqs52uzg0dyhsvs5f5qzywnr7klmjg972nldnnhcn2zsvjp4nhcrz\n\
-         md1psl4vqc9h3pxgez9hj202rg3fpjqmhfjgslnc8l2tgsm48jncdtjhdntlrpdzts0m7yfngts34qktw4z\n\
-         md1psl4vqcgfmhy5npe7lf0wa6p372zc9gwrh7h9q2hyxs7s5yl6smtcxjz9m806prlsm7j5x4gl29eujtw\n\
-         md1psl4vqcvt2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gq2ud4u0p7e950z\n"
-    );
-}
-
-/// ONE LINE PER FIRING SLOT — the rule the emitter states beside itself, and
-/// the one that distinguishes this tier from F-410's joined list: each line
-/// carries its own depth, level count and excess, which do not collapse into a
-/// shared sentence.
-///
-/// WHAT THIS ROW USED TO SAY, AND WHY IT CHANGED. It used to put ONE
-/// placeholder at two occurrences and assert a single line, pinning "per
-/// declaration, not per occurrence". Since N1 (`design/SPEC_mdcli_mini.md`
-/// R-N1a) a placeholder at two use sites with the same path expression is
-/// refused outright, so that template no longer reaches the emitter at all and
-/// the per-occurrence half of the rule is unconstructible through the CLI. The
-/// per-declaration half is what remains observable, and it is what this row
-/// now measures: two firing slots, two lines, neither swallowed.
-#[test]
-fn note_is_said_once_per_firing_slot() {
-    let (_, stderr, code) = encode_keyed(
-        "wsh(or_d(pk(@0/84'/0'/0'/0/<0;1>/*),pk(@1/48'/0'/0'/2'/0/<0;1>/*)))",
-        &[&format!("@0={K3}"), &format!("@1={K4}")],
-    );
-    assert_eq!(code, 0, "{stderr}");
-    let lines: Vec<&str> = stderr.lines().filter(|l| l.contains(KEYED)).collect();
-    assert_eq!(
-        lines.len(),
-        2,
-        "one line per firing slot, and both slots fire here: {stderr}"
-    );
-    assert!(lines.iter().any(|l| l.contains("@0")), "{stderr}");
-    assert!(lines.iter().any(|l| l.contains("@1")), "{stderr}");
-}
-
-#[cfg(feature = "json")]
-#[test]
-fn json_branch_emits_the_note_too() {
-    // Advisory parity: `--json` moves the artifact's SHAPE, not which advisories
-    // fire. A note that vanished under `--json` would be a silent hole.
-    //
-    // `--force-chunked` is not incidental: this keyed payload is 118 data
-    // symbols and the regular code caps a single string at 80, so the text
-    // branch auto-chunks while `--json` refuses (exit 1) without the flag.
-    let (stdout, stderr, code) = encode(&[
+    let (k3, k4) = (format!("@0={K3}"), format!("@1={K4}"));
+    let e = refused(&[
         "encode",
-        "--json",
-        "--force-chunked",
-        "wpkh(@0/84'/0'/0'/0/*)",
+        "wsh(multi(2,@0/84'/0'/0'/0/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))",
+        "--key",
+        &k3,
+        "--key",
+        &k4,
+    ]);
+    assert!(e.contains("@0's path") && !e.contains("@1"), "{e}");
+}
+
+/// `--path` and `--json` do not take the refusal away: `--path` would drop the
+/// typed step without deriving it.
+#[test]
+fn json_and_path_are_refused_too() {
+    let key = format!("@0={K3}");
+    let t = "wpkh(@0/84'/0'/0'/0/*)";
+    refused(&["encode", t, "--key", &key, "--path", "m/84h/0h/0h"]);
+    #[cfg(feature = "json")]
+    refused(&["encode", t, "--key", &key, "--json"]);
+    // The step can also stand in `--path` itself.
+    let e = refused(&[
+        "encode",
+        "wpkh(@0/<0;1>/*)",
+        "--key",
+        &key,
+        "--path",
+        "m/84h/0h/0h/0",
+    ]);
+    assert!(
+        e.contains("Give the path at which this key stands, which has 3 steps, or give the key that stands at `m/84'/0'/0'/0`."),
+        "{e}"
+    );
+}
+
+/// The rest of the path is not the key's either: no way out is made up from it.
+#[test]
+fn no_way_out_is_built_on_a_path_the_key_contradicts() {
+    let e = refused(&[
+        "encode",
+        "wpkh(@0/84'/0'/7'/0/*)",
         "--key",
         &format!("@0={K3}"),
     ]);
-    assert_eq!(code, 0, "{stderr}");
+    assert!(!e.contains("instead (receive 0"), "{e}");
     assert!(
-        stderr.contains(KEYED),
-        "expected the note on --json: {stderr}"
+        e.contains("Write the path at which your wallet shows this key."),
+        "{e}"
     );
-    // The artifact is untouched, and these are the SAME two chunk strings the
-    // pre-note binary printed on the text branch above — so this is a
-    // cross-branch check, not a golden restating itself.
-    for chunk in [
-        "md1p4fm8sgqyqf02ggqqq92pq76f0qepgngqygax8adlhystu487m8803h3pxgez9hj202tutm3l094ap77",
-        "md1p4fm8sgyx3zjryphwny3pl8s075k3ph2098s6h9wmxh7xz6yhqlhugfmhy5npe7lf0grskgdftf7vepg",
-    ] {
-        assert!(stdout.contains(chunk), "json artifact changed: {stdout}");
-    }
 }
 
 // --------------------------------------------------------------- it is SILENT

@@ -1071,7 +1071,8 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
             if warnings(&keyed) != lines {
                 return fail(&format!("md {verb} says something else: {keyed}"));
             }
-            if keyed.contains("watch-only") != lines.is_empty() {
+            let said = !lines.is_empty() || keyed.contains("is not valid miniscript");
+            if keyed.contains("watch-only") == said {
                 return fail(&format!("md {verb}, the watch-only note: {keyed}"));
             }
         }

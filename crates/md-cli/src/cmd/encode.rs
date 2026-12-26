@@ -84,6 +84,7 @@ pub(crate) fn descriptor_for_mint(
         experimental,
         crate::parse::reuse::Disposition::Refuse,
     )?;
+    crate::cmd::build::refuse_typed_steps_below_a_key(template, &parsed_keys)?;
     Ok((descriptor, parsed_keys, parsed_fps))
 }
 
@@ -157,10 +158,10 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
             );
         }
     }
-    refuse_bip48_name_on_nested(&descriptor.tree, args.path, args.network)?;
-    for line in apply_path_override(&mut descriptor, args.path, args.network)? {
+    for line in apply_path_override(&mut descriptor, args.path, args.template, args.network)? {
         eprintln!("{line}");
     }
+    let renumbered = crate::origin_notes::renumbered_line(args.template);
     // The written paths, before the canonical ones are filled in below. The
     // card drops each key's version, so this is the last place to compare.
     let keyed: Vec<u8> = parsed_keys.iter().map(|k| k.i).collect();
@@ -225,7 +226,7 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         }
         // After every other refusal, before anything is written or printed.
         coin_type_gate()?;
-        if let Some(line) = &fill_line {
+        for line in fill_line.iter().chain(&renumbered) {
             eprintln!("{line}");
         }
         crate::output_advisory::emit_fingerprint_privacy_note(
@@ -255,12 +256,10 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         emit_unseatable_template_advisory(&descriptor, args.force_chunked, &mut std::io::stderr());
         // F-410: a placeholder origin with no hardened component. Must fire on
         // the --json branch too (parity with the text branch).
-        emit_unhardened_origin_note(
-            args.template,
-            &parsed_keys,
-            args.path.is_some(),
-            &mut std::io::stderr(),
-        );
+        emit_unhardened_origin_note(args.template, args.path.is_some(), &mut std::io::stderr());
+        if let Some(line) = crate::origin_notes::open_steps_line(&descriptor) {
+            eprintln!("{line}");
+        }
         // L19 (cycle-9): a keyed (wallet-policy) md1 is watch-only, not a
         // keyless template — branch the advisory on the Pubkeys TLV.
         crate::keyless_advisory::emit_mint_class_note(&descriptor, &mut std::io::stderr());
@@ -315,7 +314,7 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // `write_private`; a shell redirect cannot do that, which is why the flag
     // exists at all (F-244).
     let body = render_artifact(&cards, args.group_size, args.separator);
-    if let Some(line) = &fill_line {
+    for line in fill_line.iter().chain(&renumbered) {
         eprintln!("{line}");
     }
     crate::output_advisory::emit_fingerprint_privacy_note(
@@ -345,38 +344,14 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // F-227: unseatable keyless template (stderr, warn-only).
     emit_unseatable_template_advisory(&descriptor, args.force_chunked, &mut std::io::stderr());
     // F-410: a placeholder origin with no hardened component (stderr, note-only).
-    emit_unhardened_origin_note(
-        args.template,
-        &parsed_keys,
-        args.path.is_some(),
-        &mut std::io::stderr(),
-    );
+    emit_unhardened_origin_note(args.template, args.path.is_some(), &mut std::io::stderr());
+    if let Some(line) = crate::origin_notes::open_steps_line(&descriptor) {
+        eprintln!("{line}");
+    }
     // L19 (cycle-9): a keyed (wallet-policy) md1 is watch-only, not a keyless
     // template — branch the advisory on the Pubkeys TLV.
     crate::keyless_advisory::emit_mint_class_note(&descriptor, &mut std::io::stderr());
     Ok(0)
-}
-
-/// `--path bip48` is `m/48'/COIN'/0'/2'`, BIP-48's path for `wsh(...)`. For
-/// `sh(wsh(...))` BIP-48 has script type `1'`, so the name would put a path on
-/// the card at which the wallet's keys do not stand. Mint only: `md verify` and
-/// a literal path still take a card made with the old `2'`.
-fn refuse_bip48_name_on_nested(
-    tree: &Node,
-    path: Option<&str>,
-    network: bitcoin::Network,
-) -> Result<(), CliError> {
-    let nested = tree.tag == Tag::Sh
-        && matches!(&tree.body, Body::Children(c) if c.first().is_some_and(|n| n.tag == Tag::Wsh));
-    if !nested || path != Some("bip48") {
-        return Ok(());
-    }
-    let coin = u32::from(network != bitcoin::Network::Bitcoin);
-    Err(CliError::Input(format!(
-        "--path bip48 is m/48'/{coin}'/0'/2', the BIP-48 path for wsh(...). For sh(wsh(...)) \
-         BIP-48 has 1' as the last step: run the same command with --path m/48h/{coin}h/0h/1h, \
-         or give the path at which your wallet shows its keys."
-    )))
 }
 
 /// Bug hunt 2026-11-25 md#2: refuse to mint a keyed card whose `--key` xpub
@@ -394,15 +369,15 @@ fn refuse_bip48_name_on_nested(
 ///   * the component at position `depth` (1-based) is not the key's child
 ///     number (for an origin exactly as long as the depth: its last step);
 ///   * a component BEYOND the key's depth is hardened (an xpub at that depth
-///     cannot be the key such an origin names).
+///     cannot be the key such an origin names);
+///   * the origin is LONGER than the key's depth, with unhardened steps below
+///     the key ([`crate::cmd::build::refuse_path_below_a_key`]). F-411 made that
+///     a note; since 2026-12-25 it is a refusal, because the key's own depth
+///     proves that it does not stand there.
 ///
-/// NOT refused, deliberately:
-///   * an EMPTY origin — after the md#1 fill ([`fill_canonical_origins`]) only
-///     `--path m` or a non-canonical wrapper leaves one, and the mint refuses
-///     both ([`refuse_unrestorable_card`]);
-///   * an origin LONGER than the key's depth whose excess steps are all
-///     unhardened — the F-411 ruling made that a note
-///     ([`emit_unhardened_origin_note`]), never a refusal.
+/// NOT refused, deliberately: an EMPTY origin — after the md#1 fill
+/// ([`fill_canonical_origins`]) only `--path m` or a non-canonical wrapper
+/// leaves one, and the mint refuses both ([`refuse_unrestorable_card`]).
 ///
 /// Mint-time only: nothing here runs on a decoded card.
 pub(crate) fn refuse_key_origin_contradiction(
@@ -498,7 +473,7 @@ pub(crate) fn refuse_key_origin_contradiction(
             });
         }
     }
-    Ok(())
+    crate::cmd::build::refuse_path_below_a_key(descriptor, keys)
 }
 
 /// cc1205 md#3: the canonical origin of the wrapper, coin `1'` off mainnet.
@@ -615,6 +590,9 @@ pub fn mint_md1_cards(
     // Preserve existing wire errors, including their exit classification.
     md_codec::authoring::validate(descriptor).map_err(|e| match e {
         md_codec::authoring::AuthoringError::Codec(error) => CliError::from(error),
+        e @ md_codec::authoring::AuthoringError::RepeatedBranch(_) => {
+            CliError::Input(e.to_string())
+        }
         other => CliError::Refused(other.to_string()),
     })?;
     let single = if force_chunked {
@@ -980,15 +958,15 @@ fn emit_unseatable_template_advisory<W: std::io::Write>(
     );
 }
 
-/// F-410 / F-411: note when a placeholder's declared ORIGIN can be misread as
-/// a derivation step.
+/// F-410: note when a placeholder's declared ORIGIN can be misread as a
+/// derivation step.
 ///
-/// WHAT IS BEING WARNED ABOUT — an INTENT risk, not a codec defect. In an md
-/// template the path written after `@i` IS that key's origin declaration: the
-/// same grammatical slot that carries `@0/48'/0'/0'/2'`. So `wpkh(@0/0/*)`
-/// declares the origin `m/0` with use site `/i`; nothing is relocated and
-/// nothing is dropped. A reader arriving from descriptors, though, reads it as
-/// "derive `/0/i` from the key I supply".
+/// WHAT IS BEING SAID — an INTENT risk, not a codec defect. In an md template
+/// the path written after `@i` IS that key's origin declaration: the same
+/// grammatical slot that carries `@0/48'/0'/0'/2'`. So `wpkh(@0/0/*)` declares
+/// the origin `m/0` with use site `/i`; nothing is relocated and nothing is
+/// dropped. A reader arriving from descriptors, though, reads it as "derive
+/// `/0/i` from the key I supply".
 ///
 /// THE TWO READINGS AGREE ON A MASTER XPUB, which is exactly what lets the
 /// misreading survive a spot check — unhardened steps commute, so both
@@ -1000,68 +978,26 @@ fn emit_unseatable_template_advisory<W: std::io::Write>(
 /// ```
 ///
 /// They DIVERGE the moment a NON-master xpub is seated: the plate then backs
-/// `X/i` where the reader meant `X/0/i`. A hardened component cannot be read as
-/// a use-site step at all (an xpub cannot derive one), so both tiers below are
-/// keyed on components with no hardened marker.
+/// `X/i` where the reader meant `X/0/i`.
 ///
-/// # Two tiers, because a seated key makes the question decidable
+/// NARROW: the origin's every component must be unhardened. `84'/0'/0'/0`
+/// without a key has its own line, `origin_notes::open_steps_line`. With a key
+/// the key's own depth decides, and a path that runs below the key is refused
+/// before this runs (F-411, changed on 2026-12-25:
+/// `cmd::build::refuse_typed_steps_below_a_key`).
 ///
-/// **TIER 1 — KEYLESS (F-410), deliberately NARROW: the origin's every
-/// component must be unhardened.** Without a key there is no depth to compare
-/// against, so `84'/0'/0'/0` is indistinguishable from every ordinary
-/// single-chain template and firing there would be note fatigue. It is not
-/// that the risk is lower with no key — it is UNDECIDABLE, and silence wins.
-/// This predicate is key-blind and unchanged: it fires whether or not a key is
-/// seated.
-///
-/// **TIER 2 — KEYED (F-411).** A seated xpub carries its own BIP-32 depth,
-/// which decides the question the keyless tier cannot ask. For a slot whose
-/// key is known, note when ALL THREE hold:
-///
-/// 1. `key.depth >= 1` — master is excluded, because the two spellings
-///    provably agree there (see above);
-/// 2. the declared origin is LONGER than `key.depth`;
-/// 3. every component at index `>= key.depth` is unhardened.
-///
-/// That excess suffix is exactly what a descriptor-thinker meant as derivation
-/// and exactly what the seated xpub COULD have derived — and md derives
-/// nothing through an origin, so the card backs the seated key's own `/i`.
-/// Measured on this binary, depth-3 key seated at `@0`:
-///
-/// ```text
-/// wpkh(@0/84'/0'/0'/0/*)      ->  bc1qr932kkqd95r3chv9sh36wkjez4jvsmlf46xuc9
-/// wpkh(@0/84'/0'/0'/*)        ->  bc1qr932kkqd95r3chv9sh36wkjez4jvsmlf46xuc9   (the excess /0 is inert)
-/// wpkh(@0/84'/0'/0'/<0;1>/*)  ->  bc1qmxrw6qdh5g3ztfcwm0et5l8mvws4eva24kmp8m   (what the misreading meant)
-/// ```
-///
-/// Standard workflows stay silent: master + a full path is excluded by (1) and
-/// is unreachable anyway (`parse_key` admits only depth 3 or 4), and an account
-/// xpub under its own matching-depth origin has no excess to fail (2).
-///
-/// A slot lands in AT MOST ONE tier and is therefore said once. Tier 2 is
-/// tested first because where both match it is the better-informed wording: it
-/// knows the seated key is not master, so it can state that the readings
-/// diverge rather than that they might.
-///
-/// NOTE, NEVER A REFUSAL. `@0/0/*` and `@0/84'/0'/0'/0/*` are both legitimate
-/// origin declarations, and refusing this shape would refuse correct templates
-/// in the same grammatical slot to catch a misreading. stdout and the exit code
-/// are untouched.
+/// NOTE, NEVER A REFUSAL: `@0/0/*` is a legitimate origin declaration. stdout
+/// and the exit code are untouched.
 ///
 /// KEYED ON THE TEMPLATE'S OWN TEXT, not the final descriptor: it is the
 /// spelling that gets misread, and `--path` replaces the declaration wholesale
 /// rather than reinterpreting it. The F-412 ruling (mnemonic-engrave
-/// design/agent-reports/RULING_f412_path_override_note.md) fixed this as the
-/// rule for BOTH tiers: the predicate reads the template's declared-origin
-/// text and the seated keys, nothing else. `--path` is invisible to the
-/// predicate in both directions: it never suppresses a note the spelling
-/// earns and never triggers one the template did not write. The override's
-/// PRESENCE (never its content) gates exactly one thing, a shared trailing
-/// line emitted once after all tier emissions, saying the minted card carries
-/// the override rather than the cited spelling.
+/// design/agent-reports/RULING_f412_path_override_note.md): `--path` never
+/// suppresses a note the spelling earns and never triggers one the template did
+/// not write. Its PRESENCE (never its content) gates one trailing line, saying
+/// that the minted card carries the override rather than the cited spelling.
 fn emit_unhardened_origin_note<W: std::io::Write>(
     template: &str,
-    keys: &[ParsedKey],
     path_overridden: bool,
     stderr: &mut W,
 ) {
@@ -1073,74 +1009,22 @@ fn emit_unhardened_origin_note<W: std::io::Write>(
     // Per DECLARATION, not per occurrence — a placeholder may appear several
     // times in one template and it is one declaration either way.
     let mut affected: std::collections::BTreeMap<u8, String> = std::collections::BTreeMap::new();
-    // Tier 2, per declaration as well: slot -> (origin, excess suffix, seated
-    // depth, origin length).
-    let mut deeper: std::collections::BTreeMap<u8, (String, String, u8, usize)> =
-        std::collections::BTreeMap::new();
     for occ in &occs {
         let Some(path) = occ.origin_path.as_ref() else {
             continue; // no declaration at all — nothing to misread
         };
-        let components: Vec<_> = path.into_iter().collect();
-        if components.is_empty() {
-            continue;
+        let steps: &[ChildNumber] = path.as_ref();
+        if !steps.is_empty() && !steps.iter().any(ChildNumber::is_hardened) {
+            affected.entry(occ.i).or_insert_with(|| format!("/{path}"));
         }
-        // TIER 2 (F-411) — needs the key that is actually seated here. No key
-        // for this slot means no clause: the depth comparison has no left-hand
-        // side, and guessing one is what tier 1 already declines to do.
-        if let Some(key) = keys.iter().find(|k| k.i == occ.i) {
-            let d = usize::from(key.depth);
-            if key.depth >= 1
-                && components.len() > d
-                && !components[d..]
-                    .iter()
-                    .any(|c| matches!(c, ChildNumber::Hardened { .. }))
-            {
-                let mut excess = String::new();
-                for c in &components[d..] {
-                    excess.push('/');
-                    excess.push_str(&c.to_string());
-                }
-                deeper
-                    .entry(occ.i)
-                    .or_insert_with(|| (format!("/{path}"), excess, key.depth, components.len()));
-                continue;
-            }
-        }
-        // TIER 1 (F-410) — the narrow, key-blind predicate.
-        if components
-            .iter()
-            .any(|c| matches!(c, ChildNumber::Hardened { .. }))
-        {
-            continue;
-        }
-        affected.entry(occ.i).or_insert_with(|| format!("/{path}"));
     }
-    // Tier 2 first: it is the more specific finding, and a reader who has both
-    // should see the one that names a concrete key before the general one.
-    // ONE LINE PER SLOT here rather than tier 1's joined list — each line
-    // carries its own depth, level count and excess, which do not collapse
-    // into a shared sentence the way tier 1's paths do.
-    for (i, (origin, excess, depth, olen)) in &deeper {
-        let _ = writeln!(
-            stderr,
-            "note: @{i}'s declared origin runs DEEPER than the xpub seated there \u{2014} \
-             `{origin}` is {olen} levels, but the key at @{i} is depth {depth}, so the \
-             trailing `{excess}` hangs BELOW it. In an md template the WHOLE path after \
-             `@{i}` is that key's origin declaration and md derives nothing through it: \
-             this card backs the seated key's own `/i`, NOT `{excess}/i` as a \
-             descriptor-style reading expects. Every step past depth {depth} is \
-             unhardened, which is exactly the shape that xpub COULD have derived, so \
-             nothing on the card tells the two readings apart. Confirm the xpub seated at \
-             @{i} is the key `{origin}` names; a step meant as DERIVATION belongs in the \
-             use-site tail (`/<0;1>/*`), not in the origin."
-        );
+    if affected.is_empty() {
+        return;
     }
-    if !affected.is_empty() {
-        // Echo the caller's OWN path per slot, the way the descriptor-prefix reject
-        // does: a canned example is wrong guidance for a template that wrote
-        // something else.
-        let detail = affected
+    // Echo the caller's OWN path per slot, the way the descriptor-prefix reject
+    // does: a canned example is wrong guidance for a template that wrote
+    // something else.
+    let detail = affected
         .iter()
         .map(|(i, path)| {
             format!(
@@ -1149,23 +1033,18 @@ fn emit_unhardened_origin_note<W: std::io::Write>(
         })
         .collect::<Vec<_>>()
         .join("; ");
-        let _ = writeln!(
-            stderr,
-            "note: {detail} \u{2014} the path after a placeholder IS that key's origin \
+    let _ = writeln!(
+        stderr,
+        "note: {detail} \u{2014} the path after a placeholder IS that key's origin \
          declaration, the same slot that carries `@0/48'/0'/0'/2'`. An origin with no \
          hardened component is where that reading hides: it agrees with the pathless \
          spelling while the key seated here is a MASTER xpub (unhardened steps commute) \
          and DIVERGES for any other key, backing addresses one level above what a \
          descriptor-style reading intends. The card is well-formed either way \u{2014} \
          confirm the xpub you seat for each slot named is the one its origin descends FROM."
-        );
-    }
-    // F-412 ruling (mnemonic-engrave design/agent-reports/
-    // RULING_f412_path_override_note.md): when `--path` is present and a tier
-    // fired, ONE shared trailing line, both tiers, once per invocation, gated
-    // on the override's PRESENCE only, never its content. It is a suffix to a
-    // fired note, never a note of its own.
-    if path_overridden && (!deeper.is_empty() || !affected.is_empty()) {
+    );
+    // F-412: a suffix to a fired note, never a note of its own, once per run.
+    if path_overridden {
         let _ = writeln!(
             stderr,
             "note: --path replaced the origin declaration(s) cited above; the minted card \
@@ -1197,23 +1076,17 @@ pub(crate) fn emit_pathless_advisory<W: std::io::Write>(descriptor: &Descriptor,
 mod tests {
     use super::*;
 
-    /// The two tiers' distinguishing phrases, so a test can say WHICH note.
-    const KEYED: &str = "declared origin runs DEEPER than the xpub seated there";
     const NARROW: &str = "key ORIGIN, not a derivation step";
     /// The F-412 trailing line's distinguishing phrase.
     const OVERRIDE: &str = "--path replaced the origin declaration";
 
-    fn note(template: &str, keys: &[ParsedKey], path_overridden: bool) -> String {
+    fn note(template: &str, path_overridden: bool) -> String {
         let mut buf: Vec<u8> = Vec::new();
-        emit_unhardened_origin_note(template, keys, path_overridden, &mut buf);
+        emit_unhardened_origin_note(template, path_overridden, &mut buf);
         String::from_utf8(buf).expect("advisory text is utf-8")
     }
 
     fn key_at_depth(i: u8, depth: u8) -> ParsedKey {
-        // Only `i` and `depth` are read by this advisory; the payload never
-        // reaches it. A real xpub cannot express depth 0 here anyway —
-        // `parse_key` refuses it — which is the whole reason this test exists
-        // at this level instead of end-to-end.
         ParsedKey {
             i,
             depth,
@@ -1252,160 +1125,45 @@ mod tests {
         refuse_key_origin_contradiction(&d, &[], &[]).unwrap();
     }
 
-    /// CONDITION 1 OF THE KEYED CLAUSE, and the only way to reach it.
-    ///
-    /// `parse_key` admits depth 3 or 4 only, so no CLI invocation can seat a
-    /// master xpub — `cli_keyed_excess_origin_note::a_master_xpub_cannot_be_seated_at_all`
-    /// pins that refusal. The guard still has to be right, because the two
-    /// spellings PROVABLY agree on a master key (unhardened steps commute), so
-    /// a note there would be a claim of divergence that cannot happen.
-    ///
-    /// Drop `key.depth >= 1` from the clause and this flips: `/0/1` is 2
-    /// components against depth 0, both unhardened, so tier 2 would fire and
-    /// tier 1 would fall silent in its place. Both halves of the assertion
-    /// below therefore fail on that mutation.
+    /// On a master key the two readings of `@0/0/1/*` are one wallet, so its
+    /// depth proves nothing. `parse_key` takes no such key, so only this test
+    /// reaches the guard; without it the path would be refused.
     #[test]
-    fn a_depth_zero_key_takes_the_keyless_tier_not_the_keyed_one() {
-        let out = note("wpkh(@0/0/1/*)", &[key_at_depth(0, 0)], false);
-        assert!(
-            !out.contains(KEYED),
-            "master is excluded from the keyed clause: {out}"
-        );
-        assert!(
-            out.contains(NARROW),
-            "and it still gets the keyless note it would have got with no key at all: {out}"
-        );
+    fn a_master_key_is_not_refused_for_steps_below_it() {
+        let refuse = crate::cmd::build::refuse_typed_steps_below_a_key;
+        refuse("wpkh(@0/0/1/*)", &[key_at_depth(0, 0)]).unwrap();
+        assert!(refuse("wpkh(@0/0/0/0/0/*)", &[key_at_depth(0, 3)]).is_err());
+        // A key bound to another slot does not lend its depth to this one.
+        let two = "wsh(multi(2,@0/0/0/0/0/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))";
+        refuse(two, &[key_at_depth(1, 4)]).unwrap();
     }
 
-    /// PRECEDENCE, where both tiers match the same slot. `/0/1/2/3` is
-    /// all-unhardened (tier 1 matches) AND longer than a depth-3 key with an
-    /// unhardened excess (tier 2 matches). Tier 2 wins: it knows the seated key
-    /// is not master, so it can say the readings DO diverge rather than that
-    /// they might. One slot, one note.
+    /// F-412: the trailing line follows a note that the spelling earned. Named
+    /// mutants: `if path_overridden { return; }` at the top, and the gate
+    /// inverted, both go red here.
     #[test]
-    fn the_keyed_tier_wins_a_slot_both_tiers_match() {
-        let out = note("wpkh(@0/0/1/2/3/*)", &[key_at_depth(0, 3)], false);
-        assert!(out.contains(KEYED), "expected the keyed note: {out}");
-        assert!(
-            !out.contains(NARROW),
-            "a slot is said once, not once per tier: {out}"
-        );
-        assert_eq!(out.lines().count(), 1, "exactly one line: {out}");
-        assert!(
-            out.contains("`/3`"),
-            "the excess past depth 3 is the single trailing step: {out}"
-        );
+    fn override_appends_the_line_and_suppresses_nothing() {
+        let out = note("wpkh(@0/0/*)", true);
+        assert!(out.contains(NARROW) && out.contains(OVERRIDE), "{out}");
+        let out = note("wpkh(@0/0/*)", false);
+        assert!(out.contains(NARROW) && !out.contains(OVERRIDE), "{out}");
     }
 
-    /// A key bound to a DIFFERENT slot must not lend its depth to this one.
-    /// Without the `k.i == occ.i` match, @1's depth-3 key would make @0's
-    /// 2-level origin look like an overshoot.
-    #[test]
-    fn a_key_seated_elsewhere_does_not_reach_this_slot() {
-        let out = note(
-            "wsh(multi(2,@0/0/1/<0;1>/*,@1/48'/0'/0'/2'/<0;1>/*))",
-            &[key_at_depth(1, 4)],
-            false,
-        );
-        assert!(
-            !out.contains(KEYED),
-            "@0 has no key of its own, so the keyed clause cannot apply: {out}"
-        );
-        assert!(
-            out.contains(NARROW) && out.contains("@0"),
-            "@0 still gets the keyless note: {out}"
-        );
-    }
-
-    /// F-412 RULING, trailing line: a fired KEYED note under `--path` gains
-    /// the supersession line (case c1 in the ruling's matrix).
-    #[test]
-    fn override_appends_supersession_line_keyed() {
-        let out = note("wpkh(@0/84'/0'/0'/0/*)", &[key_at_depth(0, 3)], true);
-        assert!(out.contains(KEYED), "the tier-2 note still fires: {out}");
-        assert!(
-            out.contains(OVERRIDE),
-            "and the supersession line follows it: {out}"
-        );
-    }
-
-    /// F-412 RULING, trailing line on the keyless tier (case c3): the same
-    /// line, both tiers, one rule.
-    #[test]
-    fn override_appends_supersession_line_keyless() {
-        let out = note("wpkh(@0/0/*)", &[], true);
-        assert!(out.contains(NARROW), "the tier-1 note still fires: {out}");
-        assert!(
-            out.contains(OVERRIDE),
-            "and the supersession line follows it: {out}"
-        );
-    }
-
-    /// F-412 RULING: `--path` never SUPPRESSES a note the template's spelling
-    /// earns. Named mutant: an option-B-style `if path_overridden { return; }`
-    /// at the top of the function goes RED here.
-    #[test]
-    fn override_does_not_suppress_either_tier() {
-        let keyed = note("wpkh(@0/84'/0'/0'/0/*)", &[key_at_depth(0, 3)], true);
-        assert!(
-            keyed.contains(KEYED),
-            "tier 2 must survive the override: {keyed}"
-        );
-        let keyless = note("wpkh(@0/0/*)", &[], true);
-        assert!(
-            keyless.contains(NARROW),
-            "tier 1 must survive the override: {keyless}"
-        );
-    }
-
-    /// Without `--path` the notes are byte-for-byte what they were (cases c2
-    /// and c4). Named mutant: inverting the gate to `!path_overridden` goes
-    /// RED here.
-    #[test]
-    fn no_override_no_supersession_line() {
-        let keyed = note("wpkh(@0/84'/0'/0'/0/*)", &[key_at_depth(0, 3)], false);
-        assert!(
-            keyed.contains(KEYED) && !keyed.contains(OVERRIDE),
-            "no override, no supersession line: {keyed}"
-        );
-        let keyless = note("wpkh(@0/0/*)", &[], false);
-        assert!(
-            keyless.contains(NARROW) && !keyless.contains(OVERRIDE),
-            "no override, no supersession line: {keyless}"
-        );
-    }
-
-    /// F-412 RULING: the trailing line is a SUFFIX to a fired note, never a
-    /// note of its own. `--path` never triggers an advisory the template did
-    /// not write (case c6, reaffirming F-411's exclusion). Named mutant:
-    /// weakening the gate to `path_overridden` alone goes RED here.
+    /// F-412: `--path` alone never triggers an advisory.
     #[test]
     fn override_alone_is_silent() {
-        let out = note("wpkh(@0/*)", &[key_at_depth(0, 3)], true);
-        assert!(
-            out.is_empty(),
-            "no fired tier means no output at all: {out}"
-        );
+        assert_eq!(note("wpkh(@0/*)", true), "");
+        assert_eq!(note("wpkh(@0/84'/0'/0'/0/*)", true), "");
     }
 
-    /// ONCE PER INVOCATION, not per slot or per tier: two tier-2 slots plus a
-    /// tier-1 slot still yield exactly one supersession line, after all tier
-    /// emissions. Named mutant: moving the line into the tier-2 per-slot loop
-    /// goes RED here (two tier-2 slots would say it twice).
+    /// Once per run, not per slot.
     #[test]
     fn supersession_line_emitted_once() {
-        let out = note(
-            "wsh(multi(2,@0/0/1/2/3/*,@1/0/1/2/3/*,@2/0/*))",
-            &[key_at_depth(0, 3), key_at_depth(1, 3)],
-            true,
-        );
-        assert!(out.contains(KEYED), "tier 2 fired: {out}");
-        assert!(out.contains(NARROW), "tier 1 fired: {out}");
-        assert_eq!(
-            out.matches(OVERRIDE).count(),
-            1,
-            "the supersession line is said exactly once: {out}"
-        );
+        let out = note("wsh(multi(2,@0/0/1/2/3/*,@1/0/1/2/3/*,@2/0/*))", true);
+        assert_eq!(out.matches(OVERRIDE).count(), 1, "{out}");
+        for slot in ["@0's", "@1's", "@2's"] {
+            assert!(out.contains(slot), "{out}");
+        }
     }
 }
 

@@ -198,6 +198,14 @@ fn phrase_run(argv: &[String], after: usize) -> Option<(usize, usize)> {
 /// as `md-encode.txt` is not reached.
 const BETWEEN: &str = "[^[:alnum:]_./-][^[:alnum:]_./-]*";
 
+/// What a secret on the command line is.
+#[derive(Clone, Copy)]
+enum Kind {
+    Ms1,
+    Phrase,
+    PrivateKey,
+}
+
 /// The warning block for this command line (`argv[0]` is the tool), or `None`. `verbs` are the
 /// tool's own: only one of them is ever written into the purge pattern.
 fn block(argv: &[String], verbs: &[String]) -> Option<String> {
@@ -208,29 +216,34 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     let mut out = String::new();
     let mut channels: Vec<String> = Vec::new();
     let broken = argv.iter().skip(1).any(|a| a.contains('\n'));
-    let describe = |ms1: bool| {
-        if ms1 {
-            (
-                "a secret (an ms1 share)",
-                "ms1 input",
-                format!(
-                    "none on `{surface}`, which takes no ms1 card; `ms inspect -` and \
+    let describe = |kind: Kind| match kind {
+        Kind::PrivateKey => (
+            "a PRIVATE key",
+            "a public key",
+            format!(
+                "none on `{surface}`, which takes public keys only: give the xpub or tpub that \
+                 your wallet shows for this key"
+            ),
+        ),
+        Kind::Ms1 => (
+            "a secret (an ms1 share)",
+            "ms1 input",
+            format!(
+                "none on `{surface}`, which takes no ms1 card; `ms inspect -` and \
                      `ms decode -` read one from stdin"
-                ),
-            )
-        } else {
-            (
-                "a secret (a BIP-39 phrase)",
-                "phrase input",
-                format!(
-                    "none on `{surface}`, which takes no phrase; `ms encode --phrase -` reads one \
+            ),
+        ),
+        Kind::Phrase => (
+            "a secret (a BIP-39 phrase)",
+            "phrase input",
+            format!(
+                "none on `{surface}`, which takes no phrase; `ms encode --phrase -` reads one \
                      from stdin"
-                ),
-            )
-        }
+            ),
+        ),
     };
-    let mut warn = |subject: String, ms1: bool| {
-        let (what, reader, channel) = describe(ms1);
+    let mut warn = |subject: String, kind: Kind| {
+        let (what, reader, channel) = describe(kind);
         out.push_str(&format!(
             "warning: {subject} like {what}; it is now in your shell history. It was not taken as \
              {reader}; the channel below names what reads it.\n"
@@ -241,25 +254,31 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     };
     let mut found = false;
     for (position, arg) in argv.iter().enumerate().skip(1) {
-        let ms1 = holds_ms1(arg);
-        if ms1 || holds_phrase(arg) {
-            let n = arg.chars().count();
-            warn(format!("argument {position} ({n} characters) looks"), ms1);
-            found = true;
-        }
+        let kind = if holds_ms1(arg) {
+            Kind::Ms1
+        } else if crate::parse::keys::holds_private_key(arg) {
+            Kind::PrivateKey
+        } else if holds_phrase(arg) {
+            Kind::Phrase
+        } else {
+            continue;
+        };
+        let n = arg.chars().count();
+        warn(format!("argument {position} ({n} characters) looks"), kind);
+        found = true;
     }
     // Nothing in one argument: a secret typed unquoted is spread over neighbours.
     if !found {
         let run = ms1_run(argv)
             .or_else(|| damaged_run(argv))
-            .map(|r| (r, true))
+            .map(|r| (r, Kind::Ms1))
             // The verb may be a word of a list (`address`): the run starts after it.
             .or_else(|| {
                 let after = if surface == TOOL { 1 } else { 2 };
-                phrase_run(argv, after).map(|r| (r, false))
+                phrase_run(argv, after).map(|r| (r, Kind::Phrase))
             });
-        if let Some(((first, last), ms1)) = run {
-            warn(format!("arguments {first} through {last} look"), ms1);
+        if let Some(((first, last), kind)) = run {
+            warn(format!("arguments {first} through {last} look"), kind);
         }
     }
     if out.is_empty() {

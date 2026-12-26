@@ -304,7 +304,7 @@ fn r4_unsatisfiable_tap_leaf_refused_at_mint() {
 #[test]
 fn r4_satisfiable_tap_leaves_still_mint() {
     let t = format!("tr({NUMS},{{pk(@0/<0;1>/*),and_v(v:pk(@1/<0;1>/*),older(10))}})");
-    let (code, _, err) = run(&["encode", &t, "--path", "bip48"]);
+    let (code, _, err) = run(&["encode", &t, "--path", "m/48'/0'/0'/2'"]);
     assert_eq!(code, 0, "stderr: {err}");
 }
 
