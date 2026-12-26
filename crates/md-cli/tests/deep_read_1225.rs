@@ -143,7 +143,7 @@ fn command_runs(card: &str, extra: &[&str], fps: &[&str], path: &str) {
 #[cfg(unix)]
 /// `m/84'/1'/0'` on a test network.
 const TPUB: &str = "tpubDC9Go1KDateW3gS8VXZ6DD1Xu7PgoTdPcf1MX9Z6qVLiHbaeDJ78swPyuQ8YQY19QjtrzkfkZSXwqCcb7XArtid1iLq8Vy55Ydfm4giZh6X";
-#[cfg(unix)]
+#[cfg(any(unix, feature = "cli-compiler"))]
 const HASH: &str = "0000000000000000000000000000000000000000000000000000000000000001";
 
 #[cfg(unix)]
