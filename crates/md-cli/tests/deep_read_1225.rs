@@ -87,6 +87,7 @@ fn md_card(args: &[&str], card: &str) -> Out {
     run(Command::new(env!("CARGO_BIN_EXE_md")).args(&args), card)
 }
 
+#[cfg(unix)]
 /// The descriptor without its `[fingerprint/path]` brackets and checksum.
 fn without_origins(descriptor: &str) -> String {
     let mut out = String::new();
@@ -139,8 +140,10 @@ fn command_runs(card: &str, extra: &[&str], fps: &[&str], path: &str) {
 
 // ── W2, W3: the advice for a key without an origin ───────────────────────
 
+#[cfg(unix)]
 /// `m/84'/1'/0'` on a test network.
 const TPUB: &str = "tpubDC9Go1KDateW3gS8VXZ6DD1Xu7PgoTdPcf1MX9Z6qVLiHbaeDJ78swPyuQ8YQY19QjtrzkfkZSXwqCcb7XArtid1iLq8Vy55Ydfm4giZh6X";
+#[cfg(unix)]
 const HASH: &str = "0000000000000000000000000000000000000000000000000000000000000001";
 
 #[cfg(unix)]
