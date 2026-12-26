@@ -150,7 +150,7 @@ fn m6_a_private_key_is_named_and_not_repeated() {
                 e.contains("looks like a PRIVATE key; it is now in your shell history"),
                 "{e}"
             );
-            assert!(e.contains("YOUR SHELL MAY KEEP THIS COMMAND"), "{e}");
+            assert!(e.contains("YOUR SHELL MAY HAVE KEPT THIS COMMAND"), "{e}");
             assert!(!e.contains(&key[4..20]), "{e}");
         }
     }

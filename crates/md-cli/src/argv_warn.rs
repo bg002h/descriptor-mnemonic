@@ -187,30 +187,28 @@ fn phrase_run(argv: &[String], after: usize) -> Option<(usize, usize)> {
     })
 }
 
-/// The steps for taking the command `words` out of the shell history, as they are printed. No
-/// step rewrites a history: a person takes the line out in an editor. The text is that of
-/// `mnemonic_io_lib::remedy::history_purge_block`, word for word; `tests/history_steps.rs` holds
+/// What a person is told about a secret in the shell history, as it is printed on `system` (a
+/// value of `std::env::consts::OS`). It does not promise that the secret is gone. The text is that
+/// of the history block of the library mnemonic-io-lib, word for word; `tests/history_text` holds
 /// it.
-fn purge_block(words: &str) -> String {
-    format!(
-        r#"YOUR SHELL MAY KEEP THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. To take it out:
-  1. Close every open terminal. A shell can write its history when it closes.
-  2. Open one new terminal and type the line for your shell:
-       bash or zsh:  f=$HISTFILE; unset HISTFILE; nano "$f"
-       fish:         history delete --contains "{words}"
-     If fish answers with an error, you have an alias or function called `history`: type `env XDG_CONFIG_HOME=/dev/null fish` first.
-     In Terminal on macOS each window has a history file of its own, and copies stay behind. There, type this line in place of the one above, and do step 3 in each file (Ctrl+X goes on to the next one):
-       zsh:   unset HISTFILE; nano ~/.zsh_history ~/.zsh_sessions/*.history
-       bash:  unset HISTFILE; nano ~/.bash_history ~/.bash_sessions/*.history
-     If zsh says `no matches found`, leave out the second name.
-  3. bash or zsh: find each line with `{words}` (Ctrl+W), delete it whole (Ctrl+K), save (Ctrl+O, Enter) and leave (Ctrl+X). A command typed on several lines: delete all of them.
-     fish: type the number of each command that holds the secret, then Enter.
-     If nothing is found (two blanks, an alias or a line break can hide the command), search for a shorter part of it, or in nano read the newest lines, at the end of the file (Alt+/).
-     zsh can put a plain file in the place of a history file that is a link, and the file that the link led to keeps the command: edit that file too.
-  4. Close that terminal, open a new one, and look in the history again.
-Search for the command, never for the secret: typing the secret would put it there again. Any other editor will do. If the editor shows an empty file, your shell keeps no history file (on macOS, see step 2).
-and `shred -u` any file you pasted it from."#
-    )
+fn purge_block(words: &str, system: &str) -> String {
+    let mut lines = vec![
+        "YOUR SHELL MAY HAVE KEPT THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. If the secret guards real money, the safe way is a new one: copies can stay behind that nobody finds.".to_string(),
+        "To take the command out, close every other terminal (tmux and screen sessions too), open one new terminal and type:".to_string(),
+        r#"  bash or zsh:  f=$HISTFILE; unset HISTFILE; nano "$f""#.to_string(),
+        "                then delete every line of the command, and save.".to_string(),
+        format!(r#"  fish:         history delete --contains "{words}""#),
+        "                then answer with the number of the command, typed twice with two dots, as in 1..1".to_string(),
+    ];
+    if system == "macos" {
+        lines.push("  Terminal on macOS keeps more copies, in the files of ~/.zsh_sessions and ~/.bash_sessions: do the same in each.".to_string());
+    }
+    lines.extend([
+        "Look for the command, never for the secret: typing the secret would put it there again.".to_string(),
+        "This does not prove that the secret is gone: your editor, your shell or a backup can hold a copy.".to_string(),
+        "Then delete any file you pasted the secret from.".to_string(),
+    ]);
+    lines.join("\n")
 }
 
 /// What a secret on the command line is.
@@ -304,10 +302,30 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     }
     out.push('\n');
     out.push_str(&format!("  {SEEN}\n"));
-    for l in purge_block(&surface).lines() {
+    for l in purge_block(&surface, std::env::consts::OS).lines() {
         out.push_str(&format!("  {l}\n"));
     }
     Some(out)
+}
+
+#[cfg(test)]
+#[path = "../tests/history_text/mod.rs"]
+mod history_text;
+
+#[cfg(test)]
+mod history_text_tests {
+    use super::{history_text, purge_block};
+
+    #[test]
+    fn the_history_text_is_word_for_word_on_every_system() {
+        for system in ["linux", "macos", "windows"] {
+            assert_eq!(
+                purge_block("tool verb", system),
+                history_text::text("tool verb", system).join("\n"),
+                "{system}"
+            );
+        }
+    }
 }
 
 /// Print the warning, if this call needs one. A stderr that cannot be written adds nothing.

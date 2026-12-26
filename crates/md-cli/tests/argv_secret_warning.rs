@@ -24,11 +24,11 @@ const VERBS: [&str; 15] = [
     "gen-man",
 ];
 /// The first words of the printed history steps.
-const HEAD: &str = "YOUR SHELL MAY KEEP THIS COMMAND";
+const HEAD: &str = "YOUR SHELL MAY HAVE KEPT THIS COMMAND";
 
 /// What the steps tell a person to search for.
 fn search(words: &str) -> String {
-    format!("find each line with `{words}` (Ctrl+W)")
+    format!("history delete --contains \"{words}\"")
 }
 
 /// The seed card and a share of the published all-`abandon` entropy.
