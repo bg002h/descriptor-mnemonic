@@ -115,7 +115,7 @@ fn the_marker_parses_in_a_template_and_yields_kind_1() {
         "encode",
         "tr(UNSPENDABLE(liana),{pk(@0/<0;1>/*),pk(@1/<0;1>/*)})",
         "--path",
-        "bip48",
+        "m/48'/0'/0'/2'",
     ]);
     assert_eq!(code, 0, "encode failed: {err}");
     let d = md_codec::decode::decode_md1_string(md1.trim()).expect("decode");
@@ -140,7 +140,7 @@ fn md_encode_refuses_a_literal_internal_key_inside_an_otherwise_valid_template()
         "encode",
         &format!("tr({xpub}/<0;1>/*,{{pk(@0/<0;1>/*),pk(@1/<0;1>/*)}})"),
         "--path",
-        "bip48",
+        "m/48'/0'/0'/2'",
     ]);
     assert!(
         !err.contains("internal:"),
@@ -583,8 +583,8 @@ fn a_marker_template_checksum_is_checked_over_the_text_the_operator_wrote() {
 
     let err = md_err(&["encode", &format!("{body}#6vcyxrvp")]);
     assert!(
-        err.contains("expected vexl6448"),
-        "names the checksum of what the operator wrote: {err}"
+        err.contains("does not belong to the template before it") && !err.contains("vexl6448"),
+        "refused, and the checksum that would pass is not handed out: {err}"
     );
     assert!(!err.contains(SYNTHETIC), "leaked the synthetic key: {err}");
 }

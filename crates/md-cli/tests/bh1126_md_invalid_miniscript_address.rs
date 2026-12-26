@@ -42,6 +42,7 @@ const DEAD_LEAF_AND_NO_KEY: [&str; 3] = [
     "md1phyulsstvypje2da9t4emyq25n29m84dszkfggehf3z35uj56pmxqvpks8exwvz93u",
 ];
 const FLAG: &str = "--allow-invalid-miniscript";
+const NOBODY: &str = "md: NOBODY can ever spend from this card";
 const REFUSAL: &str = "this card's policy is not valid miniscript";
 const WARNING: &str = "WARNING: --allow-invalid-miniscript";
 
@@ -63,7 +64,8 @@ fn address_and_descriptor_refuse_an_invalid_miniscript_card_by_default() {
             assert_eq!(code, 8, "{verb} {name}: stderr: {err}");
             assert_eq!(out, "", "{verb} {name}");
             assert!(
-                err.contains(REFUSAL) && err.contains(FLAG),
+                err.contains(if name == "dead_leaf" { NOBODY } else { REFUSAL })
+                    && err.contains(FLAG),
                 "{verb} {name}: stderr: {err}"
             );
         }

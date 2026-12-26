@@ -1307,6 +1307,36 @@ fn validate_marker_position(template: &str) -> Result<(), CliError> {
     Ok(())
 }
 
+/// The template without the white space that people and pages put beside its
+/// punctuation. White space between two words is refused by its place: md does
+/// not guess whether they are one. A text without a placeholder is no template
+/// and is left to the refusal that says what it is.
+pub(crate) fn without_white_space(template: &str) -> Result<String, CliError> {
+    let placeholder = |w: &[u8]| w[0] == b'@' && w[1].is_ascii_digit();
+    if !template.as_bytes().windows(2).any(placeholder) {
+        return Ok(template.to_string());
+    }
+    let beside = |c: Option<&char>| c.is_none_or(|c| "(){}[],;<>/#".contains(*c));
+    let chars: Vec<char> = template.chars().collect();
+    let mut out = String::with_capacity(template.len());
+    for (n, c) in chars.iter().enumerate() {
+        if !c.is_whitespace() {
+            out.push(*c);
+            continue;
+        }
+        let before = chars[..n].iter().rev().find(|c| !c.is_whitespace());
+        let after = chars[n..].iter().find(|c| !c.is_whitespace());
+        if !beside(before) && !beside(after) {
+            return Err(CliError::TemplateParse(format!(
+                "there is white space inside a word of the template (not echoed), at character \
+                 {}. Take it out, or check that nothing is missing there.",
+                n + 1
+            )));
+        }
+    }
+    Ok(out)
+}
+
 /// F-646: verify a BIP-380 `#checksum` over the text the holder typed — before
 /// the `/**` desugar, the marker rewrite or the synthetic-key substitution
 /// change it — and return the template without it. A character outside
@@ -1322,11 +1352,13 @@ fn strip_typed_checksum(template: &str) -> Result<&str, CliError> {
     }
     let expected = engine.checksum();
     if supplied != expected {
-        return Err(CliError::TemplateParse(format!(
-            "the checksum after `#` is wrong: expected {expected}, the BIP-380 checksum of the \
-             template before it. Use 8 lowercase letters or digits with nothing after them. \
-             Check the template against its source."
-        )));
+        return Err(CliError::TemplateParse(
+            "the checksum after `#` does not belong to the template before it: a character was \
+             changed or lost, in the template or in the checksum (8 lowercase letters or digits, \
+             with nothing after them). Compare every character with the source of the template, \
+             or copy it again."
+                .into(),
+        ));
     }
     Ok(body)
 }
@@ -1515,9 +1547,12 @@ fn lookup_key(
     // miniscript may render the key with derivation suffix; strip suffix for lookup.
     let base = key_str.split('/').next().unwrap_or(key_str);
     key_map.get(base).copied().ok_or_else(|| {
-        CliError::TemplateParse(format!(
-            "internal: synthetic key {base} not found in key map (rendered: {key_str})"
-        ))
+        CliError::TemplateParse(
+            "a key is written out in the template (not shown). An md template names every key by \
+             its placeholder, @0, @1 and so on: put a placeholder where the key stands, and give \
+             the key itself with --key '@i=<xpub>'."
+                .into(),
+        )
     })
 }
 
@@ -3231,7 +3266,7 @@ pub(crate) fn relaxed_ms_descriptor(template: &str) -> Option<MsDescriptor<Descr
 /// (MultiSig depth-4), NOT a bare key-path one. Used ONLY for the SingleSig
 /// classification; over-acceptance here would loosen the depth gate, so the
 /// scope is deliberately strict.
-fn is_bare_keypath_tr(head: &str) -> bool {
+pub(crate) fn is_bare_keypath_tr(head: &str) -> bool {
     let Some(rest) = head.strip_prefix("tr(") else {
         return false;
     };

@@ -172,7 +172,8 @@ fn emit_commands_prints_runnable_md_and_mk_lines() {
         "the keyed command must carry the per-slot fingerprints: {stdout}"
     );
     assert!(
-        stdout.contains("mk encode --keys keys.txt --tie e1031af3\n"),
+        stdout.contains("mk encode --keys keys.txt --tie e1031af3\n")
+            && stderr.contains("needs mk 0.24.0 or later"),
         "the split command must tie the mk1 cards to the wallet: {stdout}"
     );
 }
@@ -207,13 +208,13 @@ fn v_d_chksum_wrong_checksum_draws_a_named_error_not_the_f420_class() {
         "the refusal must name the checksum; got: {stderr}"
     );
     assert!(
-        stderr.contains("00000000") && stderr.contains("auwzhqew"),
-        "the refusal must print BOTH the supplied and the computed checksum, so \
-         the operator can tell a mistyped suffix from an altered descriptor; got: {stderr}"
+        !stderr.contains("auwzhqew"),
+        "the refusal must not print the checksum that would make an altered text pass; \
+         got: {stderr}"
     );
     assert!(
-        stderr.contains("drop the `#"),
-        "the refusal must name the remedy (drop the suffix; md recomputes); got: {stderr}"
+        stderr.contains("Copy the descriptor again") && !stderr.contains("drop the `#"),
+        "the refusal must name the safe remedy, never the way round the checksum; got: {stderr}"
     );
     // NOT the F-420 class: `md encode`'s "no @i placeholders" dead-end.
     assert!(

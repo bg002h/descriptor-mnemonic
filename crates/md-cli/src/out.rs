@@ -115,6 +115,15 @@ mod fd_probe {
     }
 }
 
+/// Whether fd 1 was closed when md started: `/dev/stdout` then leads to the
+/// `/dev/null` that the probe put there, and what is written to it is lost.
+#[cfg(unix)]
+// Unused in `src/bin/gen_ap2_grind.rs`, which includes this file.
+#[allow(dead_code)]
+pub(crate) fn stdout_was_closed() -> bool {
+    STDOUT_WAS_CLOSED.load(Ordering::Relaxed)
+}
+
 /// Records a failed stdout write (also used for clap's `--help`/`--version`).
 pub(crate) fn failed(e: &std::io::Error) {
     CLOSED.store(true, Ordering::Relaxed);

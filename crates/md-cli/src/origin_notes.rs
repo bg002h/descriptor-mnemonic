@@ -243,10 +243,23 @@ pub fn composed_paths(template: &str) -> Vec<(u8, String)> {
     paths.into_iter().collect()
 }
 
-pub fn composed_line(paths: &[(u8, String)]) -> Option<String> {
+pub fn composed_line(paths: &[(u8, String)], legacy_p2sh: bool) -> Option<String> {
     if paths.is_empty() {
         return None;
     }
+    // BIP 48 names 1' (sh-wsh) and 2' (wsh) only.
+    let taproot = paths
+        .iter()
+        .any(|(_, p)| p.starts_with("m/48'") && p.ends_with("/3'"));
+    let own_choice = if legacy_p2sh || taproot {
+        format!(
+            " BIP 48 names no path for {}, so the last step is md's own choice, and another \
+             wallet can use another path.",
+            if legacy_p2sh { "sh" } else { "taproot" }
+        )
+    } else {
+        String::new()
+    };
     let list = paths
         .iter()
         .map(|(i, p)| format!("@{i} {p}"))
@@ -255,6 +268,87 @@ pub fn composed_line(paths: &[(u8, String)]) -> Option<String> {
     Some(format!(
         "warning: md wrote these paths into the template: {list}. They are not read from any key, \
          and their coin type is mainnet's. Before `md encode`, check each against the path your \
-         key was derived at, and change it in the template where it differs."
+         key was derived at, and change it in the template where it differs.{own_choice}"
+    ))
+}
+
+/// A card with keys whose path ends in steps without a hardening mark. md-cli
+/// 0.28.0 and earlier made one of a key that stands above those steps too, from
+/// a template in which they were meant as derivation, and the card cannot tell:
+/// it does not hold the key's depth.
+pub fn carried_steps_line(d: &Descriptor) -> Option<String> {
+    let keyed = d.tlv.pubkeys.as_deref().unwrap_or_default();
+    let list = keyed
+        .iter()
+        .filter_map(|(i, _)| {
+            let path = md_codec::validate::recorded_origin(d, *i)?;
+            let open = !path.components.last()?.hardened;
+            open.then(|| format!("@{i} {}", path_text(path)))
+        })
+        .collect::<Vec<_>>();
+    if list.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "warning: a path on this card ends in a step without a hardening mark: {}. md derives \
+         nothing along a path: it takes the key on the card as the one at the END of it. md-cli \
+         0.28.0 and earlier could also put a key here that stands higher, and this card is then \
+         another wallet than its template described. Compare the first address with one that \
+         your wallet has shown.",
+        list.join(", ")
+    ))
+}
+
+/// `md encode`: a slot without a key whose path goes on, after steps with a
+/// hardening mark, with steps without one. A key given for it later is refused
+/// unless it stands at the end; the holder hears it before the card is kept.
+/// A path with no mark at all has `md encode`'s own note (F-410).
+pub fn open_steps_line(d: &Descriptor) -> Option<String> {
+    let keyed = d.tlv.pubkeys.as_deref().unwrap_or_default();
+    let list = (0..d.n)
+        .filter(|i| !keyed.iter().any(|(k, _)| k == i))
+        .filter_map(|i| {
+            let path = md_codec::validate::recorded_origin(d, i)?;
+            let open = !path.components.last()?.hardened;
+            (open && path.components.iter().any(|c| c.hardened))
+                .then(|| format!("@{i} {}", path_text(path)))
+        })
+        .collect::<Vec<_>>();
+    if list.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "note: a path on this card ends in a step without a hardening mark: {}. md derives \
+         nothing along a path: the key to give later is the one at the END of it, not the \
+         account key above. If the step was meant as a derivation step, encode again with \
+         `/<0;1>/*` (receive 0, change 1) right after the last step that has a mark.",
+        list.join(", ")
+    ))
+}
+
+/// A card numbers its keys in the order in which they first stand in the
+/// script (BIP 388), whatever the template said.
+pub fn renumbered_line(template: &str) -> Option<String> {
+    let occurrences = crate::parse::template::lex_placeholders(template).ok()?;
+    let mut order: Vec<u8> = Vec::new();
+    for occ in &occurrences {
+        if !order.contains(&occ.i) {
+            order.push(occ.i);
+        }
+    }
+    if order.is_sorted() {
+        return None;
+    }
+    let list = order
+        .iter()
+        .enumerate()
+        .filter(|(new, old)| *new != usize::from(**old))
+        .map(|(new, old)| format!("@{old} is @{new} on the card"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(format!(
+        "note: a card numbers its keys in the order in which they stand in the script: {list}. \
+         Each key, path and fingerprint moved with its number, and the wallet is the same. Use \
+         the numbers of the card from now on, as `md decode` shows them."
     ))
 }

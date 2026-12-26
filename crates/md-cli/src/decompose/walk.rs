@@ -147,9 +147,9 @@ fn occurrence_of(key: &DescriptorPublicKey) -> Result<Occurrence, CliError> {
             return Err(CliError::Decompose(format!(
                 "this descriptor contains a RAW public key, not an extended key — `{display}`. \
                  An md wallet policy seats one xpub per placeholder and an mk1 card carries an \
-                 xpub, so there is nothing to decompose into a slot here. UNSUPPORTED: replace \
-                 the raw key with the extended key it came from, or engrave this wallet by some \
-                 other route."
+                 xpub, so md1 cannot hold this wallet. UNSUPPORTED. Do not put another key in \
+                 its place: that is another wallet. {escape}",
+                escape = crate::parse::reuse::ESCAPE,
             )));
         }
     };
@@ -297,7 +297,25 @@ pub fn collect_occurrences(
         keys.push(k.clone());
         true
     });
+    // The no-key point holds one place, the internal key. A second time it is a
+    // leaf key, and refused below like any raw key.
+    if let Some(nums) = nums_internal_key(desc) {
+        if let Some(at) = keys.iter().position(|k| k.to_string() == nums) {
+            keys.remove(at);
+        }
+    }
     keys.iter().map(occurrence_of).collect()
+}
+
+/// The BIP-341 point that nobody has a key for, when it is the taproot internal
+/// key: what `md compose` and `md encode` write when no path is a single key.
+/// It is no one's key, so it gets no slot and stands in the template as it is.
+fn nums_internal_key(desc: &Descriptor<DescriptorPublicKey>) -> Option<String> {
+    let Descriptor::Tr(tr) = desc else {
+        return None;
+    };
+    let text = tr.internal_key().to_string();
+    (text == crate::parse::template::NUMS_H_POINT_X_ONLY_HEX).then_some(text)
 }
 
 /// Order occurrences by first appearance in `rendering`. Only meaningful once
@@ -364,6 +382,9 @@ pub fn build_template(
             key_display.to_string(),
             md_codec::nums::LIANA_UNSPENDABLE_MARKER.to_string(),
         );
+    }
+    if let Some(nums) = nums_internal_key(desc) {
+        map.insert(nums.clone(), nums);
     }
     let mut t = Placeholders { map };
     let translated = desc.translate_pk(&mut t).map_err(|e| match e {

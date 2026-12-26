@@ -180,6 +180,10 @@ depth gate, which rejects trees exceeding
 
 ===Elided origins and canonical-default paths===
 
+A card does not say which network its wallet is on; only the coin type in an
+origin path, where the path has one, tells mainnet (<code>0'</code>) from a test
+network (<code>1'</code>).
+
 When an origin path is not supplied explicitly, an encoder of a '''keyless'''
 Template Card (one that carries no xpubs, i.e. no <code>Pubkeys</code> TLV) MAY
 '''elide''' it by writing a depth-0 origin (the 4-bit zero-depth field of

@@ -9,8 +9,6 @@
 //! on every vendored evidence row.
 
 use crate::error::CliError;
-use md_codec::chunk::reassemble;
-use md_codec::decode::decode_md1_string;
 use md_codec::skeleton::{skeleton, skeleton_key};
 
 pub fn run(phrases: &[String], descriptor: Option<&str>) -> Result<u8, CliError> {
@@ -19,12 +17,7 @@ pub fn run(phrases: &[String], descriptor: Option<&str>) -> Result<u8, CliError>
             .map_err(|e| CliError::Input(format!("shape-key: {e}")))?,
         None => {
             let strings = crate::cmd::strip_md1_inputs(phrases);
-            let d = if strings.len() == 1 {
-                decode_md1_string(&strings[0])?
-            } else {
-                let refs: Vec<&str> = strings.iter().map(String::as_str).collect();
-                reassemble(&refs)?
-            };
+            let d = crate::cmd::card::read(&strings, md_codec::decode::DecodeOpts::default())?;
             // Design §1A (a3): a card whose keys will not expand has no key.
             let s = skeleton(&d).map_err(|e| CliError::Input(format!("shape-key: {e}")))?;
             skeleton_key(&s)

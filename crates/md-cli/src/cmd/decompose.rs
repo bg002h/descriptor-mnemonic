@@ -123,8 +123,12 @@ pub fn run(a: DecomposeArgs<'_>) -> Result<u8, CliError> {
             }
         }
         Emit::Commands => {
-            for line in command_lines {
+            for line in &command_lines {
                 println!("{line}");
+            }
+            // On stderr: stdout is the script.
+            if command_lines.iter().any(|l| l.starts_with("mk encode ")) {
+                eprintln!("note: the `mk encode` line needs mk 0.24.0 or later (--tie).");
             }
         }
     }

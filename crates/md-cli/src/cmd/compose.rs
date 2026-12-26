@@ -13,13 +13,13 @@ use md_codec::compose::{
 use md_codec::render::descriptor_to_template;
 
 pub fn parse_wrapper(s: &str) -> Result<Wrapper, CliError> {
-    match s {
+    match s.to_ascii_lowercase().as_str() {
         "tr" => Ok(Wrapper::Tr),
         "wsh" => Ok(Wrapper::Wsh),
         "sh-wsh" => Ok(Wrapper::ShWsh),
         "sh" => Ok(Wrapper::Sh),
-        other => Err(CliError::Compose(format!(
-            "--wrapper {other}: expected tr, wsh, sh-wsh or sh"
+        _ => Err(CliError::Compose(format!(
+            "--wrapper {s}: expected tr, wsh, sh-wsh or sh"
         ))),
     }
 }
@@ -612,8 +612,16 @@ fn describe(e: &Experimental) -> String {
 /// compose now prints (`crate::cmd::verdict`), which reads md-codec's
 /// registry: one rule set, for every shape, with or without the flag.
 fn unspendable_liana_checks(composed: &md_codec::compose::Composed) -> Result<(), CliError> {
-    md_codec::validate::validate_unspendable_shape(&composed.descriptor)
-        .map_err(CliError::Codec)?;
+    md_codec::validate::validate_unspendable_shape(&composed.descriptor).map_err(|e| match e {
+        md_codec::Error::UnspendableWithSortedMultiA => CliError::Input(
+            "--unspendable liana does not go with a path of several sorted keys (it becomes \
+             sortedmulti_a): Liana works its internal key out from the keys in the order they are \
+             written, and sorted keys have none. Nothing was composed. The same wallet with the \
+             usual unspendable key is composed with --unspendable nums."
+                .into(),
+        ),
+        e => CliError::Codec(e),
+    })?;
     if composed.unspendable_request_unmet {
         let path = composed.internal_key_path.map_or(0, |i| i + 1);
         eprintln!(
@@ -714,6 +722,9 @@ pub fn run(
             kinds.join(", ")
         );
     }
+    if let Some(line) = example_hash_line(&list) {
+        eprintln!("{line}");
+    }
     // `unsorted` where sorted was never available is dropped by the lowering
     // (spec §5a: the §8b confirm fires only where sorted was legal); say so
     // rather than accept a typed request silently. No preset ever sets
@@ -801,9 +812,16 @@ pub fn run(
         );
     }
 
+    // Slots are numbered by first appearance in the script (BIP-388), and a bare
+    // single key that becomes the taproot internal key comes first. A person who
+    // hands in his keys in the order he listed the paths would seat them wrong.
+    if composed.slots.windows(2).any(|w| w[0].path > w[1].path) {
+        eprintln!("{}", renumbered_line(&composed.slots));
+    }
+
     // bh1125-r1-m4: the paths in the template are md's choice, not the keys'.
     let written = crate::origin_notes::composed_paths(&with_origins);
-    if let Some(line) = crate::origin_notes::composed_line(&written) {
+    if let Some(line) = crate::origin_notes::composed_line(&written, wrapper == Wrapper::Sh) {
         eprintln!("{line}");
     }
 
@@ -875,6 +893,58 @@ pub fn run(
         &mut std::io::stderr(),
     );
     Ok(0)
+}
+
+/// The hash that the SeedHammer's hashlock template and md's own test vectors
+/// show as an example: every byte a8, under any kind. The device refuses it.
+fn example_hash_line(list: &PathList) -> Option<String> {
+    let paths: Vec<String> = list
+        .paths
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| {
+            p.hash
+                .is_some_and(|h| h.digest().iter().all(|b| *b == 0xa8))
+        })
+        .map(|(i, _)| (i + 1).to_string())
+        .collect();
+    let (paths, have, never) = match paths.as_slice() {
+        [] => return None,
+        [one] => (format!("path {one}"), "has", "that path"),
+        more => (
+            format!("paths {}", more.join(" and ")),
+            "have",
+            "those paths",
+        ),
+    };
+    Some(format!(
+        "warning: {paths} {have} the example hash (a8a8...). Nobody has its preimage, so {never} \
+         can never be spent. Run the command again with the hash of your own preimage."
+    ))
+}
+
+/// Which listed path each slot belongs to, slots of one path together.
+fn renumbered_line(slots: &[md_codec::compose::Slot]) -> String {
+    let mut by_path: Vec<(usize, Vec<String>)> = Vec::new();
+    for s in slots {
+        let name = format!("@{}", s.index);
+        match by_path.last_mut() {
+            Some((path, names)) if *path == s.path => names.push(name),
+            _ => by_path.push((s.path, vec![name])),
+        }
+    }
+    let parts: Vec<String> = by_path
+        .iter()
+        .map(|(path, names)| {
+            let verb = if names.len() == 1 { "is" } else { "are" };
+            format!("{} {verb} path {}", names.join(", "), path + 1)
+        })
+        .collect();
+    format!(
+        "warning: the keys are numbered by their place in the script, not in the order of the \
+         paths you listed: {}. Give each --key, --fingerprint and --seat by these numbers.",
+        parts.join("; ")
+    )
 }
 
 fn wrapper_name(w: Wrapper) -> &'static str {

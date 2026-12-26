@@ -491,7 +491,7 @@ fn encode_with_named_path_bip48() {
             "--from-policy",
             "thresh(2,pk(@0),pk(@1),pk(@2))",
             "--context",
-            "tap",
+            "segwitv0",
             "--path",
             "bip48",
         ])
@@ -505,7 +505,7 @@ fn encode_with_named_path_bip48() {
             "--from-policy",
             "thresh(2,pk(@0),pk(@1),pk(@2))",
             "--context",
-            "tap",
+            "segwitv0",
             "--path",
             "48'/0'/0'/2'",
         ])

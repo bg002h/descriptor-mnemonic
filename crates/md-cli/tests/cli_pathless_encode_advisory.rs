@@ -114,7 +114,7 @@ fn pathless_shape_without_path_json_branch_also_emits_advisory() {
 #[test]
 fn pathless_shape_with_path_suppresses_advisory() {
     for template in DEAD_SHAPES {
-        let (_stdout, stderr, ok) = run(&["encode", template, "--path", "bip48"]);
+        let (_stdout, stderr, ok) = run(&["encode", template, "--path", "m/48'/0'/0'/2'"]);
         assert!(ok, "{template} + --path should encode");
         assert!(
             !stderr.contains(PATHLESS_ADVISORY_SUBSTR),
@@ -133,7 +133,7 @@ fn canonical_shapes_never_emit_pathless_advisory_with_or_without_path() {
             "{template} (canonical, no --path) must NOT emit the pathless advisory; got: {stderr}"
         );
 
-        let (_stdout2, stderr2, ok2) = run(&["encode", template, "--path", "bip44"]);
+        let (_stdout2, stderr2, ok2) = run(&["encode", template, "--path", "m/44'/0'/0'"]);
         assert!(ok2);
         assert!(
             !stderr2.contains(PATHLESS_ADVISORY_SUBSTR),

@@ -3,8 +3,7 @@ use crate::cmd::partial::{
 };
 use crate::error::CliError;
 use crate::format::text;
-use md_codec::chunk::reassemble_with_opts;
-use md_codec::decode::{DecodeOpts, decode_md1_string_with_opts};
+use md_codec::decode::DecodeOpts;
 
 pub fn run(
     strings: &[String],
@@ -23,12 +22,7 @@ pub fn run(
     // A showing command: a field this release does not know is printed and
     // then refused (exit 2).
     opts.allow_unknown_fields = true;
-    let descriptor = if strings.len() == 1 {
-        decode_md1_string_with_opts(&strings[0], opts)?
-    } else {
-        let refs: Vec<&str> = strings.iter().map(String::as_str).collect();
-        reassemble_with_opts(&refs, opts)?
-    };
+    let descriptor = crate::cmd::card::read(&strings, opts)?;
     // N1's WARN disposition on the CARD (plan P3 step 2, Acceptance 5). A
     // plate already carrying a shape this cycle newly refuses must still
     // READ, or the refusal has taken away the only tool that could tell its
@@ -107,6 +101,14 @@ pub fn run(
     for line in
         crate::keyless_advisory::card_warnings(&descriptor, crate::keyless_advisory::Verb::Decode)
     {
+        eprintln!("{line}");
+    }
+    crate::keyless_advisory::emit_partly_keyed_warning(
+        &descriptor,
+        crate::keyless_advisory::Verb::Decode,
+        &mut std::io::stderr(),
+    );
+    if let Some(line) = crate::origin_notes::carried_steps_line(&descriptor) {
         eprintln!("{line}");
     }
     // THE ORIGINS, ON STDERR (F-219).

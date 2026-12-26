@@ -21,8 +21,8 @@ strongly error-correcting.
 MD is to **wallet structure** what BIP 39 is to **seed entropy**: a
 canonical engravable backup format. Where a 24-word BIP 39 phrase
 restores a wallet's keys, an MD string restores a wallet's spending
-policy — the miniscript template, derivation paths, and (in future
-versions) cosigners' extended public keys.
+policy — the miniscript template, the derivation paths and, on a card
+made with keys, the cosigners' extended public keys.
 
 > **Scope note (v0.6+):** MD is *neutral* on hardware-signer compatibility.
 > An MD-encoded backup is structurally well-formed if and only if the
@@ -112,7 +112,7 @@ The current scope (the BIP draft's §"Top-level descriptor scope" is normative):
 - Shared paths (all `@i` placeholders on one derivation path) **and per-`@N` divergent paths** (one path per placeholder, in placeholder-index order) — v0.10+
 - A keyless Template Card (the policy only), or a keyed card that carries the cosigners' xpubs, fingerprints and origins in its TLV section (`md encode --key`, the "K" form below). A key can also travel on its own `mk1` card (the sibling `mnemonic-key` format) and be seated onto a keyless card (the "S" form below).
 
-This covers single-key wallets, all common multisig configurations (including those where each cosigner derives from a distinct BIP 48 account), decaying multisig, simple inheritance, and timelock-based recovery — every Liana wallet template plus typical Coldcard self-custody setups.
+This covers single-key wallets, all common multisig configurations (including those where each cosigner derives from a distinct BIP 48 account), decaying multisig, simple inheritance, and timelock-based recovery — the Liana wallet templates and typical Coldcard self-custody setups. **Not covered: a Liana wallet with one and the same signer in the everyday path and in the recovery path**, which is how an ordinary single-signer Liana wallet can be set up. `md` refuses it, because a template of this format names each key once; keep Liana's own backup of such a wallet.
 
 The standalone Xpub Card the early drafts planned is the job of `mk1` now. Per-`@N` divergent paths shipped in v0.10 (`Tag::OriginPaths`); the current wire format is **`md1` version 1** (`design/VERSIONS.md`). v0.30 was a clean break from v0.x (see `design/SPEC_v0_30_wire_format.md`, [`CHANGELOG.md`](CHANGELOG.md), and [`MIGRATION.md`](MIGRATION.md)). v0.32 (2026-05-11) replaced the v0.14-era 5-shape address-derivation allow-list with a generic AST → `miniscript::Descriptor` converter, covering every BIP-388-parseable shape.
 

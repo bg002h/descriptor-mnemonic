@@ -28,8 +28,9 @@ const S_T: &str = " A path there needs no secret at all: once its timelock condi
 const S_H: &str = " Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS.";
 const TAIL_E: &str =
     " Malleability, resource limits, repeated keys and timelock mixing were still checked.";
-const TAIL_D: &str = " It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.";
-const LOCK_AFTER_100: &str = " after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, that path is open today.";
+const TAIL_D: &str =
+    " The card carries no record of how it was made; this is read from the policy itself.";
+const LOCK_AFTER_100: &str = " after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, this lock is open today.";
 const LOCK_OLDER_144: &str = " older(144) is 144 blocks after each coin confirms.";
 const LOCK_OLDER_512S: &str = " older(4194305) is 512 seconds after each coin confirms.";
 const HEAD_E: &str =
@@ -216,7 +217,7 @@ fn i8_r1_encode_absolute_timelock_path_names_the_lock() {
     let l = lines(&e);
     assert_eq!(
         l[0],
-        "warning: --experimental relaxed the signature rule. This descriptor can be spent with NO key when: after(100). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, that path is open today. Malleability, resource limits, repeated keys and timelock mixing were still checked."
+        "warning: --experimental relaxed the signature rule. This descriptor can be spent with NO key when: after(100). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, this lock is open today. Malleability, resource limits, repeated keys and timelock mixing were still checked."
     );
     assert_eq!(
         l[0],
@@ -298,7 +299,7 @@ fn i8_r7_decode_text_timelock_card_names_the_lock() {
     let l = lines(&e);
     assert_eq!(
         l[0],
-        "warning: this card can be spent with NO key when: after(100). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, that path is open today. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+        "warning: this card can be spent with NO key when: after(100). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, this lock is open today. The card carries no record of how it was made; this is read from the policy itself."
     );
     assert_eq!(
         l[0],
@@ -337,7 +338,7 @@ fn i8_r9_decode_json_hashlock_card_warns() {
 #[test]
 fn i8_r10_decode_no_condition_card_text_and_json() {
     assert_mint("wsh(or_d(pk(@0/**),1))", CARD_ONE);
-    let want = "warning: this card can be spent with NO key, NO secret and NO timelock: anyone who has this policy and its public keys can spend it now. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.";
+    let want = "warning: this card can be spent with NO key, NO secret and NO timelock: anyone who has this policy and its public keys can spend it now. The card carries no record of how it was made; this is read from the policy itself.";
     assert_eq!(z_d(), want);
     let (_, e, c) = md(&["decode", CARD_ONE]);
     assert_eq!(c, 0, "{e}");

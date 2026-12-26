@@ -7,9 +7,10 @@ policies][bip388].
 The codec library lives in the sibling [`md-codec`](../md-codec/) crate;
 md-cli is a thin CLI on top of it. The `md` binary's source moved out of
 md-codec into this crate at md-codec v0.16.0 / md-cli v0.1.0 (split was
-wire-format-neutral). The current wire format is v0.30 (a clean break
+wire-format-neutral). The current wire format is `md1` version 1
+(`design/VERSIONS.md`), which came with md-codec v0.30 and was a clean break
 from v0.x — see [`MIGRATION.md`](../../MIGRATION.md) and
-`design/SPEC_v0_30_wire_format.md`).
+`design/SPEC_v0_30_wire_format.md`.
 
 [bip388]: https://github.com/bitcoin/bips/blob/master/bip-0388.mediawiki
 
@@ -17,10 +18,11 @@ from v0.x — see [`MIGRATION.md`](../../MIGRATION.md) and
 
 ## Install
 
-In-repo, from a checkout of this repository:
+In-repo, from a checkout of this repository. `--locked` takes the dependencies
+that were tested, not newer ones:
 
 ```sh
-cargo install --path crates/md-cli
+cargo install --locked --path crates/md-cli
 ```
 
 **Do not `cargo install md-cli` from crates.io:** the newest release there
@@ -32,13 +34,13 @@ This produces an `md` binary in `~/.cargo/bin/`. To enable the policy
 compiler subcommand (`md compile`, `md encode --from-policy`):
 
 ```sh
-cargo install --path crates/md-cli --features cli-compiler
+cargo install --locked --path crates/md-cli --features cli-compiler
 ```
 
 To build without the JSON output paths (smaller dep set):
 
 ```sh
-cargo install --path crates/md-cli --no-default-features
+cargo install --locked --path crates/md-cli --no-default-features
 ```
 
 ## Subcommands
@@ -97,8 +99,14 @@ md compile 'thresh(2,pk(@0),pk(@1),pk(@2))' --context segwitv0
 
 `encode`, `decode`, `inspect`, `bytecode`, `address`, `descriptor`, `compose`,
 `repair` and `compile` accept `--json` for structured output (schema versioned as `md-cli/2`). `verify`
-reports match/mismatch via exit code (0 = match, 1 = mismatch). Each
-subcommand's `--help` shows a worked example.
+reports match/mismatch via exit code (0 = match, 1 = mismatch). The `--help`
+of `encode`, `decode`, `address`, `descriptor`, `decompose` and
+`repair` shows a worked example.
+
+A key given with `--key` stands at the END of the path written after its
+placeholder: `md` derives nothing along that path. A key that stands higher, for
+example an account key with `/0` or `/1` before the `/*`, is refused by every
+verb. Give the key that stands at the path, or leave the steps below it out.
 
 ### Exit status
 
@@ -132,7 +140,10 @@ An md1 card does not record its network. Select the intended network when
 rendering descriptors or addresses. Text output names the network on stderr.
 
 Named origin paths (`--path bip44`, `bip48`, `bip49`, `bip84`, `bip86`) select
-coin type `0'` on mainnet and `1'` on testnet, signet and regtest. A literal
+coin type `0'` on mainnet and `1'` on testnet, signet and regtest. A name fits
+one script and is refused on another: `bip44` `pkh`, `bip49` `sh(wpkh)`, `bip84`
+`wpkh`, `bip86` `tr` with one key, `bip48` `wsh` (`2'`) and `sh(wsh)` (`1'`).
+None of them is for `sh(multi)` or for `tr` with a script. A literal
 path keeps its original coin type. For older off-mainnet backups created with
 a named path, inspect the recorded origin and verify with that exact literal
 path. For example, a prior signet `bip84` card may require `--path "m/84'/0'/0'"`.

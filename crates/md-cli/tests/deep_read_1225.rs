@@ -160,7 +160,11 @@ fn w2_the_printed_command_keeps_the_flags_the_wallet_needs() {
     command_runs(&mint(liana, &[K48A, K48B, K84], &[]), &[], &three, "");
 
     let bearer = format!("tr(@0/<0;1>/*,and_v(v:sha256({HASH}),older(144)))");
-    let card = mint(&bearer, &[K84], &["--path", "bip84", "--experimental"]);
+    let card = mint(
+        &bearer,
+        &[K84],
+        &["--path", "m/84'/0'/0'", "--experimental"],
+    );
     command_runs(&card, &[], &["73c5da0a"], "84'/0'/0']xpub");
 
     let card = mint("wpkh(@0/<0;1>/*)", &[TPUB], &["--network", "signet"]);
@@ -174,8 +178,16 @@ fn w2_the_printed_command_keeps_the_flags_the_wallet_needs() {
 
 #[test]
 fn w2_no_command_is_printed_where_none_would_run() {
-    // `--key` takes a path of 3 or 4 steps; this card records 5.
-    let five = "wsh(sortedmulti(2,@0/48'/0'/0'/2'/0/<0;1>/*,@1/48'/0'/0'/2'/0/<0;1>/*))";
+    // `--key` takes a path of 3 or 4 steps; this card records 5. An earlier md
+    // made it, of `wsh(sortedmulti(2,@0/48'/0'/0'/2'/0/<0;1>/*,@1/48'/0'/0'/2'/0/<0;1>/*))`
+    // with K48A and K48B.
+    let five = [
+        "md1p73ykqcqyptdsssjsyqqcy8ppg4cyja6p372zc9gwrh7h9q2hyxs7s5yl6smtcxjzqxenqz5kvpdzwr",
+        "md1p73ykqc9wem7sgluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anqyggjw8f9ykc0x",
+        "md1p73ykqcgh5n4shwf72w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2atslhvj6kt76c6p2",
+        "md1p73ykqcdt4w4sxxuyc4t8kynygzv460k442aq2ewhrcvrgczgr8lec9l4a82a6pu0qrp9s40ysqyx36",
+    ]
+    .join("\n");
     // A card from before md filled the path: it records none.
     let mut old = md_codec::decode::decode_md1_string("md1pqqgqpsqw3qj3kpgceney").unwrap();
     let x: bitcoin::bip32::Xpub = K84.parse().unwrap();
@@ -185,7 +197,7 @@ fn w2_no_command_is_printed_where_none_would_run() {
     old.tlv.pubkeys = Some(vec![(0, payload)]);
     let old = md_codec::chunk::split(&old).unwrap().join("\n");
 
-    for card in [mint(five, &[K48A, K48B], &[]), old] {
+    for card in [five, old] {
         let o = md_card(&["descriptor", "--chain", "0"], &card);
         assert_eq!(o.code, 0, "{}", o.stderr);
         assert!(o.stderr.contains("NO key origins for @0"), "{}", o.stderr);
@@ -574,13 +586,13 @@ fn w8_the_address_command_decode_prints_runs_in_a_shell() {
         (MULTI, &["--path", "bip48"], &[K48A, K48B], "bc1q"),
         (
             &bearer,
-            &["--path", "bip84", "--experimental"],
+            &["--path", "m/84'/0'/0'", "--experimental"],
             &[K84],
             "bc1p",
         ),
         (
             older,
-            &["--path", "bip84", "--network", "signet"],
+            &["--path", "m/84'/1'/0'", "--network", "signet"],
             &[TPUB],
             "tb1q",
         ),

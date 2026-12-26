@@ -1,6 +1,4 @@
 use crate::error::CliError;
-use md_codec::chunk::reassemble;
-use md_codec::decode::decode_md1_string;
 use md_codec::encode::encode_payload_unadmitted;
 
 pub fn run(
@@ -10,12 +8,7 @@ pub fn run(
 ) -> Result<u8, CliError> {
     // P3 §6b: argv, `--in FILE` or `-`; separators stripped on intake (§3.2).
     let strings = crate::cmd::read_md1_inputs(strings, in_file, "--in")?;
-    let decoded = if strings.len() == 1 {
-        decode_md1_string(&strings[0])
-    } else {
-        let refs: Vec<&str> = strings.iter().map(String::as_str).collect();
-        reassemble(&refs)
-    };
+    let decoded = crate::cmd::card::read(&strings, md_codec::decode::DecodeOpts::default());
     // F-594: the comment below says a plate "must still READ, or the refusal has
     // taken away the only tool that could tell its holder what they have". A
     // TEMPLATE card minted without `--path` fails here on "non-canonical wrapper
@@ -28,7 +21,7 @@ pub fn run(
     // md1 prints the policy, and re-minting the same policy with each key's
     // path after its placeholder produces a card `md bytecode` reads. Never
     // `--path` here: it puts one path on every key.
-    let descriptor = decoded.map_err(|e| {
+    let descriptor = decoded.inspect_err(|e| {
         // The EXIT CODE and the error type do not move -- only the guidance is
         // added, on its own stderr line, so nothing downstream changes.
         if e.to_string().contains("requires explicit origin") {
@@ -44,7 +37,6 @@ pub fn run(
                 strings.join(" ")
             );
         }
-        CliError::Codec(e)
     })?;
     // N1's WARN disposition on the CARD (plan P3 step 2, Acceptance 5). A
     // plate already carrying a shape this cycle newly refuses must still

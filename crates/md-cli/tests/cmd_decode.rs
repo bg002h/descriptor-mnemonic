@@ -167,7 +167,7 @@ fn decodes_note_names_a_flag_that_actually_derives() {
         .args([
             "encode",
             "wsh(and_v(v:sha256(2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881),pk(@0/<0;1>/*)))",
-            "--path", "bip84", "--group-size", "0",
+            "--path", "m/84'/0'/0'", "--group-size", "0",
         ])
         .output().unwrap();
     let md1 = String::from_utf8_lossy(&minted.stdout)
@@ -237,7 +237,7 @@ fn decoding_a_bearer_card_warns_the_restorer() {
             "encode",
             &format!("wsh(or_d(pk(@0/<0;1>/*),and_v(v:sha256({H}),after(100))))"),
             "--path",
-            "bip84",
+            "m/84'/0'/0'",
             "--experimental",
             "--group-size",
             "0",

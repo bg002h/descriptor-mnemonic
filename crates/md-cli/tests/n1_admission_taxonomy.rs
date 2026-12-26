@@ -189,8 +189,8 @@ const MSG_N1C: &str = "md: unsupported: @0 appears at use sites with DISJOINT mu
 <0;1> and <2;3>. The WALLET is legal under BIP 388, which permits exactly this on one \
 placeholder; md1 deliberately cannot express it, because an md1 card carries ONE path per key \
 slot and that narrowness is a design decision the wire format will not widen (F-417). md declines \
-to mint or compose this shape. Keep this wallet as a descriptor instead: me sysw pack --as \
-descriptor --in <your export file>";
+to mint or compose this shape. Keep the descriptor text itself, whole and with its `#` checksum: \
+no card of this release can hold such a wallet.";
 
 #[test]
 fn r_n1c_disjoint_multipath_sets_refuse_with_the_honest_message() {
@@ -206,7 +206,7 @@ fn r_n1c_disjoint_multipath_sets_refuse_with_the_honest_message() {
     assert!(line.contains("legal under BIP 388"), "{line}");
     assert!(line.contains("F-417"), "{line}");
     assert!(
-        line.contains("me sysw pack --as descriptor --in <your export file>"),
+        line.contains("Keep the descriptor text itself, whole and with its `#` checksum"),
         "{line}"
     );
 }
@@ -310,8 +310,8 @@ deserializing elements of the key information vector must be pairwise distinct\"
 forbids is THIS SPELLING's key vector, not the wallet it describes. The wallet — one key at two \
 disjoint path sets — is a legal descriptor, and BIP 388 writes it with ONE placeholder carrying \
 both sets; md1 cannot write that spelling either, because an md1 card carries one path per key \
-slot (F-417). md declines to mint or compose this shape. Keep this wallet as a descriptor: me \
-sysw pack --as descriptor --in <your export file>";
+slot (F-417). md declines to mint or compose this shape. Keep the descriptor text itself, whole \
+and with its `#` checksum: no card of this release can hold such a wallet.";
 
 #[test]
 fn r_n1d_delta_refuses_at_encode() {
@@ -352,8 +352,8 @@ fn r_n1d_message_meets_its_mandate() {
         "must state the wallet is expressible as a descriptor: {line}"
     );
     assert!(
-        line.contains("me sysw pack --as descriptor --in <your export file>"),
-        "must name the same runnable escape as R-N1c: {line}"
+        line.contains("Keep the descriptor text itself, whole and with its `#` checksum"),
+        "must say the same as R-N1c: {line}"
     );
     assert!(
         !line.contains("at the same use-site"),

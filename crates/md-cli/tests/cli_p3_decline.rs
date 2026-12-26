@@ -55,8 +55,9 @@ fn md_cli_sources() -> Vec<(String, String)> {
 /// * `channel::destination`, `fd::stdout_mode`, `fd::mode_of` — nothing in
 ///   P3's row for `md` reads or reasons about a mode except through
 ///   `write_private`, which sets one rather than measuring one.
-/// * `remedy::*` — §4 exempts `md` from the argv refusal by name, so there is
-///   nothing to print a purge recipe for.
+/// * the rest of `remedy::*` — §4 exempts `md` from the argv refusal by name; it
+///   only warns about an ms1 string or a phrase (`mk-md-argv-ms1-unwarned`), and
+///   uses `remedy::history_purge_block` for that.
 #[test]
 fn md_adopts_only_the_reviewed_crate_items() {
     let sources = md_cli_sources();
@@ -99,7 +100,8 @@ fn md_adopts_only_the_reviewed_crate_items() {
     );
     // FIX_bh1119_md_out_names_input (Brian 2026-11-23 Q2, T5) adds
     // `write::same_file` and its `write::Endpoint` (with its variants).
-    const ADOPTED: [&str; 3] = [
+    const ADOPTED: [&str; 4] = [
+        "remedy::history_purge_block",
         "write::write_private",
         "write::same_file",
         "write::Endpoint",

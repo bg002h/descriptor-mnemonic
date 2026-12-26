@@ -207,6 +207,12 @@ pub fn read_descriptor_stdin() -> Result<Vec<String>, CliError> {
 /// `body` is what gets desugared and parsed — never handing rust-miniscript
 /// a checksum that was verified against text it will not see.
 fn parse_descriptor(s: &str) -> Result<Descriptor<DescriptorPublicKey>, CliError> {
+    if crate::parse::keys::holds_private_key(s) {
+        return Err(CliError::Decompose(format!(
+            "in this descriptor {}",
+            crate::parse::keys::PRIVATE_KEY
+        )));
+    }
     let body: &str = if let Some((body, supplied)) = s.rsplit_once('#') {
         let mut eng = miniscript::descriptor::checksum::Engine::new();
         let expected = match eng.input(body) {
@@ -216,14 +222,15 @@ fn parse_descriptor(s: &str) -> Result<Descriptor<DescriptorPublicKey>, CliError
             Err(_) => String::new(),
         };
         if !expected.is_empty() && supplied != expected {
-            return Err(CliError::Decompose(format!(
-                "the descriptor's BIP-380 checksum does not match its text: the string ends \
-                 `#{supplied}`, but this descriptor's checksum is `{expected}`. Something \
-                 altered one or the other in transit — re-copy the descriptor from the wallet \
-                 that produced it, or drop the `#…` suffix entirely and pass the bare \
-                 descriptor: md accepts it and recomputes the checksum itself. (md is NOT \
-                 telling you the descriptor is malformed; only that the two disagree.)"
-            )));
+            // The checksum that the altered text would have is not printed: with
+            // it, the altered text passes.
+            return Err(CliError::Decompose(
+                "the descriptor's BIP-380 checksum does not match its text: something altered one \
+                 or the other on the way. Copy the descriptor again from the wallet that made it. \
+                 Do not take the `#…` off to get past this: a changed threshold, waiting time or \
+                 path can be seen nowhere else, and it makes another wallet."
+                    .into(),
+            ));
         }
         body
     } else {
@@ -392,8 +399,7 @@ fn check_no_repeated_key(
              ({sets}). BIP 388 permits that shape — this is not a BIP violation — but md's \
              template surface is narrower: it refuses one placeholder at two use sites \
              outright (R-N1c), so decompose would be handing you a template md itself \
-             cannot ingest. UNSUPPORTED here. Keep this wallet as a descriptor instead: \
-             {escape}",
+             cannot ingest. UNSUPPORTED here. {escape}",
             occ[idxs[0]].record,
             idxs.len(),
             escape = crate::parse::reuse::ESCAPE,

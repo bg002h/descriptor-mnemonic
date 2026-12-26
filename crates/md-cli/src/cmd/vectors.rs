@@ -14,6 +14,7 @@ use std::path::PathBuf;
 use md_codec::test_vectors::{MANIFEST, Vector};
 
 pub fn run(out: Option<String>) -> Result<u8, CliError> {
+    let made_up = out.is_none();
     let out_dir = match out {
         Some(p) => PathBuf::from(p),
         // v0.5.1 publish-fix: was `concat!(MANIFEST_DIR, "/../md-codec/tests/vectors")`
@@ -25,6 +26,11 @@ pub fn run(out: Option<String>) -> Result<u8, CliError> {
     fs::create_dir_all(&out_dir)
         .map_err(|e| CliError::Io(format!("cannot create the output directory: {e}")))?;
 
+    if made_up {
+        eprintln!(
+            "note: writing the test vectors into ./vectors. --out DIR chooses another place."
+        );
+    }
     let mut entries: Vec<&Vector> = MANIFEST.iter().collect();
     entries.sort_by_key(|v| v.name);
 
@@ -57,7 +63,12 @@ pub fn run(out: Option<String>) -> Result<u8, CliError> {
         // shapes whose `canonical_origin` is `None` (tr()+tree, NUMS-taproot).
         // Routed through the SAME helper `encode`/`address`/`verify` use, rather
         // than a fourth copy of the rule.
-        apply_path_override(&mut descriptor, v.path, bitcoin::Network::Bitcoin)?;
+        apply_path_override(
+            &mut descriptor,
+            v.path,
+            v.template,
+            bitcoin::Network::Bitcoin,
+        )?;
         let (bytes, _bits) = md_codec::encode::encode_payload(&descriptor)?;
 
         write_lf(&out_dir.join(format!("{}.template", v.name)), v.template)?;

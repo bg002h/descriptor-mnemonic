@@ -186,7 +186,7 @@ fn a_same_size_mismatch_names_the_first_differing_byte() {
             "encode",
             &format!("wsh(and_v(v:sha256({H1}),pk(@0/<0;1>/*)))"),
             "--path",
-            "bip84",
+            "m/84'/0'/0'",
             "--group-size",
             "0",
         ])
@@ -208,7 +208,7 @@ fn a_same_size_mismatch_names_the_first_differing_byte() {
             "--template",
             &format!("wsh(and_v(v:sha256({H2}),pk(@0/<0;1>/*)))"),
             "--path",
-            "bip84",
+            "m/84'/0'/0'",
             "--in",
             &plate.display().to_string(),
         ])
@@ -234,7 +234,7 @@ fn a_same_size_mismatch_names_the_first_differing_byte() {
             "--template",
             &format!("wsh(and_v(v:sha256({H1}),pk(@0/<0;1>/*)))"),
             "--path",
-            "bip84",
+            "m/84'/0'/0'",
             "--in",
             &plate.display().to_string(),
         ])

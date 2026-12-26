@@ -3,7 +3,8 @@ use md_codec::encode::strip_display_separators;
 
 /// Strip mstring display separators (SPEC §3.2) from each md1 input string so a
 /// grouped or unbroken card both re-ingest. The render verbs resolve a lone
-/// stdin dash in dispatch before stripping the remaining literal inputs.
+/// stdin dash, a file name and several strings in one argument in dispatch
+/// (`card::strings_of_args`) before this.
 pub fn strip_md1_inputs(strings: &[String]) -> Vec<String> {
     strings
         .iter()
@@ -63,13 +64,7 @@ pub fn read_md1_inputs(
     // act on, and a path is argv, which md does not print back.
     let buf = crate::no_echo::read_path(path)
         .map_err(|e| CliError::read_failure(format_args!("the {flag} file"), &e))?;
-    let mut out = Vec::new();
-    for line in buf.lines() {
-        let s = strip_display_separators(line);
-        if !s.is_empty() {
-            out.push(s);
-        }
-    }
+    let out: Vec<String> = buf.lines().flat_map(card::strings_in).collect();
     if out.is_empty() {
         return Err(CliError::Input(format!(
             "the {flag} file holds no md1 strings. An EMPTY file is what a FAILED \
@@ -131,7 +126,17 @@ pub fn write_artifact(path: &std::path::Path, body: &str) -> Result<(), CliError
     // D13: an existing regular file is replaced. A stream alias is never
     // noticed (`stdio_alias_of` is None for a regular file under /dev/shm).
     #[cfg(unix)]
-    let alias = stdio_alias_of(path).is_some();
+    let alias = {
+        let fd = stdio_alias_of(path);
+        if fd == Some(1) && crate::out::stdout_was_closed() {
+            return Err(CliError::Io(
+                "cannot write the output: the --out file is standard output, and standard output \
+                 is closed. Nothing was written."
+                    .into(),
+            ));
+        }
+        fd.is_some()
+    };
     #[cfg(not(unix))]
     let alias = false;
     let replaces = !alias && std::fs::metadata(path).is_ok_and(|m| m.is_file());
@@ -571,19 +576,14 @@ pub fn read_md1_strings(args: &[String], flag: &str) -> Result<Vec<String>, CliE
             consumed_stdin = true;
             let buf = crate::no_echo::read_stdin("the md1 strings, one per line,", flag)
                 .map_err(|e| CliError::read_failure(format_args!("stdin read"), &e))?;
-            for line in buf.lines() {
-                // mstring display-grouping (SPEC §3.2): strip separators so a
-                // grouped or unbroken card both re-ingest. (repair OUTPUT stays
-                // unbroken — no grouping flags on `md repair`.)
-                let s = strip_display_separators(line);
-                if !s.is_empty() {
-                    out.push(s);
-                }
-            }
+            // mstring display-grouping (SPEC §3.2): strip separators so a
+            // grouped or unbroken card both re-ingest. (repair OUTPUT stays
+            // unbroken — no grouping flags on `md repair`.)
+            out.extend(buf.lines().flat_map(card::strings_in));
         } else if a == "-" {
             // Unreachable: `refuse_two_dashes` refused a second `-` above.
         } else {
-            out.push(strip_display_separators(a));
+            out.extend(card::strings_of_args(std::slice::from_ref(a), flag)?);
         }
     }
     if out.is_empty() {
@@ -597,6 +597,7 @@ pub fn read_md1_strings(args: &[String], flag: &str) -> Result<Vec<String>, CliE
 pub mod address;
 pub mod build;
 pub mod bytecode;
+pub(crate) mod card;
 #[cfg(feature = "cli-compiler")]
 pub mod compile;
 pub mod compose;

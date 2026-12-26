@@ -80,27 +80,10 @@ fn every_keyed_vector_renders_its_stored_descriptor() {
                 String::from_utf8_lossy(&out.stderr)
             );
             let got = String::from_utf8_lossy(&out.stdout).trim().to_owned();
-            // These two cards carry no origin path, and the corpus's
-            // fingerprint is not the key's own: a bare `[73c5da0a]` would call
-            // an account key the master key, so md leaves the origin out. The
-            // corpus files still have it.
-            if ["keyed_tr_keyonly", "keyed_wpkh"].contains(&name.as_str()) {
-                let body = |s: &str| s.split('#').next().unwrap().to_owned();
-                assert!(want.contains("[73c5da0a]"), "{name}: {want}");
-                assert_eq!(
-                    body(&got),
-                    body(want).replace("[73c5da0a]", ""),
-                    "{name} chain {chain}: descriptor differs from the corpus"
-                );
-                // Parsing checks the checksum.
-                got.parse::<miniscript::Descriptor<miniscript::DescriptorPublicKey>>()
-                    .unwrap();
-            } else {
-                assert_eq!(
-                    got, want,
-                    "{name} chain {chain}: descriptor differs from the corpus"
-                );
-            }
+            assert_eq!(
+                got, want,
+                "{name} chain {chain}: descriptor differs from the corpus"
+            );
             checked += 1;
         }
     }

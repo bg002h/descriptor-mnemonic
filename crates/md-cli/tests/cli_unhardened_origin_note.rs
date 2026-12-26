@@ -128,7 +128,7 @@ fn only_the_affected_slot_is_named() {
 }
 
 /// Two firing DECLARATIONS collapse into ONE line here — the tier-1 note joins
-/// its slots into a shared sentence, unlike F-411's per-slot tier.
+/// its slots into a shared sentence.
 ///
 /// The template used to be one placeholder at two occurrences. Since N1
 /// (`design/SPEC_mdcli_mini.md` R-N1a) that shape is refused before any

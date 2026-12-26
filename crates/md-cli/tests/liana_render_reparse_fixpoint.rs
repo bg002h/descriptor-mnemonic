@@ -59,7 +59,7 @@ fn item_7_the_render_reparse_fixpoint_covers_tr_kind_1() {
     let tpl = "tr(UNSPENDABLE(liana),{pk(@0/48'/0'/0'/3'/<0;1>/*),pk(@1/48'/0'/1'/3'/<0;1>/*)})";
 
     // 1. ENCODE the marker form.
-    let (md1, err, code) = md(&["encode", tpl, "--path", "bip48"]);
+    let (md1, err, code) = md(&["encode", tpl, "--path", "m/48'/0'/0'/2'"]);
     assert_eq!(code, 0, "encode failed: {err}");
 
     // 2. RENDER it back through the real renderer. `md decode` emits the
@@ -78,7 +78,7 @@ fn item_7_the_render_reparse_fixpoint_covers_tr_kind_1() {
     // 3. RE-ENCODE what the renderer produced. This is the fixpoint, and it
     //    is what `md-cli/src/format/text.rs:269-274` asserts for wsh and
     //    cannot currently assert for tr kind 1.
-    let (md1b, err, code) = md(&["encode", rendered.trim(), "--path", "bip48"]);
+    let (md1b, err, code) = md(&["encode", rendered.trim(), "--path", "m/48'/0'/0'/2'"]);
     assert_eq!(code, 0, "the rendered template did NOT re-parse: {err}");
     assert_eq!(md1.trim(), md1b.trim(), "round trip is not a fixpoint");
 }
