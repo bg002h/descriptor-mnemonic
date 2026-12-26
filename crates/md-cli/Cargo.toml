@@ -1,6 +1,6 @@
 [package]
 name = "md-cli"
-version = "0.28.0-dev"
+version = "0.28.0"
 edition.workspace = true
 autobins = false
 rust-version.workspace = true
@@ -32,7 +32,7 @@ json = ["dep:serde", "dep:serde_json"]
 cli-compiler = ["miniscript/compiler"]
 
 [dependencies]
-md-codec = { path = "../md-codec", version = "=0.54.0" }
+md-codec = { path = "../md-codec", version = "=0.55.0" }
 clap = { version = "4.5", features = ["derive"] }
 clap_mangen = "0.3"
 libc = "0.2"
@@ -68,7 +68,7 @@ mnemonic-io-lib = "0.1.7"
 # reproducible-build checks accept only a 40-hex rev. It moves with
 # `ci/repro/vendor-git-sources.txt`, `docs/verify-reproducibility.md` §4 and
 # `.github/workflows/man-pages.yml`.
-mk-codec = { version = "0.8.0", git = "https://github.com/bg002h/mnemonic-key", rev = "4d20b75613b24c29c94283c6ed7fddbe88f9a842" }
+mk-codec = { version = "0.9.0", git = "https://github.com/bg002h/mnemonic-key", rev = "f91f77ecbe674a1fd39ccdc295d49d49d0559682" }
 
 [dev-dependencies]
 assert_cmd = "2.0"

@@ -15,6 +15,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 17 test vectors with keys (`keyed_wpkh`, `keyed_tr_keyonly`, 13 `keyed_compose_*` and the two `keyed_tr_liana_*` with recoveries) hold the account keys that stand at their paths, so that `md encode` makes every keyed vector. `keyed_wpkh` and `keyed_tr_keyonly` are now the wallets of BIP 84 and BIP 86, with their paths. A program that vendors these files takes them anew.
 - The format text says that a card does not name its network.
 
+## md-codec [0.55.0] — 2026-12-26
+
+### Changed
+
+- The encoder refuses a policy card that holds keys and has a hardened step after a key, by the wildcard (`/*h`) or by a multipath alternative (`Error::HardenedPublicDerivation`): its addresses cannot be derived from public keys. A template without keys may still have one.
+
+### Fixed
+
+- A bit count larger than the bytes given is an error (`BitStreamTruncated`), before anything is read.
+- An `and` with a bare `0` as a direct child is no longer shown as a way to spend.
+
 ## md-codec [0.54.0] — 2026-12-24
 
 ### Added
@@ -33,8 +44,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
-Next release: 0.28.0
-
 ### Security
 
 - A private key (`xprv` and its kin, or wallet import format) given to any verb is named as one, is not repeated, and gets the warning about the shell's history with the steps to purge it. Before, it was refused as a fault of format.
@@ -48,10 +57,6 @@ Next release: 0.28.0
 
 ### Added
 
-- `md address` and `md descriptor` compare the wallet that the key cards make together with the wallet the cards name (the wallet tie of mk1 version 1). A note says how many cards name it; a card that names other wallets only, or none, is listed. When a card names others, addresses 0 and 1 are shown to compare.
-- `--accept-tie-mismatch` on both: go on when cards name a wallet and none names the one the keys make. A warning comes with addresses 0 and 1 to compare.
-- More than one order of the keys fits the policy card: the wallet that a key card names is used, so fewer sets need `--seat`.
-- `md inspect` prints `wallet-tie:` for a card that holds every key, and `wallet-tie: needs every key` for one that does not. `--json` has `wallet_tie`, a string or null.
 - One argument can hold a whole card (`md address "$(cat card.txt)"`): each word that begins with `md1` begins a string.
 - `md encode` notes a path without a key that ends in a step without a hardening mark (`wpkh(@0/84'/1'/0'/0/*)`): the key to give later is the one at the end of the path. `md decompose --emit commands` notes that its `mk encode` line needs mk 0.24.0.
 - `md shape-key -` reads the strings from standard input.
@@ -66,26 +71,10 @@ Next release: 0.28.0
 
 ### Changed
 
-- **Key cards are read as mk1 version 1.** Cards of version 0 (mk-cli 0.23.0 and earlier) are refused.
-- Cards that name a wallet, none of them the one the keys make, are refused (exit 2, nothing on stdout). Before, a warning was printed.
-- Cards that name no wallet: a warning, with addresses 0 and 1 to compare.
-- More key cards than places: the refusal sorts the cards by the wallet they name. Two cards that declare one origin with two keys, and two cards of one group with one key, are still refused first, by name.
-- A place without a card: a note says when two of the cards given name different wallets.
-- In messages a card stands as `75d4f (names 7cb27ebf)` or `75d4f (names no wallet)`; its first four bytes stood there as `stub`.
-- `md decompose --emit commands`: the `mk encode` line of route 2 has `--tie <tie>` in place of `--from-md1-set policy.md1`, which mk refuses for a policy card without keys.
-- `md descriptor --template` with a fingerprint and no path writes the standard path of the script, as `md encode` does, and says so. A key that the path contradicts, or a script with no standard path, is refused.
 - **The names of `--path` follow the script.** `bip48` is `m/48'/c'/0'/1'` for `sh(wsh(...))` (BIP 48; it was `2'`) and `2'` for `wsh(...)`. A name whose BIP does not cover the script is refused, with the standard path of the script. Names are read in any case. `md verify` names the path that an earlier md wrote.
 - `<0;0>`, one number twice in a `<...>`, is refused where a card is made (exit 2). Existing cards are read.
 - The slot number of `--key` and `--fingerprint` is digits alone (`@0`, not `@+0` or `@00`), and so is a hex `--path`.
 - `--wrapper` and `--context` are read in any case.
-- `--path` (encode, verify): a path with no hardening mark on a step that has one in the BIP of its purpose (purposes 44, 45, 48, 49, 84, 86, 87) is refused. A path that is meant so goes in the template, after each placeholder.
-- `md decompose --emit commands` writes `keys.txt` with `printf` in place of a here-document, so that the printed commands run in fish too.
-- `md compile` refuses `older(n)` that waits for no blocks, with the texts of `md encode`, and warns when the wait differs from the number.
-- `md compile` takes only `@N` placeholders as keys, and as hashes only hex of the right length.
-
-### Removed
-
-- The rule that took a chunk-set id for one made by `mnemonic bundle` when it lay within 32 of the card's first tie; such a card now gets the warning of every other card with a chosen id.
 
 ### Fixed
 
@@ -97,8 +86,40 @@ Next release: 0.28.0
 - `md verify` says which of keys, fingerprints and paths the card holds and the command does not give.
 - The seating refusal says that the holder must know which key belongs in which slot before the policy card is made again.
 - README: a Liana wallet with one signer in both paths is not covered.
+- The warning about spending with no key: what cannot be checked is now said as "md could not check whether this card can be spent with NO key". The warning no longer says that the card was made with `--experimental`: another program can have made it. A lock with bits that BIP 68 does not count is given its real wait, and the bits are named: `older(65537) is 1 blocks after each coin confirms. It has bits that BIP 68 does not count: 0x00010000.` A lock with bit 31, which the chain skips (BIP 112), is said not to wait at all.
+
+## md-cli [0.28.0] — 2026-12-26
+
+### Added
+
+- `md address` and `md descriptor` compare the wallet that the key cards make together with the wallet the cards name (the wallet tie of mk1 version 1). A note says how many cards name it; a card that names other wallets only, or none, is listed. When a card names others, addresses 0 and 1 are shown to compare.
+- `--accept-tie-mismatch` on both: go on when cards name a wallet and none names the one the keys make. A warning comes with addresses 0 and 1 to compare.
+- More than one order of the keys fits the policy card: the wallet that a key card names is used, so fewer sets need `--seat`.
+- `md inspect` prints `wallet-tie:` for a card that holds every key, and `wallet-tie: needs every key` for one that does not. `--json` has `wallet_tie`, a string or null.
+
+### Changed
+
+- **Key cards are read as mk1 version 1.** Cards of version 0 (mk-cli 0.23.0 and earlier) are refused.
+- Cards that name a wallet, none of them the one the keys make, are refused (exit 2, nothing on stdout). Before, a warning was printed.
+- Cards that name no wallet: a warning, with addresses 0 and 1 to compare.
+- More key cards than places: the refusal sorts the cards by the wallet they name. Two cards that declare one origin with two keys, and two cards of one group with one key, are still refused first, by name.
+- A place without a card: a note says when two of the cards given name different wallets.
+- In messages a card stands as `75d4f (names 7cb27ebf)` or `75d4f (names no wallet)`; its first four bytes stood there as `stub`.
+- `md decompose --emit commands`: the `mk encode` line of route 2 has `--tie <tie>` in place of `--from-md1-set policy.md1`, which mk refuses for a policy card without keys.
+- `md descriptor --template` with a fingerprint and no path writes the standard path of the script, as `md encode` does, and says so. A key that the path contradicts, or a script with no standard path, is refused.
+- `--path` (encode, verify): a path with no hardening mark on a step that has one in the BIP of its purpose (purposes 44, 45, 48, 49, 84, 86, 87) is refused. A path that is meant so goes in the template, after each placeholder.
+- `md decompose --emit commands` writes `keys.txt` with `printf` in place of a here-document, so that the printed commands run in fish too.
+- `md compile` refuses `older(n)` that waits for no blocks, with the texts of `md encode`, and warns when the wait differs from the number.
+- `md compile` takes only `@N` placeholders as keys, and as hashes only hex of the right length. A malformed one, such as `@0abc`, is refused (exit 2, `invalid key placeholder`); no template comes out with a piece of it left over.
+
+### Removed
+
+- The rule that took a chunk-set id for one made by `mnemonic bundle` when it lay within 32 of the card's first tie; such a card now gets the warning of every other card with a chosen id.
+
+### Fixed
+
 - A card that fits no place, among 13 or more cards for places at one path without fingerprints, kept `md address` and `md descriptor` busy for minutes to hours. It is refused at once.
-- **The "spend with NO key" warning was missing on cards that `md encode` refuses for another reason**, for example height and time locks in one path of another branch. Such cards can come from another program. Every verb that prints the warning now looks at each branch and each taproot leaf by itself. What cannot be checked is said: "md could not check whether this card can be spent with NO key"; a card with keys then gets no `watch-only` note. The warning no longer says that the card was made with `--experimental`: another program can have made it. A lock with bits that BIP 68 does not count is given its real wait, and the bits are named: `older(65537) is 1 blocks after each coin confirms. It has bits that BIP 68 does not count: 0x00010000.` A lock with bit 31, which the chain skips (BIP 112), is said not to wait at all.
+- **The "spend with NO key" warning was missing on cards that `md encode` refuses for another reason**, for example height and time locks in one path of another branch. Such cards can come from another program. Every verb that prints the warning now looks at each branch and each taproot leaf by itself. What cannot be checked is said: "md could not check whether every way to spend needs a signature"; a card with keys then gets no `watch-only` note.
 - That warning gave `older(n)` as n blocks. It now gives the wait that the chain enforces (BIP 68: the low 16 bits, bit 22 for units of 512 seconds): `older(65680)` is 144 blocks, and `older(65536)` is no wait at all.
 - **`md compile` printed a private key or seed words given as a policy key, or as a hash, on stdout and called the output keyless.** It is refused, and the message does not repeat it.
 - `md descriptor --template` with a fingerprint and no path printed an account key as `[fingerprint]xpub`, which names it as the master key; no signer finds such a key.
