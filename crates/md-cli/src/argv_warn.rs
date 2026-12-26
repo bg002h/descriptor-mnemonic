@@ -194,25 +194,42 @@ const BETWEEN: &str = "[^[:alnum:]_./-]+";
 
 /// The steps that take `words` (a regular expression) out of the history, as they are printed.
 ///
-/// One form for the `sed` of GNU, macOS and FreeBSD: the ending of the copy stands directly at
-/// `-i`; the pattern holds POSIX extended expressions only (no `\b`); a label ends its `-e`; and
-/// `LC_ALL=C` takes a history file with any bytes, as zsh writes it. The `sed` of
-/// `mnemonic_io_lib::remedy::history_purge_block` (0.1.3) is GNU's alone, so the block is here
-/// until the library prints this form.
+/// One form for the `sed` of GNU, macOS and FreeBSD: no `-i`; the pattern holds POSIX extended
+/// expressions only (no `\b`); a label ends its `-e`; and `LC_ALL=C` takes a history file with
+/// any bytes, as zsh writes it. The `sed` of `mnemonic_io_lib::remedy::history_purge_block`
+/// (0.1.3) is GNU's alone, so the block is here until the library prints this form.
+///
+/// `sed -i` puts a new file in the place of a history file that is a symbolic link, and the file
+/// the link led to keeps the secret. So the cleaned lines go to a file beside it and are copied
+/// back THROUGH the name (`>|` for `noclobber`), which keeps the link, the owner and the mode.
+/// Nothing is copied back if `sed` fails; the file beside stays if the copy fails. Its name is
+/// not `.new`, which zsh uses itself.
 ///
 /// A command is matched whole, not by the line: zsh ends every line of a command but the last
 /// with `\`, so those are joined first; bash marks the start of a command only when it writes the
-/// times, so the steps have it write them (in a subshell, which leaves the setting alone).
+/// times, so the steps have it write them (in a subshell, which leaves the setting alone). Without
+/// those marks the whole file is one command, so bash rewrites only after the marks are written.
+///
+/// HISTFILE is first followed through its links (`:P`, `readlink -f`). zsh puts a new file in the
+/// place of a link when it saves, and bash cannot save through a relative link from another folder.
 fn purge_block(surface: &str, words: &str) -> String {
     let pattern = format!("(^|[^[:alnum:]_]){words}([^[:alnum:]_]|$)");
+    let rewrite = |join: &str| {
+        format!(
+            "(umask 077; if LC_ALL=C sed -E {join} -e '/{pattern}/d' \"$HISTFILE\" >| \
+             \"$HISTFILE.clean\"; then cat \"$HISTFILE.clean\" >| \"$HISTFILE\" && rm -f \
+             \"$HISTFILE.clean\"; else rm -f \"$HISTFILE.clean\"; fi)"
+        )
+    };
     let zsh = format!(
-        "fc -W; LC_ALL=C sed -i.old -E -e ':a' -e '/\\\\$/{{$!{{N;ba' -e '}};}}' -e '/{pattern}/d' \
-         \"$HISTFILE\" && rm \"$HISTFILE.old\"; h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R"
+        "HISTFILE=$HISTFILE:P; fc -W; {}; h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R",
+        rewrite(r"-e ':a' -e '/\\$/{$!{N;ba' -e '};}'")
     );
     let bash = format!(
-        "(HISTTIMEFORMAT=; history -w); LC_ALL=C sed -i.old -E -e '/^#[0-9]+$/!{{H;$!d;}}' \
-         -e 'x;/./!d' -e '/{pattern}/d' \"$HISTFILE\" && rm \"$HISTFILE.old\"; history -c; \
-         history -r; history -w"
+        "f=$(readlink -f \"$HISTFILE\") && HISTFILE=$f; if (HISTTIMEFORMAT=; history -w); then \
+         {}; history -c; history -r; history -w; else echo 'Nothing was removed: bash could not \
+         write its history file.'; fi",
+        rewrite("-e '/^#[0-9]+$/!{H;$!d;}' -e 'x;/./!d'")
     );
     format!(
         "TO PURGE WHAT ALREADY LEAKED -- match on the COMMAND, never on the secret, or you type it \
@@ -223,8 +240,10 @@ fn purge_block(surface: &str, words: &str) -> String {
          \x20         bash:   {bash}\n\
          \x20         fish:   history clear-session\n\
          \x20         (The zsh and bash steps take out EVERY command with `{surface}` in it, not \
-         just the leaked one. While `sed` runs, \"$HISTFILE.old\" holds the secret, and the same \
-         line deletes it. If that file is still there, delete it.)\n\
+         just the leaked one. They write the cleaned history to \"$HISTFILE.clean\" and copy it \
+         back. If `sed` reports an error, nothing was changed and the secret is still there. If \
+         `cat` reports an error, keep \"$HISTFILE.clean\", your history without the secret: make \
+         room, close this shell, then copy that file over the history file.)\n\
          \x20         (fish's recipe clears the whole session's history, not just the leaked line \
          -- unrelated commands from this shell go with it, and entries from EARLIER fish sessions \
          are not reached, so run it in the shell that leaked. Every `history delete` spelling has \

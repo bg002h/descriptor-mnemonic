@@ -201,6 +201,8 @@ fn path_env(home: &Path, posix: bool) -> String {
 
 struct Home {
     dir: tempfile::TempDir,
+    /// The name of HISTFILE under HOME.
+    name: &'static str,
 }
 
 impl Home {
@@ -213,22 +215,34 @@ impl Home {
         ] {
             std::fs::write(dir.path().join(f), "").unwrap();
         }
-        Home { dir }
+        Home {
+            dir,
+            name: "history",
+        }
     }
 
     fn history(&self) -> PathBuf {
-        self.dir.path().join("history")
+        self.dir.path().join(self.name)
     }
 
     /// Type `lines` into an interactive shell, let it exit, and return the history file.
     fn session(&self, setting: Setting, lines: &[&str]) -> String {
+        self.session_with(setting, lines, None)
+    }
+
+    /// The same with the programs in `shims` found before the system's.
+    fn session_with(&self, setting: Setting, lines: &[&str], shims: Option<&Path>) -> String {
         let home = self.dir.path();
+        let mut path = path_env(home, setting.posix);
+        if let Some(shims) = shims {
+            path = format!("{}:{path}", shims.display());
+        }
         let mut command = Command::new(setting.program().unwrap());
         command
             .env_clear()
             .env("HOME", home)
             .env("ZDOTDIR", home)
-            .env("PATH", path_env(home, setting.posix))
+            .env("PATH", path)
             .env("TERM", "dumb")
             .env(
                 "LANG",
@@ -274,16 +288,40 @@ impl Home {
         String::from_utf8_lossy(&std::fs::read(self.history()).unwrap_or_default()).into_owned()
     }
 
-    /// The files under HOME that hold a word of the secret.
+    /// The files under HOME that hold a word of the secret. A link is not followed: what it
+    /// leads to is under HOME too.
     fn holders(&self) -> Vec<String> {
-        std::fs::read_dir(self.dir.path())
-            .unwrap()
-            .map(|e| e.unwrap().path())
-            .filter(|p| p.is_file())
+        files(self.dir.path())
+            .into_iter()
             .filter(|p| String::from_utf8_lossy(&std::fs::read(p).unwrap()).contains(W))
-            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .map(|p| p.display().to_string())
             .collect()
     }
+
+    /// The files that the steps make beside a history file, if one is still there.
+    fn leftovers(&self) -> Vec<PathBuf> {
+        files(self.dir.path())
+            .into_iter()
+            .filter(|p| {
+                let name = p.file_name().unwrap().to_string_lossy();
+                name.ends_with(".clean") || name.ends_with(".old") || name.ends_with(".new")
+            })
+            .collect()
+    }
+}
+
+fn files(dir: &Path) -> Vec<PathBuf> {
+    let mut all = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let entry = entry.unwrap();
+        let kind = entry.file_type().unwrap();
+        if kind.is_dir() {
+            all.extend(files(&entry.path()));
+        } else if kind.is_file() {
+            all.push(entry.path());
+        }
+    }
+    all
 }
 
 /// What the tool prints when a shell runs `case`, and in it the steps for `shell`.
@@ -337,10 +375,10 @@ fn row(setting: Setting, case: &Case) -> Result<String, String> {
     let kept = KEPT.iter().filter(|k| history.contains(*k)).count();
     let state = if holders.is_empty() { "gone" } else { "LEFT" };
     let line = format!("{at} {state} others={kept}");
-    let old = home.dir.path().join("history.old").exists();
+    let old = !home.leftovers().is_empty();
     if holders.is_empty() == case.stays || kept != KEPT.len() || old {
         Err(format!(
-            "{line} old={old} holders={holders:?}\n  steps: {recipe}\n  history:\n{history}"
+            "{line} beside={old} holders={holders:?}\n  steps: {recipe}\n  history:\n{history}"
         ))
     } else {
         Ok(line)
@@ -398,5 +436,257 @@ fn a_line_without_the_name_goes_by_another_of_its_words() {
         for k in KEPT {
             assert!(history.contains(k), "{}: {history}", setting.label());
         }
+    }
+}
+
+/// The settings for the rows about the history file itself. Each shell here writes a line into
+/// the file as it is typed, so the secret is in the file that a link leads to.
+fn file_settings() -> Vec<Setting> {
+    settings()
+        .into_iter()
+        .filter(|s| !s.posix)
+        .filter_map(|s| match (s.shell, s.opts) {
+            (Shell::Bash, "shopt -s histappend; PROMPT_COMMAND='history -a'") => Some(s),
+            (Shell::Zsh, "setopt inc_append_history share_history") => Some(s),
+            _ => None,
+        })
+        .collect()
+}
+
+fn plain_case() -> Case {
+    cases().into_iter().find(|c| c.name == "plain").unwrap()
+}
+
+#[cfg(unix)]
+fn mode(p: &Path) -> u32 {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::metadata(p).unwrap().permissions().mode() & 0o777
+}
+
+/// A history file that is a link, has a blank in its name, or is written by a shell with
+/// `noclobber`: the secret leaves the file itself, the mode 0600 stays, and the rest is as it was.
+#[test]
+fn the_history_file_stays_what_it_was() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    let case = plain_case();
+    let mut bad = Vec::new();
+    // Under every setting, also those that write the line only when the shell exits.
+    for setting in settings().into_iter().filter(|s| !s.posix) {
+        let recipe = printed_recipe(&case, setting.shell);
+        // (row, HISTFILE, where the link leads to, extra first line, mode)
+        for (row, name, target, first, wanted) in [
+            ("link", "history", Some("real"), "", 0o600),
+            (
+                "link in its own folder",
+                "links/history",
+                Some("../dots/history"),
+                "",
+                0o600,
+            ),
+            ("noclobber", "history", None, "set -o noclobber", 0o600),
+            ("a blank in the name", "my history", None, "", 0o600),
+        ] {
+            let mut home = Home::new();
+            home.name = name;
+            let root = home.dir.path().to_path_buf();
+            std::fs::create_dir_all(root.join("links")).unwrap();
+            std::fs::create_dir_all(root.join("dots")).unwrap();
+            let history = home.history();
+            let real = match target {
+                Some(t) => {
+                    symlink(t, &history).unwrap();
+                    history.parent().unwrap().join(t)
+                }
+                None => history.clone(),
+            };
+            std::fs::write(&real, "").unwrap();
+            std::fs::set_permissions(&real, std::fs::Permissions::from_mode(wanted)).unwrap();
+            let mut lines: Vec<&str> = vec![first];
+            lines.extend(OTHERS);
+            lines.push(&case.typed);
+            lines.push(&recipe);
+            let after = home.session(setting, &lines);
+
+            let mut wrong = Vec::new();
+            if !home.holders().is_empty() {
+                wrong.push(format!("the secret is in {:?}", home.holders()));
+            }
+            if target.is_some() && !history.is_symlink() {
+                wrong.push("the link is gone".to_string());
+            }
+            if !home.leftovers().is_empty() {
+                wrong.push(format!("left beside: {:?}", home.leftovers()));
+            }
+            if mode(&real) != wanted {
+                wrong.push(format!("mode {:o}", mode(&real)));
+            }
+            let kept = KEPT.iter().filter(|k| after.contains(*k)).count();
+            if kept != KEPT.len() {
+                wrong.push(format!("others={kept}"));
+            }
+            let line = format!("{:<52} {row:<24} {}", setting.label(), wrong.join("; "));
+            println!("{line}");
+            if !wrong.is_empty() {
+                bad.push(line);
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// The part of the printed line in parentheses that writes the file: run as printed, on a
+/// prepared history file.
+fn rewrite_of(recipe: &str) -> &str {
+    let from = recipe.find("(umask 077; ").expect("no (umask 077; …) part");
+    let end = "fi)";
+    let to = from + recipe[from..].find(end).unwrap() + end.len();
+    &recipe[from..to]
+}
+
+/// A directory with one program in it, a shell script.
+fn shim(home: &Path, name: &str, body: &str) -> PathBuf {
+    let dir = home.join("fail");
+    std::fs::create_dir_all(&dir).unwrap();
+    let status = Command::new("sh")
+        .arg("-c")
+        .arg("printf '#!/bin/sh\\n%s\\n' \"$1\" > \"$2\" && chmod +x \"$2\"")
+        .args(["sh", body, name])
+        .current_dir(&dir)
+        .status()
+        .unwrap();
+    assert!(status.success());
+    dir
+}
+
+/// What the steps do when `sed` fails, when the disk takes no more while `sed` writes, and when
+/// copying the cleaned lines back fails.
+#[test]
+fn a_step_that_fails_loses_no_history() {
+    let case = plain_case();
+    for setting in file_settings() {
+        let shell = setting.program().unwrap();
+        let recipe = printed_recipe(&case, setting.shell);
+        let rewrite = rewrite_of(&recipe);
+        // 4000 lines of other commands, and one to remove, in the form of each shell.
+        let mut before = String::new();
+        for n in 0..4000 {
+            if setting.shell == Shell::Bash {
+                before.push_str(&format!("#{}\n", 1_700_000_000 + n));
+            }
+            before.push_str(&format!("echo keep-{n}\n"));
+        }
+        let cleaned = before.clone();
+        if setting.shell == Shell::Bash {
+            before.push_str("#1700009999\n");
+        }
+        before.push_str(&format!("{TOOL} '{W}'\n"));
+
+        for row in [
+            "sed fails",
+            "the disk is full for sed",
+            "the copy back fails",
+        ] {
+            let home = Home::new();
+            let history = home.history();
+            std::fs::write(&history, &before).unwrap();
+            let mut script = rewrite.to_string();
+            let mut path = "/usr/bin:/bin".to_string();
+            match row {
+                "sed fails" => {
+                    let d = shim(home.dir.path(), "sed", "echo half; exit 1");
+                    path = format!("{}:{path}", d.display());
+                }
+                // A file may not grow past a few blocks: the write fails, as on a full disk.
+                "the disk is full for sed" => {
+                    script = format!("trap '' XFSZ; ulimit -f 8; {script}")
+                }
+                _ => {
+                    let d = shim(home.dir.path(), "cat", "exit 1");
+                    path = format!("{}:{path}", d.display());
+                }
+            }
+            let out = Command::new(shell)
+                .args(if setting.shell == Shell::Zsh {
+                    ["-f", "-c"]
+                } else {
+                    ["--norc", "-c"]
+                })
+                .arg(&script)
+                .env_clear()
+                .env("PATH", path)
+                .env("HOME", home.dir.path())
+                .env("HISTFILE", &history)
+                .stdin(Stdio::null())
+                .output()
+                .unwrap();
+            let at = format!("{} {row}: {script}\n{out:?}", setting.label());
+            let now = std::fs::read_to_string(&history).unwrap();
+            let beside = home.leftovers();
+            if row == "the copy back fails" {
+                // The file is empty by then, so the cleaned lines must stay.
+                assert_eq!(beside.len(), 1, "{at}");
+                assert_eq!(
+                    std::fs::read_to_string(&beside[0]).unwrap(),
+                    cleaned,
+                    "{at}"
+                );
+                assert_eq!(mode(&beside[0]), 0o600, "{at}");
+            } else {
+                assert!(
+                    now == before,
+                    "{at}\nthe history changed, {} bytes",
+                    now.len()
+                );
+                assert!(beside.is_empty(), "{at}\n{beside:?}");
+            }
+            println!("{:<52} {row:<24} ok", setting.label());
+        }
+    }
+}
+
+/// The whole printed line, in the shell, with a `sed` that fails: the entry is still there, and
+/// so is everything else.
+#[test]
+fn the_whole_line_with_a_sed_that_fails_keeps_the_history() {
+    let case = plain_case();
+    for setting in file_settings() {
+        let recipe = printed_recipe(&case, setting.shell);
+        let home = Home::new();
+        let shims = shim(home.dir.path(), "sed", "exit 1");
+        let mut lines: Vec<&str> = OTHERS.to_vec();
+        lines.push(&case.typed);
+        lines.push(&recipe);
+        let after = home.session_with(setting, &lines, Some(&shims));
+        assert!(after.contains(W), "{}: {after}", setting.label());
+        for k in KEPT {
+            assert!(after.contains(k), "{}: {after}", setting.label());
+        }
+        assert!(home.leftovers().is_empty(), "{:?}", home.leftovers());
+    }
+}
+
+/// A folder that takes no new file: nothing can be written beside the history file, so nothing is
+/// taken out of it and nothing is lost.
+#[test]
+fn a_folder_that_takes_no_new_file_loses_no_history() {
+    use std::os::unix::fs::PermissionsExt;
+    let case = plain_case();
+    for setting in file_settings() {
+        let recipe = printed_recipe(&case, setting.shell);
+        let mut home = Home::new();
+        home.name = "locked/history";
+        let locked = home.dir.path().join("locked");
+        std::fs::create_dir(&locked).unwrap();
+        std::fs::write(home.history(), "").unwrap();
+        let lock = format!("chmod 500 '{}'", locked.display());
+        let mut lines: Vec<&str> = OTHERS.to_vec();
+        lines.extend([case.typed.as_str(), &lock, &recipe]);
+        let after = home.session(setting, &lines);
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).unwrap();
+        assert!(after.contains(W), "{}: {after}", setting.label());
+        for k in KEPT {
+            assert!(after.contains(k), "{}: {after}", setting.label());
+        }
+        assert!(home.leftovers().is_empty(), "{:?}", home.leftovers());
     }
 }

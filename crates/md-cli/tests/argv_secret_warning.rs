@@ -36,7 +36,7 @@ fn bounded(words: &str) -> String {
 /// The end of the printed `sed` for `words`, the same in the zsh and in the bash steps.
 fn delete(words: &str) -> String {
     format!(
-        "-e '/{}/d' \"$HISTFILE\" && rm \"$HISTFILE.old\"",
+        "-e '/{}/d' \"$HISTFILE\" >| \"$HISTFILE.clean\"",
         bounded(words)
     )
 }
@@ -277,7 +277,7 @@ fn a_run_that_is_no_secret_stays_silent() {
     }
 }
 
-/// The printed `sed` line of each shell, run as printed over the ways the command can stand in a
+/// The part of each printed line that writes the file, run as printed over the ways the command can stand in a
 /// history file.
 #[cfg(unix)]
 #[test]
@@ -287,8 +287,8 @@ fn the_pattern_reaches_other_spellings_and_the_text_says_to_look() {
     let seds: Vec<&str> = e
         .lines()
         .filter_map(|l| {
-            let from = l.find("LC_ALL=C sed ")?;
-            let to = l.find("rm \"$HISTFILE.old\"")? + "rm \"$HISTFILE.old\"".len();
+            let from = l.find("(umask 077; ")?;
+            let to = from + l[from..].find("fi)")? + "fi)".len();
             Some(&l[from..to])
         })
         .collect();
@@ -340,7 +340,7 @@ fn the_pattern_reaches_other_spellings_and_the_text_says_to_look() {
         let mut wanted = kept.to_vec();
         wanted.push(own);
         assert_eq!(left, wanted, "{sed}");
-        assert!(!dir.path().join("history.old").exists(), "{sed}");
+        assert!(!dir.path().join("history.clean").exists(), "{sed}");
     }
     let look = format!(
         "  Then look at your history and see that the entry is gone; do not type the secret to \
@@ -352,8 +352,10 @@ fn the_pattern_reaches_other_spellings_and_the_text_says_to_look() {
     assert!(e.contains(&look), "{e}");
     let also = format!(
         "(The zsh and bash steps take out EVERY command with `{TOOL} inspect` in it, not just \
-         the leaked one. While `sed` runs, \"$HISTFILE.old\" holds the secret, and the same line \
-         deletes it. If that file is still there, delete it.)\n"
+         the leaked one. They write the cleaned history to \"$HISTFILE.clean\" and copy it \
+         back. If `sed` reports an error, nothing was changed and the secret is still there. If \
+         `cat` reports an error, keep \"$HISTFILE.clean\", your history without the secret: \
+         make room, close this shell, then copy that file over the history file.)\n"
     );
     assert!(e.contains(&also), "{e}");
 }
