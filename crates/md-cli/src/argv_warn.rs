@@ -12,11 +12,6 @@ const PHRASE_RUN: usize = 12;
 /// The sentence approved for ms, with this tool's name. It stands before the purge steps.
 const SEEN: &str = "While a command runs, every user of this machine can read its arguments (`ps`, /proc/$PID/cmdline), and `md` cannot prevent that. Your shell has ALREADY written the line to its history. If other people have accounts here, treat the secret as seen.";
 
-const LINE_BREAK: &str = "A line break was typed inside an argument of that command: bash and zsh keep such an \
-entry on more than one history line, and the `sed` in the purge steps removes only the line that names the \
-command. In those steps, in place of the `sed`, open the file \"$HISTFILE\" in an editor, delete every line \
-of that entry, and save.";
-
 const DATA: &str = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
 
 /// The characters of one argument that a plate or a card shows between its groups.
@@ -192,11 +187,56 @@ fn phrase_run(argv: &[String], after: usize) -> Option<(usize, usize)> {
     })
 }
 
-/// What may stand between the tool and its verb in a history line: blanks, tabs, quotes. No quote
-/// character is written out, because the recipes quote the pattern with one, and no `\+`, so that
-/// one form is right for `sed` (mnemonic-io-lib 0.1.7) and for `sed -E` (0.1.9). A file name such
-/// as `md-encode.txt` is not reached.
-const BETWEEN: &str = "[^[:alnum:]_./-][^[:alnum:]_./-]*";
+/// What may stand between the tool and its verb in a history line: blanks, tabs, quotes, a `\`
+/// and a line break. No quote character is written out, because the steps quote the pattern with
+/// one. A file name such as `md-encode.txt` is not reached.
+const BETWEEN: &str = "[^[:alnum:]_./-]+";
+
+/// The steps that take `words` (a regular expression) out of the history, as they are printed.
+///
+/// One form for the `sed` of GNU, macOS and FreeBSD: the ending of the copy stands directly at
+/// `-i`; the pattern holds POSIX extended expressions only (no `\b`); a label ends its `-e`; and
+/// `LC_ALL=C` takes a history file with any bytes, as zsh writes it. The `sed` of
+/// `mnemonic_io_lib::remedy::history_purge_block` (0.1.3) is GNU's alone, so the block is here
+/// until the library prints this form.
+///
+/// A command is matched whole, not by the line: zsh ends every line of a command but the last
+/// with `\`, so those are joined first; bash marks the start of a command only when it writes the
+/// times, so the steps have it write them (in a subshell, which leaves the setting alone).
+fn purge_block(surface: &str, words: &str) -> String {
+    let pattern = format!("(^|[^[:alnum:]_]){words}([^[:alnum:]_]|$)");
+    let zsh = format!(
+        "fc -W; LC_ALL=C sed -i.old -E -e ':a' -e '/\\\\$/{{$!{{N;ba' -e '}};}}' -e '/{pattern}/d' \
+         \"$HISTFILE\" && rm \"$HISTFILE.old\"; h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R"
+    );
+    let bash = format!(
+        "(HISTTIMEFORMAT=; history -w); LC_ALL=C sed -i.old -E -e '/^#[0-9]+$/!{{H;$!d;}}' \
+         -e 'x;/./!d' -e '/{pattern}/d' \"$HISTFILE\" && rm \"$HISTFILE.old\"; history -c; \
+         history -r; history -w"
+    );
+    format!(
+        "TO PURGE WHAT ALREADY LEAKED -- match on the COMMAND, never on the secret, or you type it \
+         into history a second time. Run ALL of the steps: your shell is still holding that entry \
+         in MEMORY, so editing the history FILE alone changes nothing and the entry is written back \
+         when you exit.\n\
+         \x20         zsh:    {zsh}\n\
+         \x20         bash:   {bash}\n\
+         \x20         fish:   history clear-session\n\
+         \x20         (The zsh and bash steps take out EVERY command with `{surface}` in it, not \
+         just the leaked one. While `sed` runs, \"$HISTFILE.old\" holds the secret, and the same \
+         line deletes it. If that file is still there, delete it.)\n\
+         \x20         (fish's recipe clears the whole session's history, not just the leaked line \
+         -- unrelated commands from this shell go with it, and entries from EARLIER fish sessions \
+         are not reached, so run it in the shell that leaked. Every `history delete` spelling has \
+         to be handed the secret to match on at a prompt that records it, and --prefix blocks on \
+         that prompt without deleting anything.)\n\
+         \x20         and `shred -u` any file you pasted it from.\n\
+         \x20     (On zsh, `history -d` does NOT delete -- -d prints timestamps. It would report \
+         success and purge nothing. Editing the file on its own is the SAME trap, measured on \
+         stock zsh 5.9.2 and bash 5: the entry is only in memory, sed exits 0 having changed a \
+         file that never held it, and the shell saves it at exit anyway.)"
+    )
+}
 
 /// What a secret on the command line is.
 #[derive(Clone, Copy)]
@@ -215,7 +255,6 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     };
     let mut out = String::new();
     let mut channels: Vec<String> = Vec::new();
-    let broken = argv.iter().skip(1).any(|a| a.contains('\n'));
     let describe = |kind: Kind| match kind {
         Kind::PrivateKey => (
             "a PRIVATE key",
@@ -290,11 +329,8 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     }
     out.push('\n');
     out.push_str(&format!("  {SEEN}\n"));
-    if broken {
-        out.push_str(&format!("  {LINE_BREAK}\n"));
-    }
-    let pattern = surface.replace(' ', BETWEEN);
-    for l in mnemonic_io_lib::remedy::history_purge_block(&pattern).lines() {
+    let words = surface.replace(' ', BETWEEN);
+    for l in purge_block(&surface, &words).lines() {
         out.push_str(&format!("  {l}\n"));
     }
     out.push_str(
@@ -303,10 +339,14 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     );
     if surface != TOOL {
         out.push_str(&format!(
-            " If it is still there, run the steps again with `{TOOL}` in place of `{pattern}`: that \
+            " If it is still there, run the steps again with `{TOOL}` in place of `{words}`: that \
              removes every line that names `{TOOL}`."
         ));
     }
+    out.push_str(&format!(
+        " If it stands in a line without `{TOOL}` (an alias or a variable), run the steps again \
+         with a word of that line that is not secret in place of `{words}`."
+    ));
     out.push('\n');
     Some(out)
 }

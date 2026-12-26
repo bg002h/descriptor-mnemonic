@@ -25,8 +25,21 @@ const VERBS: [&str; 15] = [
 ];
 
 /// What the printed pattern takes between the tool and its verb: no letter, digit, `_`, `.`, `/`
-/// or `-`, so `md-inspect` is another command. One form for `sed` and for `sed -E`.
-const BETWEEN: &str = "[^[:alnum:]_./-][^[:alnum:]_./-]*";
+/// or `-`, so `md-inspect` is another command.
+const BETWEEN: &str = "[^[:alnum:]_./-]+";
+
+/// The printed pattern for `words`: a word's border as POSIX extended expressions write it.
+fn bounded(words: &str) -> String {
+    format!("(^|[^[:alnum:]_]){words}([^[:alnum:]_]|$)")
+}
+
+/// The end of the printed `sed` for `words`, the same in the zsh and in the bash steps.
+fn delete(words: &str) -> String {
+    format!(
+        "-e '/{}/d' \"$HISTFILE\" && rm \"$HISTFILE.old\"",
+        bounded(words)
+    )
+}
 
 /// The seed card and a share of the published all-`abandon` entropy.
 const CARD: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
@@ -39,7 +52,6 @@ const MS1_WARNING: &str = "looks like a secret (an ms1 share); it is now in your
 const PHRASE_WARNING: &str = "looks like a secret (a BIP-39 phrase); it is now in your shell \
                               history. It was not taken as phrase input; the channel below names \
                               what reads it.";
-const BROKEN: &str = "A line break was typed inside an argument of that command";
 
 /// The sentence approved for ms, with this tool's name. `PR_SET_DUMPABLE` does not hide
 /// `/proc/PID/cmdline`.
@@ -74,20 +86,12 @@ fn warned(args: &[&str], position: usize, token: &str, warning: &str) -> String 
     );
     assert!(e.starts_with(&head), "{what}: {e}");
     assert!(
-        e.contains(&format!(
-            "sed -i '/\\b{TOOL}{BETWEEN}{}\\b/d' \"$HISTFILE\"",
-            args[0]
-        )),
+        e.contains(&delete(&format!("{TOOL}{BETWEEN}{}", args[0]))),
         "{what}: {e}"
     );
     assert_eq!(e.matches("TO PURGE").count(), 1, "{what}: {e}");
     assert_eq!(e.matches(&seen()).count(), 1, "{what}: {e}");
     assert!(e.find(&seen()) < e.find("TO PURGE"), "{what}: {e}");
-    assert_eq!(
-        e.matches(BROKEN).count(),
-        usize::from(token.contains('\n')),
-        "{what}: {e}"
-    );
     let all = format!("{}{e}", String::from_utf8_lossy(&o.stdout));
     for s in [CARD, S1] {
         for w in s.as_bytes().windows(8).skip(4) {
@@ -155,29 +159,20 @@ fn a_phrase_in_one_argument_is_warned() {
     }
 }
 
+/// The steps take a command on several lines, so no other way is printed for one.
 #[test]
-fn a_line_break_says_what_the_sed_cannot_reach() {
+fn a_line_break_needs_no_other_way() {
     let token = format!("first line\n{CARD}");
     let e = warned(&["inspect", &token], 2, &token, MS1_WARNING);
-    assert!(
-        e.contains(
-            "  A line break was typed inside an argument of that command: bash and zsh keep such an entry on \
-             more than one history line, and the `sed` in the purge steps removes only the line \
-             that names the command. In those steps, in place of the `sed`, open the file \
-             \"$HISTFILE\" in an editor, delete every line of that entry, and save.\n  TO PURGE"
-        ),
-        "{e}"
-    );
+    assert!(!e.contains("line break"), "{e}");
+    assert!(!e.contains("in an editor"), "{e}");
 }
 
 /// A verb that is not one of the tool's is never typed into the pattern.
 #[test]
 fn an_unknown_verb_gets_the_bare_pattern() {
     let e = err(&run(&[CARD]));
-    assert!(
-        e.contains(&format!("sed -i '/\\b{TOOL}\\b/d' \"$HISTFILE\"")),
-        "{e}"
-    );
+    assert!(e.contains(&delete(TOOL)), "{e}");
     assert!(!e.contains(CARD), "{e}");
 }
 
@@ -240,7 +235,7 @@ fn a_secret_typed_unquoted_is_warned_by_its_range() {
         assert_eq!(e.matches("warning: argument").count(), 1, "{e}");
         assert_eq!(e.matches("TO PURGE").count(), 1, "{e}");
         assert!(
-            e.contains(&format!("sed -i '/\\b{TOOL}{BETWEEN}inspect\\b/d'")),
+            e.contains(&delete(&format!("{TOOL}{BETWEEN}inspect"))),
             "{e}"
         );
         for piece in ["abandon abandon", "sqqq", "SQQQ", "v34v", "V34V"] {
@@ -282,24 +277,22 @@ fn a_run_that_is_no_secret_stays_silent() {
     }
 }
 
-#[test]
-fn a_line_break_in_another_argument_is_said_too() {
-    for args in [
-        ["inspect", "first\nsecond", CARD],
-        ["inspect", CARD, "first\nsecond"],
-    ] {
-        let e = err(&run(&args));
-        assert_eq!(e.matches(BROKEN).count(), 1, "{e}");
-    }
-}
-
-/// The printed pattern, run by `sed` over the ways the command can stand in a history file.
+/// The printed `sed` line of each shell, run as printed over the ways the command can stand in a
+/// history file.
 #[cfg(unix)]
 #[test]
 fn the_pattern_reaches_other_spellings_and_the_text_says_to_look() {
     let e = err(&run(&["inspect", CARD]));
-    let from = e.find("sed -i '").unwrap() + "sed -i '".len();
-    let pattern = &e[from..from + e[from..].find('\'').unwrap()];
+    let words = format!("{TOOL}{BETWEEN}inspect");
+    let seds: Vec<&str> = e
+        .lines()
+        .filter_map(|l| {
+            let from = l.find("LC_ALL=C sed ")?;
+            let to = l.find("rm \"$HISTFILE.old\"")? + "rm \"$HISTFILE.old\"".len();
+            Some(&l[from..to])
+        })
+        .collect();
+    assert_eq!(seds.len(), 2, "{e}");
     let gone = [
         format!("{TOOL} inspect X"),
         format!("{TOOL}  inspect X"),
@@ -316,33 +309,53 @@ fn the_pattern_reaches_other_spellings_and_the_text_says_to_look() {
         format!("{TOOL}_inspect X"),
         format!("cat {TOOL}/inspect.txt {TOOL}.inspect"),
         "grep inspect notes.txt".to_string(),
-        // The recipe's own line.
-        format!("sed -i '{pattern}' \"$HISTFILE\""),
     ];
-    let input = format!("{}\n{}\n", gone.join("\n"), kept.join("\n"));
-    // The recipes of mnemonic-io-lib 0.1.7 call `sed`, those of 0.1.9 `sed -E`.
-    for dialect in [&[][..], &["-E"][..]] {
-        let mut sed = Command::new("sed")
-            .args(dialect)
-            .arg(pattern)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
+    for sed in seds {
+        // The recipe's own line, which holds the pattern, stays too.
+        let own = sed.to_string();
+        let mut input = String::new();
+        for (n, line) in gone.iter().chain(&kept).chain([&own]).enumerate() {
+            // bash marks each command with its time; zsh needs no mark.
+            if sed.contains("^#") {
+                input.push_str(&format!("#{}\n", 1_700_000_000 + n));
+            }
+            input.push_str(line);
+            input.push('\n');
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let history = dir.path().join("history");
+        std::fs::write(&history, input).unwrap();
+        let status = Command::new("sh")
+            .args(["-c", sed])
+            .env("HISTFILE", &history)
+            .status()
             .unwrap();
-        std::io::Write::write_all(&mut sed.stdin.take().unwrap(), input.as_bytes()).unwrap();
-        let out = sed.wait_with_output().unwrap();
-        assert_eq!(
-            String::from_utf8(out.stdout).unwrap(),
-            format!("{}\n", kept.join("\n")),
-            "{dialect:?} {pattern}"
-        );
+        assert!(status.success(), "{sed}");
+        let left: Vec<String> = std::fs::read_to_string(&history)
+            .unwrap()
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .map(str::to_string)
+            .collect();
+        let mut wanted = kept.to_vec();
+        wanted.push(own);
+        assert_eq!(left, wanted, "{sed}");
+        assert!(!dir.path().join("history.old").exists(), "{sed}");
     }
     let look = format!(
         "  Then look at your history and see that the entry is gone; do not type the secret to \
          search for it. If it is still there, run the steps again with `{TOOL}` in \
-         place of `{TOOL}{BETWEEN}inspect`: that removes every line that names `{TOOL}`.\n"
+         place of `{words}`: that removes every line that names `{TOOL}`. If it stands in a \
+         line without `{TOOL}` (an alias or a variable), run the steps again with a word of that \
+         line that is not secret in place of `{words}`.\n"
     );
     assert!(e.contains(&look), "{e}");
+    let also = format!(
+        "(The zsh and bash steps take out EVERY command with `{TOOL} inspect` in it, not just \
+         the leaked one. While `sed` runs, \"$HISTFILE.old\" holds the secret, and the same line \
+         deletes it. If that file is still there, delete it.)\n"
+    );
+    assert!(e.contains(&also), "{e}");
 }
 
 /// A string cut where it suits the person, not in groups of one size.

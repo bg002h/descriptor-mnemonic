@@ -65,10 +65,7 @@ fn cases() -> Vec<Case> {
         case("continued-verb", format!("{t} {v} \\\n'{seed}'")),
         case("verb-split", format!("{t} \\\n{v} '{seed}'")),
         case("two-line-seed", format!("{t} '{first}\n{second}'")),
-        case(
-            "two-line-seed-verb",
-            format!("{t} {v} '{first}\n{second}'"),
-        ),
+        case("two-line-seed-verb", format!("{t} {v} '{first}\n{second}'")),
         case("variable-same-line", format!("S='{seed}'; {t} \"$S\"")),
         Case {
             name: "variable-before",
