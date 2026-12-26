@@ -24,6 +24,10 @@ const VERBS: [&str; 15] = [
     "gen-man",
 ];
 
+/// What the printed pattern takes between the tool and its verb: no letter, digit, `_`, `.`, `/`
+/// or `-`, so `md-inspect` is another command. One form for `sed` and for `sed -E`.
+const BETWEEN: &str = "[^[:alnum:]_./-][^[:alnum:]_./-]*";
+
 /// The seed card and a share of the published all-`abandon` entropy.
 const CARD: &str = "ms10entrsqqqqqqqqqqqqqqqqqqqqqqqqqqqqcj9sxraq34v7f";
 const S1: &str = "ms12u5fsqxke7qh7zw008cgxpyl9ysgz0qjut9cyj6jqc92lgy";
@@ -71,7 +75,7 @@ fn warned(args: &[&str], position: usize, token: &str, warning: &str) -> String 
     assert!(e.starts_with(&head), "{what}: {e}");
     assert!(
         e.contains(&format!(
-            "sed -i '/\\b{TOOL}[^[:alnum:]]\\+{}\\b/d' \"$HISTFILE\"",
+            "sed -i '/\\b{TOOL}{BETWEEN}{}\\b/d' \"$HISTFILE\"",
             args[0]
         )),
         "{what}: {e}"
@@ -236,7 +240,7 @@ fn a_secret_typed_unquoted_is_warned_by_its_range() {
         assert_eq!(e.matches("warning: argument").count(), 1, "{e}");
         assert_eq!(e.matches("TO PURGE").count(), 1, "{e}");
         assert!(
-            e.contains(&format!("sed -i '/\\b{TOOL}[^[:alnum:]]\\+inspect\\b/d'")),
+            e.contains(&format!("sed -i '/\\b{TOOL}{BETWEEN}inspect\\b/d'")),
             "{e}"
         );
         for piece in ["abandon abandon", "sqqq", "SQQQ", "v34v", "V34V"] {
@@ -308,30 +312,79 @@ fn the_pattern_reaches_other_spellings_and_the_text_says_to_look() {
     let kept = [
         format!("{TOOL} decode X"),
         format!("echo {TOOL}inspect"),
+        format!("{TOOL}-inspect X"),
+        format!("{TOOL}_inspect X"),
+        format!("cat {TOOL}/inspect.txt {TOOL}.inspect"),
         "grep inspect notes.txt".to_string(),
         // The recipe's own line.
         format!("sed -i '{pattern}' \"$HISTFILE\""),
     ];
     let input = format!("{}\n{}\n", gone.join("\n"), kept.join("\n"));
-    let mut sed = Command::new("sed")
-        .arg(pattern)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    std::io::Write::write_all(&mut sed.stdin.take().unwrap(), input.as_bytes()).unwrap();
-    let out = sed.wait_with_output().unwrap();
-    assert_eq!(
-        String::from_utf8(out.stdout).unwrap(),
-        format!("{}\n", kept.join("\n")),
-        "{pattern}"
-    );
+    // The recipes of mnemonic-io-lib 0.1.7 call `sed`, those of 0.1.9 `sed -E`.
+    for dialect in [&[][..], &["-E"][..]] {
+        let mut sed = Command::new("sed")
+            .args(dialect)
+            .arg(pattern)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        std::io::Write::write_all(&mut sed.stdin.take().unwrap(), input.as_bytes()).unwrap();
+        let out = sed.wait_with_output().unwrap();
+        assert_eq!(
+            String::from_utf8(out.stdout).unwrap(),
+            format!("{}\n", kept.join("\n")),
+            "{dialect:?} {pattern}"
+        );
+    }
     let look = format!(
         "  Then look at your history and see that the entry is gone; do not type the secret to \
-         search for it. If it is still there, run the steps again with `\\b{TOOL}\\b` as the \
-         pattern: that removes every line that names `{TOOL}`.\n"
+         search for it. If it is still there, run the steps again with `{TOOL}` in \
+         place of `{TOOL}{BETWEEN}inspect`: that removes every line that names `{TOOL}`.\n"
     );
     assert!(e.contains(&look), "{e}");
+}
+
+/// A string cut where it suits the person, not in groups of one size.
+#[test]
+fn uneven_pieces_of_a_string_are_warned() {
+    let e = err(&run(&["inspect", &CARD[..4], &CARD[4..15], &CARD[15..]]));
+    assert!(
+        e.contains("warning: arguments 2 through 4 look like a secret (an ms1 share)"),
+        "{e}"
+    );
+    assert_eq!(e.matches("TO PURGE").count(), 1, "{e}");
+}
+
+/// One wrong character does not make a card public.
+#[test]
+fn a_damaged_string_is_warned() {
+    for (at, wrong) in [(20, 'b'), (30, 'o'), (12, '?'), (47, 'i')] {
+        let mut t = CARD.to_string();
+        t.replace_range(at..at + 1, &wrong.to_string());
+        for t in [
+            t.clone(),
+            t.to_uppercase(),
+            format!("card: {t}"),
+            groups(&t).join(" "),
+        ] {
+            warned(&["inspect", &t], 2, &t, MS1_WARNING);
+        }
+        let mut args = vec!["inspect"];
+        args.extend(groups(&t));
+        let e = err(&run(&args));
+        assert!(
+            e.contains("warning: arguments 2 through 14 look like a secret (an ms1 share)"),
+            "{e}"
+        );
+        assert_eq!(e.matches("TO PURGE").count(), 1, "{e}");
+    }
+    let long_name = format!("ms1-{}", "notes-about-the-old-wallet-".repeat(3));
+    let five_wrong = CARD.replace("qqqqq", "bqqqq");
+    for t in [long_name.as_str(), five_wrong.as_str(), &CARD[..47]] {
+        let e = err(&run(&["inspect", t]));
+        assert!(!e.contains("warning: argument"), "{t:?}: {e}");
+    }
 }
 
 #[test]
