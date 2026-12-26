@@ -910,17 +910,19 @@ fn out_to_a_closed_standard_output_fails() {
     let link = dir.path().join("link");
     std::os::unix::fs::symlink("/dev/stdout", &link).unwrap();
     let link = link.to_str().unwrap();
-    for (n, out) in ["/dev/stdout", "/dev/fd/1", "/proc/self/fd/1", link]
-        .iter()
-        .enumerate()
-    {
+    // `/proc` is Linux's: elsewhere that name is no file at all.
+    let mut names = vec!["/dev/stdout", "/dev/fd/1", link];
+    if cfg!(target_os = "linux") {
+        names.push("/proc/self/fd/1");
+    }
+    for (n, out) in names.iter().enumerate() {
         let line = format!("md encode 'wpkh(@0/<0;1>/*)' --out '{out}'");
         let o = sh(&format!("{line} >&-"));
         assert_eq!(o.code, 32, "{out}: {}", o.stderr);
         assert!(
             o.stderr
                 .contains("standard output is closed. Nothing was written."),
-            "{}",
+            "{out}: {}",
             o.stderr
         );
         // With one that is open the card arrives, also at a pipe and a file.
