@@ -282,6 +282,8 @@ fn decompose_refuses_a_descriptor_with_one_key_at_two_depths() {
         format!("wsh(sortedmulti(2,{x}/5/*,{x5}/*))"),
         format!("wsh(sortedmulti(2,{x}/*,{x5}))"),
         format!("tr({x}/<0;1>/*,pk({x0}/*))"),
+        // Another key stands between the two.
+        format!("wsh(sortedmulti(2,{x}/<0;5>/*,{Y}/<0;1>/*,{x5}/*))"),
     ] {
         for more in [&[][..], &["--emit", "descriptor"][..]] {
             let args = [&["decompose", &wallet, "--network", "signet"][..], more].concat();
