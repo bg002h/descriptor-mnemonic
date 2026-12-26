@@ -29,9 +29,10 @@ use std::str::FromStr as _;
 
 const LOCK: &str = " A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it.";
 const HASH: &str = " Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS.";
-const TAIL: &str = " It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.";
-const UNCHECKED: &str = "warning: md could not check whether every way to spend needs a signature. Check each spend path before you fund this wallet.";
-const PART: &str = " The chain reads only part of that number (BIP 68): ";
+const TAIL: &str =
+    " The card carries no record of how it was made; this is read from the policy itself.";
+const UNCHECKED: &str = "warning: md could not check whether this card can be spent with NO key. Check each spend path before you fund this wallet.";
+const PART: &str = " It has bits that BIP 68 does not count: ";
 
 /// Exit code and stderr.
 fn md(verb: &str, cards: &[String]) -> (i32, String) {
@@ -52,6 +53,28 @@ fn warnings(stderr: &str) -> Vec<&str> {
         .lines()
         .filter(|l| l.contains("with NO key") || l.contains("needs a signature"))
         .collect()
+}
+
+/// The policy of this card, `tr(NUMS,{pk(@0),or_i(1,after(1073741824))})`, is
+/// malleable too, and `md encode` refuses it: whether a path needs no signature
+/// does not depend on any other rule. Anyone can take its coins now.
+#[test]
+fn a_malleable_policy_that_anyone_can_spend_is_named() {
+    let cards = [
+        "md1pcczussqyqfdssj55qdzjnxxmgqqqqqqtgpxqypax92ppegf4fm5uyhgzjfrywh7w87wq",
+        "md1pcczussxe2jkm2qw8y9854zj4nuxxz4r4an3n6gvxr96a5gqq6f2r64gmqkyz6wel8hzm",
+        "md1pcczussgpc2k7u94eg2taaqm5wh6639q4re32mxe2h2wtj7e3gdtgq7m7pstu478keh",
+    ];
+    let want = format!(
+        "warning: this card can be spent with NO key, NO secret and NO timelock: anyone who has \
+         this policy and its public keys can spend it now.{TAIL}"
+    );
+    for verb in ["decode", "inspect", "bytecode", "address", "descriptor"] {
+        assert_lines("malleable", verb, &cards, std::slice::from_ref(&want));
+        let (_, err) = md(verb, &cards.map(str::to_string));
+        assert!(!err.contains("cannot spend"), "{verb}: {err}");
+        assert!(!err.contains("--experimental;"), "{verb}: {err}");
+    }
 }
 
 /// The warning for one lock that anyone can spend after.
@@ -194,7 +217,7 @@ fn keyless_check_of_unreadable_and_plain_sh_cards_is_said() {
 /// BIP 68: the low 16 bits are the wait and bit 22 is its unit.
 #[test]
 fn keyless_warning_gives_the_wait_of_the_chain() {
-    let part = |n: u32| format!("{PART}{n} is not the wait.");
+    let part = |bits: &str| format!("{PART}{bits}.");
     for (card, lock, sentence) in [
         (
             "md1p69m4qqqyq802gggqpsfj2wqqq8llu93q3hyqty6aaj",
@@ -204,33 +227,79 @@ fn keyless_warning_gives_the_wait_of_the_chain() {
         (
             "md1pnxh3qqqyq802gggqpsfj2wqqqgqqqgc4htf3ysjz9u",
             "older(65536)",
-            format!("is no wait: this lock is open now.{}", part(65536)),
+            format!(
+                "is 0 blocks after each coin confirms, so this lock is open at once.{}",
+                part("0x00010000")
+            ),
+        ),
+        // The card of the SeedHammer report.
+        (
+            "md1pjs4hsqqyqfdsssj5qqcyexznsqqzqqpqq8ve8p7cjsd0x5",
+            "older(65537)",
+            format!(
+                "is 1 blocks after each coin confirms.{}",
+                part("0x00010000")
+            ),
         ),
         (
             "md1pnxcjsqqyq802gggqpsfj2wqqqgqjql2rruquqdfjkw",
             "older(65680)",
-            format!("is 144 blocks after each coin confirms.{}", part(65680)),
+            format!(
+                "is 144 blocks after each coin confirms.{}",
+                part("0x00010000")
+            ),
         ),
         (
             "md1pm5nasqqyq802gggqpsfj2wqqsqqqq9kzna405w54nu",
             "older(4194304)",
-            "is no wait: this lock is open now.".to_string(),
+            "is 0 seconds after each coin confirms, so this lock is open at once.".to_string(),
         ),
         (
             "md1pnahhsqqyq802gggqpsfj2wqqsgqjqrtll40cyhymfv",
             "older(4259984)",
             format!(
                 "is 73728 seconds after each coin confirms.{}",
-                part(4259984)
+                part("0x00010000")
             ),
         ),
         (
             "md1p3cnzsqqyq802gggqpsfj2wqpqqqjq6vw5agx90uzx7",
             "older(8388752)",
-            format!("is 144 blocks after each coin confirms.{}", part(8388752)),
+            format!(
+                "is 144 blocks after each coin confirms.{}",
+                part("0x00800000")
+            ),
         ),
     ] {
         assert_lines(lock, "decode", &[card], &[one_lock(lock, &sentence)]);
+    }
+}
+
+/// BIP 112: with bit 31 in the script's number the chain skips the check, so
+/// the low bits are no wait.
+#[test]
+fn a_lock_with_bit_31_is_not_said_to_wait() {
+    let older = |v| Node {
+        tag: Tag::Older,
+        body: Body::Timelock(v),
+    };
+    let key = Node {
+        tag: Tag::PkK,
+        body: Body::KeyArg { index: 0 },
+    };
+    for v in [(1 << 31) | 144, (1 << 31) | TIME | 1] {
+        let script = node(Tag::OrI, vec![key.clone(), older(v)]);
+        let cards = card(&node(Tag::Wsh, vec![script]), 1, None);
+        for verb in ["decode", "inspect"] {
+            let (code, err) = md(verb, &cards);
+            assert_eq!(code, 0, "{err}");
+            let says = format!(
+                "warning: older({v}) does not wait at all: it has bit 31, and the chain skips \
+                 such a lock (BIP 112)."
+            );
+            assert_eq!(err.matches(&says).count(), 1, "{verb}: {err}");
+            assert!(!err.contains("this lock waits"), "{verb}: {err}");
+        }
     }
 }
 
@@ -645,6 +714,24 @@ fn passes(n: &Node, s: Spend) -> bool {
     }
 }
 
+/// Whether some path needs no signature, each lock and each preimage granted.
+fn some_path_needs_no_key(n: &Node) -> bool {
+    let count = |c: &[Node]| c.iter().filter(|c| some_path_needs_no_key(c)).count();
+    match (&n.tag, &n.body) {
+        (Tag::False, _) | (_, Body::KeyArg { .. } | Body::MultiKeys { .. }) => false,
+        (Tag::True, _) => true,
+        (_, Body::Timelock(_) | Body::Hash256Body(_) | Body::Hash160Body(_)) => true,
+        (Tag::AndV | Tag::AndB, Body::Children(c)) => count(c) == c.len(),
+        (Tag::AndOr, Body::Children(c)) => count(&c[..2]) == 2 || count(&c[2..]) == 1,
+        (Tag::Thresh, Body::Variable { k, children }) => count(children) >= usize::from(*k),
+        (_, Body::Children(c)) => count(c) > 0,
+        (Tag::Tr, Body::Tr { tree, .. }) => {
+            tree.as_ref().is_some_and(|t| some_path_needs_no_key(t))
+        }
+        other => panic!("not made here: {other:?}"),
+    }
+}
+
 fn has_nonzero(n: &Node) -> bool {
     n.tag == Tag::NonZero
         || match &n.body {
@@ -727,14 +814,26 @@ fn claimed(policy: &str, line: &str, c: Chain) -> bool {
     match name {
         "older" => {
             let said = sentence(format!(" older({inner}) is "));
-            if said.starts_with("no wait: this lock is open now.") {
-                return true;
-            }
             let wait = number(said);
-            if said.starts_with(&format!("{wait} blocks after each coin confirms.")) {
+            let end = match wait {
+                0 => ", so this lock is open at once.",
+                _ => ".",
+            };
+            let bits = inner.parse::<u32>().unwrap() & !(TIME | 0xffff);
+            let end = match bits {
+                0 => end.to_string(),
+                _ => format!("{end}{PART}0x{bits:08x}."),
+            };
+            let after = said.split(end.as_str()).next().unwrap();
+            assert!(said.len() > after.len(), "{end:?} is not said: {line}");
+            assert!(
+                bits != 0 || !said[after.len() + end.len()..].starts_with(PART),
+                "{line}"
+            );
+            if after == format!("{wait} blocks after each coin confirms") {
                 c.blocks >= wait
             } else {
-                assert!(said.starts_with(&format!("{wait} seconds after each coin confirms.")));
+                assert_eq!(after, format!("{wait} seconds after each coin confirms"));
                 c.units * 512 >= wait
             }
         }
@@ -860,6 +959,7 @@ struct Counts {
     unchecked: usize,
     unchecked_but_never_open: usize,
     nothing_said: usize,
+    every_path_needs_a_key: usize,
     with_keys: usize,
     states: usize,
     satisfier_agrees: usize,
@@ -999,6 +1099,12 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
     if named.len() > 1 {
         return fail("two warnings");
     }
+    if !some_path_needs_no_key(&wallet) {
+        counts.every_path_needs_a_key += 1;
+        if !lines.is_empty() {
+            return fail("NOISE: a warning, and every path needs a key");
+        }
+    }
     let claim = |c: Chain| {
         named.first().is_some_and(|line| {
             if line.contains("with NO key, NO secret and NO timelock:") {
@@ -1053,7 +1159,7 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
 
     // A card with its keys gets the same lines, and no word that it cannot
     // spend.
-    if rng.chance(10) {
+    if rng.chance(30) {
         let cards = card(&wallet, keys, Some(xpubs));
         for verb in ["address", "descriptor", "inspect", "bytecode"] {
             let (code, keyed) = md(verb, &cards);
@@ -1075,6 +1181,9 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
             if keyed.contains("watch-only") == said {
                 return fail(&format!("md {verb}, the watch-only note: {keyed}"));
             }
+            if keyed.contains("cannot spend") && some_path_needs_no_key(&wallet) && ever {
+                return fail(&format!("md {verb} says cannot spend: {keyed}"));
+            }
         }
         counts.with_keys += 1;
     }
@@ -1091,7 +1200,7 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
 #[test]
 fn keyless_warning_equals_the_brute_force() {
     let from_env = |name: &str| std::env::var(name).ok().map(|v| v.parse::<u64>().unwrap());
-    let policies = from_env("KEYLESS_POLICIES").unwrap_or(200);
+    let policies = from_env("KEYLESS_POLICIES").unwrap_or(1000);
     let seed = from_env("KEYLESS_SEED").unwrap_or(1224) << 32;
     let xpubs: Vec<Xpub> = (0..MOST_KEYS).map(xpub).collect();
     let workers = 8;
@@ -1116,10 +1225,11 @@ fn keyless_warning_equals_the_brute_force() {
     }
     let count = |what: &str| faults.iter().filter(|f| f.starts_with(what)).count();
     println!(
-        "{policies} policies: {} silent, {} wrong, {} other",
+        "{policies} policies: {} silent, {} wrong, {} warned of without reason, {} other",
         count("SILENT"),
         count("WRONG"),
-        faults.len() - count("SILENT") - count("WRONG")
+        count("NOISE"),
+        faults.len() - count("SILENT") - count("WRONG") - count("NOISE")
     );
     faults.truncate(3);
     assert!(faults.is_empty(), "{}", faults.join("\n\n"));

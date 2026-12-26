@@ -867,7 +867,7 @@ fn a_doubled_branch_number_is_refused_where_a_card_is_made() {
 #[test]
 fn a_card_that_is_no_valid_miniscript_is_read_with_a_warning() {
     const SAYS: &str = "the policy of this card is not valid miniscript";
-    const UNCHECKED: &str = "md could not check whether every way to spend needs a signature";
+    const UNCHECKED: &str = "md could not check whether this card can be spent with NO key";
     let cards = [
         // tr(NUMS,and_v(v:pk(@0),0)): nothing was said of it.
         (

@@ -25,9 +25,10 @@ const S_T: &str = " A path there needs no secret at all: once its timelock condi
 const S_H: &str = " Whoever learns a preimage named there can spend that path without a key once any timelock beside it is met. If such a preimage is engraved, THE PLATE IS BEARER ACCESS.";
 const TAIL_E: &str =
     " Malleability, resource limits, repeated keys and timelock mixing were still checked.";
-const TAIL_D: &str = " It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself.";
+const TAIL_D: &str =
+    " The card carries no record of how it was made; this is read from the policy itself.";
 const NOT_MINISCRIPT: &str = "warning: the policy of this card is not valid miniscript (a type, timelock or script-limit rule is broken, or a taproot leaf can never be satisfied). Coins sent to this wallet may be impossible to spend, or anyone may be able to spend them. Do not fund it.";
-const UNCHECKED: &str = "warning: md could not check whether every way to spend needs a signature. Check each spend path before you fund this wallet.";
+const UNCHECKED: &str = "warning: md could not check whether this card can be spent with NO key. Check each spend path before you fund this wallet.";
 
 fn is_hash(p: &Pol) -> bool {
     matches!(
@@ -85,18 +86,29 @@ fn lock_piece(p: &Pol) -> String {
         }
         Policy::Older(o) => {
             // BIP 68: the low 16 bits are the wait, bit 22 its unit; no other bit counts.
+            // The words of the SeedHammer (SHNOKEY-W3), but "this lock" for "that path":
+            // a hash or another lock can stand beside it.
             let n = o.to_consensus_u32();
-            let wait = match (n & 0xffff, n & (1 << 22) != 0) {
-                (0, _) => "no wait: this lock is open now.".to_string(),
-                (w, false) => format!("{w} blocks after each coin confirms."),
-                (w, true) => format!("{} seconds after each coin confirms.", w * 512),
-            };
-            let more = if n & !(0xffff | (1 << 22)) != 0 {
-                format!(" The chain reads only part of that number (BIP 68): {n} is not the wait.")
+            let wait = n & 0xffff;
+            let time = n & (1 << 22) != 0;
+            let (count, unit) = if time {
+                (wait * 512, "seconds")
             } else {
-                String::new()
+                (wait, "blocks")
             };
-            format!(" older({n}) is {wait}{more}")
+            let mut s = format!(" older({n}) is {count} {unit} after each coin confirms");
+            s.push_str(if wait == 0 {
+                ", so this lock is open at once."
+            } else {
+                "."
+            });
+            let bits = n & !(0xffff | (1 << 22));
+            if bits != 0 {
+                s.push_str(&format!(
+                    " It has bits that BIP 68 does not count: 0x{bits:08x}."
+                ));
+            }
+            s
         }
         _ => String::new(),
     }
@@ -370,7 +382,7 @@ mod tests {
         );
         assert_eq!(
             render_from(None, Verb::Decode),
-            "warning: this card's policy fails the rule that every spend path needs a signature, and md could not name a spend path without one. Check every spend path before funding it. It was minted with --experimental; the card carries no record of that, so this is derived from the policy itself."
+            "warning: this card's policy fails the rule that every spend path needs a signature, and md could not name a spend path without one. Check every spend path before funding it. The card carries no record of how it was made; this is read from the policy itself."
         );
     }
 

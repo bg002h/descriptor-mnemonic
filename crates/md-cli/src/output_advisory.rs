@@ -45,6 +45,12 @@ pub fn short_wait_text(v: u32) -> Option<String> {
     if wait == 0 || v & !(0xffff | (1 << 22)) == 0 {
         return None;
     }
+    if v & (1 << 31) != 0 {
+        return Some(format!(
+            "older({v}) does not wait at all: it has bit 31, and the chain skips such a lock \
+             (BIP 112)."
+        ));
+    }
     let unit = match (v & (1 << 22) != 0, wait == 1) {
         (false, true) => "block",
         (false, false) => "blocks",
