@@ -386,8 +386,8 @@ fn v_d_rt_the_recorded_mint_commands_are_still_the_ones_decompose_emits() {
     // still name mk's file-driven flag pair — the whole point of 1(c).
     assert!(
         rec2.iter()
-            .any(|l| l.contains("mk encode --keys") && l.contains("--from-md1-set")),
-        "route 2 no longer runs `mk encode --keys … --from-md1-set`: {rec2:?}"
+            .any(|l| l.contains("mk encode --keys") && l.contains("--tie ")),
+        "route 2 no longer runs `mk encode --keys … --tie`: {rec2:?}"
     );
 }
 

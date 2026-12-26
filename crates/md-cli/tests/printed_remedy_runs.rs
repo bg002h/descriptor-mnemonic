@@ -61,20 +61,20 @@ const A0: &str = "[73c5da0a/48'/1'/0'/3']tpubDFH9dgzveyD94P86sEzUzWtd2wxFkUoK78r
 const B0: &str = "[b8688df1/48'/1'/0'/3']tpubDEfobrrtptRTd4Qp6K7RtkNC9GZTdyWPwrXBnPEiu9o5gbcFpscfHbhghiNuBBRuq9RfiN3nwNkLs3E2nRwnFmwKq6NPAbVa6btM8iMjsW6";
 const MAINNET: &str = "wsh(sortedmulti(2,[73c5da0a/48'/0'/0']xpub6BmeGmRo4LosAcU21HDaGcvtaQ7GrqQcY48nBkE22qM6KVwQUjRJ1BGzk84SFVHgLcd61Vcnhr8petHexjjn5WbQ9PriVrRhphw4oCp2z6a/<0;1>/*,[b8688df1/48'/0'/0']xpub6BosfCnifzxcFwrSzQiqu2DBVTshkCXacvNsWGYJVVhhawA7d4R5WSWGFNbi8Aw6ZRc1brxMyWMzG3DSSSSoekkudhUd9yLb6qx39T9nMdj/<0;1>/*))";
 
-/// C2: `md encode <concrete descriptor>` prints `md decompose <DESCRIPTOR> ...` lines; run each as printed,
-/// <DESCRIPTOR> filled with the same descriptor, a `<a|b|c>` placeholder filled with `signet`.
+/// C2: `md encode <concrete descriptor>` prints `md decompose "<DESCRIPTOR>" ...` lines; run each as printed,
+/// <DESCRIPTOR> filled with the same descriptor, a `'<a|b|c>'` placeholder filled with `signet`.
 fn c2_run(desc: &str) -> usize {
     let (rc, _, se) = out_of(md().args(["encode", desc]));
     assert_eq!(rc, 2);
     let mut n = 0;
     for l in se.lines() {
         let l = l.trim().split("   #").next().unwrap().trim();
-        let Some(rest) = l.strip_prefix("md decompose <DESCRIPTOR>") else {
+        let Some(rest) = l.strip_prefix("md decompose \"<DESCRIPTOR>\"") else {
             continue;
         };
         let mut argv = vec!["decompose".to_string(), desc.to_string()];
         for w in rest.split_whitespace() {
-            argv.push(if w.starts_with('<') && w.contains('|') {
+            argv.push(if w.starts_with("'<") && w.contains('|') {
                 "signet".into()
             } else {
                 w.into()
@@ -470,13 +470,13 @@ const K1: &str = "tpubD97UxEEVXiRvic42NcHLjLAWv5L3CEkuj587dZtEmb4T4Da74DpjbC5tjm
 const K2: &str = "tpubDB5GSFrKWykZsJgwdd9ViGUECU8AQvTxig4iZonrS5BJ2k9V4ucfHifnXTNfRExUaDsLvZedPfbEN2iphbq11CMDe4WJQAvQRqXaGJuwhwk";
 const C2_HEAD: &str = "md: template parse error: this is a concrete wallet descriptor (it carries a real extended key), not an md1 template — `md encode` takes a template whose keys are `@i` placeholders. md reads descriptors with `md decompose`";
 const C2_NO_PATH: &str = "Its mint commands (--emit commands) also need each key at account level with its origin, [fingerprint/path] before the key; this descriptor has a key without one.";
-const TPUB_NET: &str = " --network <testnet|signet|regtest>";
+const TPUB_NET: &str = " --network '<testnet|signet|regtest>'";
 fn c2_stderr(desc: &str) -> String {
     out_of(md().args(["encode", desc])).2
 }
 fn c2_both_lines(net: &str) -> String {
     format!(
-        "{C2_HEAD}:\n    md decompose <DESCRIPTOR> --emit commands{net}   # the mint commands, ready to run\n    md decompose <DESCRIPTOR> --emit template{net}   # or just the @i template for --template\n"
+        "{C2_HEAD}:\n    md decompose \"<DESCRIPTOR>\" --emit commands{net}   # the mint commands, ready to run\n    md decompose \"<DESCRIPTOR>\" --emit template{net}   # or just the @i template for --template\n"
     )
 }
 fn c2_fixed_refusal() -> String {
@@ -517,7 +517,7 @@ fn c2_no_mint_route_prints_template_line_only() {
     assert_eq!(
         c2_stderr(&d),
         format!(
-            "{C2_HEAD}:\n    md decompose <DESCRIPTOR> --emit template{TPUB_NET}   # the @i template for --template\nIts mint commands are not printed: --emit commands cannot be produced: no mint route reproduces this descriptor. route 1: md encode refuses it: --key @0: expected an account-level xpub at depth 3 or 4 (this script context conventionally uses 3), got 1. route 2: mk encode refuses it: origin fingerprint deadbeef does not match the xpub: at depth 1 the xpub's parent is the master key, so the fingerprint must be 73c5da0a. The record pairs a key with an origin that is not its own. The emissions that mint nothing still work: `--emit template`, `--emit keys`, `--emit descriptor`.\n"
+            "{C2_HEAD}:\n    md decompose \"<DESCRIPTOR>\" --emit template{TPUB_NET}   # the @i template for --template\nIts mint commands are not printed: --emit commands cannot be produced: no mint route reproduces this descriptor. route 1: md encode refuses it: --key @0: expected an account-level xpub at depth 3 or 4 (this script context conventionally uses 3), got 1. route 2: mk encode refuses it: origin fingerprint deadbeef does not match the xpub: at depth 1 the xpub's parent is the master key, so the fingerprint must be 73c5da0a. The record pairs a key with an origin that is not its own. The emissions that mint nothing still work: `--emit template`, `--emit keys`, `--emit descriptor`.\n"
         )
     );
 }

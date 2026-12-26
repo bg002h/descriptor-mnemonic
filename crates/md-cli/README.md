@@ -48,9 +48,9 @@ cargo install --path crates/md-cli --no-default-features
 | `md encode <TEMPLATE>` | Encode a BIP 388 wallet policy template into one or more MD backup strings. |
 | `md decode <STRING>...` | Decode one or more MD strings back to the template. |
 | `md verify <STRING>... --template <T>` | Re-encode the template and assert it matches the strings. Exit 0 on match, 1 on mismatch, 2 when an input is invalid. |
-| `md inspect <STRING>...` | Pretty-print everything the codec sees: template, identity hashes, TLV blocks. |
+| `md inspect <STRING>...` | Pretty-print everything the codec sees: template, identity hashes, the wallet's tie when the card holds every key, TLV blocks. |
 | `md bytecode <STRING>...` | Annotated dump of the raw payload bytes. |
-| `md address <STRING>...` (or `--template <T> --key @i=<XPUB>`, or keyless md1 phrases + `--from-mk1`/`--from-mk1-file`/`--seat`) | Derive bitcoin addresses from a wallet-policy-mode descriptor. `--key` also takes the origin-notated `@i=[fp/path]XPUB` form. `--chain N` / `--change`, `--index N`, `--count K`, `--network mainnet\|testnet\|signet\|regtest`, `--json`. |
+| `md address <STRING>...` (or `--template <T> --key @i=<XPUB>`, or keyless md1 phrases + `--from-mk1`/`--from-mk1-file`/`--seat`) | Derive bitcoin addresses from a wallet-policy-mode descriptor. `--key` also takes the origin-notated `@i=[fp/path]XPUB` form. `--chain N` / `--change`, `--index N`, `--count K`, `--network mainnet\|testnet\|signet\|regtest`, `--json`. With key cards, `--accept-tie-mismatch` goes on when no card names the wallet the keys make. |
 | `md descriptor <STRING>...` (same three input modes as `md address`) | Emit the CONCRETE output descriptor with its BIP-380 checksum — the string a coordinator asks for. Multipath `<0;1>` by default; `--chain N` / `--change` collapses it. `--json`. |
 | `md decompose <DESCRIPTOR>` | Read a concrete descriptor back into md's forms. `--emit template\|keys\|fingerprints\|descriptor\|commands\|all` (default `all`), `--in FILE`. |
 | `md compose --wrapper <W> (--spend-path <SPEC>... \| --scheme <NAME[,...]>)` | Lower an ordered list of spend paths, or one of six named wallet schemes, under `tr`/`wsh`/`sh-wsh`/`sh` into a keyed wallet-policy template with default origins (`--path`, the old spelling of `--spend-path`, and `--preset`, the old spelling of `--scheme`, are still accepted). `--json` for the machine-readable form (with the scheme's parameters, under the key `preset`). `--unspendable liana\|nums` (`tr` only; omitted = `nums`, byte-identical to earlier releases) picks the unspendable internal key when no path supplies a real one: `liana` is Liana's own derived key, which Liana needs to import the wallet. Prints a coordinator verdict on stderr (Liana, Nunchuk, Bitcoin Core, verified versions only); when every coordinator refuses, compose refuses and names `--md-only`. |
@@ -63,6 +63,9 @@ cargo install --path crates/md-cli --no-default-features
 
 A bare `@N` in the policy compiles to BIP 388's canonical `@N/<0;1>/*`, so the
 printed template mints as it stands; an `@N` that already has a tail keeps it.
+An `older` that would wait no time is refused, as `md encode` refuses it. One
+that waits less than its number (BIP-68 reads the low 16 bits, and bit 22 for
+the unit) compiles with a warning, and `md encode` refuses to make a card of it.
 
 ```text
 # Single-key tap (key-path-only):

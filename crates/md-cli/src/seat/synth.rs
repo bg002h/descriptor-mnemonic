@@ -18,9 +18,9 @@
 //! # Why a chunker is needed at all
 //!
 //! SPEC row 5 (the over-budget acceptance row) needs a header set at
-//! `total_chunks = 32`; mk-codec's own encoder cannot mint one (its stub
+//! `total_chunks = 32`; mk-codec's own encoder cannot mint one (its tie
 //! cap of 255 tops out at n = 21 — r3 P-i, `crates/mk-codec` `u8::MAX`
-//! stub-count field). This module builds the chunk STRINGS directly at the
+//! tie-count field). This module builds the chunk STRINGS directly at the
 //! 5-bit-symbol layer, bypassing `mk_codec::encode`'s bytecode-length path
 //! entirely, so `total_chunks` and each fragment's content are fully
 //! caller-controlled.
@@ -41,7 +41,7 @@ pub(crate) fn synth_string(
     fragment: &[u8],
 ) -> String {
     let header = StringLayerHeader::Chunked {
-        version: 0,
+        version: mk_codec::WIRE_VERSION,
         chunk_set_id,
         total_chunks,
         chunk_index,
@@ -57,7 +57,7 @@ pub(crate) fn synth_string(
 /// `card` and `chunk_index` together select 49 bytes (the long-code
 /// fragment ceiling, [`mk_codec::CHUNKED_FRAGMENT_LONG_BYTES`]) that differ
 /// from every OTHER `card` value at the SAME `chunk_index` — the "distinct
-/// stub lists" property SPEC row 5 depends on (r3-M1/NEW-M1: shared content
+/// tie lists" property SPEC row 5 depends on (r3-M1/NEW-M1: shared content
 /// would collapse the per-index piece count below `card`-many, defeating
 /// the fixture's whole point). Varying by `chunk_index` too is not required
 /// for that property but keeps the bytes from being a constant repeat.
@@ -119,10 +119,10 @@ mod tests {
     /// the "n = 7/11/12/21/32" range plan-r1 measured; n=32 (no real card
     /// reaches it) is exercised separately below, which is the module's
     /// reason to exist (SPEC row 5).
-    fn real_card_round_trips_through_the_chunker(n_stubs: u32) {
+    fn real_card_round_trips_through_the_chunker(n_ties: u32) {
         let path = DerivationPath::from_str("48'/0'/0'/2'").unwrap();
         let card = KeyCard::new(
-            (0..n_stubs).map(u32::to_be_bytes).collect(),
+            (0..n_ties).map(u32::to_be_bytes).collect(),
             Some(Fingerprint::from([0xAA, 0xBB, 0xCC, 0xDD])),
             path,
             xpub(0x42),
@@ -159,14 +159,14 @@ mod tests {
 
     #[test]
     fn chunker_round_trips_a_small_real_card_n7() {
-        // 7 stubs keeps the bytecode short enough that n stays small (well
+        // 7 ties keeps the bytecode short enough that n stays small (well
         // under 11) while still exercising >1 chunk.
         real_card_round_trips_through_the_chunker(7);
     }
 
     #[test]
     fn chunker_round_trips_the_largest_real_card_n21() {
-        // 255 stubs is mk-codec's own encoder-side cap (`u8` stub count);
+        // 255 ties is mk-codec's own encoder-side cap (`u8` tie count);
         // r3 P-i measures this as n=21, the largest chunk count any real
         // `mk encode` invocation can produce.
         real_card_round_trips_through_the_chunker(255);

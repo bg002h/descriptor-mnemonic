@@ -35,20 +35,18 @@ pub fn run(
     // holder what they have. Same predicate and same body as the refusal --
     // only the disposition differs (`crate::parse::reuse`).
     crate::parse::reuse::check_descriptor(&descriptor, crate::parse::reuse::Disposition::Warn)?;
-    if let Some(note) = md_codec::validate::zero_delay_warning(&descriptor.tree) {
-        eprintln!("warning: {note}");
-    }
+    crate::output_advisory::emit_short_wait_warning(&descriptor, &mut std::io::stderr());
     let unres = descriptor.unresolved_origin_indices();
     let partial = !unres.is_empty();
 
     #[cfg(feature = "json")]
     if json {
-        use crate::format::json::{JsonDescriptor, SCHEMA};
+        use crate::format::json::SCHEMA;
         let mut obj = serde_json::Map::new();
         obj.insert("schema".into(), SCHEMA.into());
         obj.insert(
             "descriptor".into(),
-            serde_json::to_value(JsonDescriptor::from(&descriptor)).unwrap(),
+            crate::format::json::card_descriptor(&descriptor),
         );
         if let Some(v) = crate::origin_notes::unstated_json(&descriptor) {
             obj.insert("unstated_origins".into(), v);
@@ -65,7 +63,7 @@ pub fn run(
         println!("{}", serde_json::to_string_pretty(&obj).unwrap());
         // bh-md-M5 / bh-md-I8: the no-key warning (JSON path too) and the class note.
         crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());
-        crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
+        crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
         crate::output_advisory::emit_fingerprint_privacy_note(
             &descriptor,
             false,
@@ -104,18 +102,12 @@ pub fn run(
     // read miniscript. The decode side is where the audience least able to do
     // that is standing.
     //
-    // SAME PREDICATE AS F-599, not a second implementation: re-parse the
-    // rendered template WITHOUT `--experimental`. Failing there means the
-    // signature rule is what rejects it -- that flag relaxes exactly one rule.
-    // A template that parses cleanly says nothing, so this cannot become noise.
-    if crate::keyless_advisory::needs_no_key(&template) {
-        eprintln!(
-            "{}",
-            crate::keyless_advisory::render_keyless_warning(
-                &template,
-                crate::keyless_advisory::Verb::Decode
-            )
-        );
+    // A card on which every way to spend needs a signature gets no line, so
+    // this cannot become noise.
+    for line in
+        crate::keyless_advisory::card_warnings(&descriptor, crate::keyless_advisory::Verb::Decode)
+    {
+        eprintln!("{line}");
     }
     // THE ORIGINS, ON STDERR (F-219).
     //
@@ -141,7 +133,7 @@ pub fn run(
         crate::output_advisory::OutputClass::Template,
         &mut std::io::stderr(),
     );
-    crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
+    crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_fingerprint_privacy_note(
         &descriptor,
         false,
@@ -187,6 +179,7 @@ fn emit_origins_stderr(d: &md_codec::encode::Descriptor, w: &mut impl std::io::W
     let missing = crate::output_advisory::keyed_slots_without_origin(d);
     let unstated = crate::origin_notes::unstated_slots(d);
     let standard = crate::origin_notes::unstated_text(d).unwrap_or_default();
+    let left_out = crate::output_advisory::fingerprints_without_an_origin(d);
     for e in &expanded {
         if unstated.contains(&e.idx) {
             match e.fingerprint {
@@ -201,7 +194,10 @@ fn emit_origins_stderr(d: &md_codec::encode::Descriptor, w: &mut impl std::io::W
             continue;
         }
         if missing.contains(&e.idx) {
-            match e.fingerprint {
+            match e
+                .fingerprint
+                .filter(|_| left_out.iter().all(|(i, _)| *i != e.idx))
+            {
                 Some(fp) => {
                     let hex = crate::format::text::hex(&fp);
                     let _ = writeln!(out, "  @{}: [{hex}] (origin path not on the card)", e.idx);
@@ -256,16 +252,45 @@ fn emit_origins_stderr(d: &md_codec::encode::Descriptor, w: &mut impl std::io::W
     let empty_origin = expanded[0].origin_path.components.is_empty();
     // A card with an unknown field gets no command to run: it would be of
     // another wallet than the card's.
-    if one_origin && !empty_origin && d.tlv.unknown.is_empty() {
+    // Whether the template parses with or without `--experimental`; neither
+    // means `md address --template` would refuse it, so no command is printed.
+    let experimental = crate::format::text::descriptor_to_template(d)
+        .ok()
+        .and_then(|template| {
+            [false, true].into_iter().find(|&experimental| {
+                crate::parse::template::parse_template_ext(
+                    &template,
+                    &[],
+                    &[],
+                    experimental,
+                    crate::parse::reuse::Disposition::Refuse,
+                )
+                .is_ok()
+            })
+        });
+    let commandable = one_origin && !empty_origin && d.tlv.unknown.is_empty();
+    if let Some(experimental) = experimental.filter(|_| commandable) {
+        // `h`, not `'`, and quotes round the blanks: a shell takes the marks
+        // out of an unquoted path or template.
         let mut path = String::from("m");
         for c in &expanded[0].origin_path.components {
-            let _ = write!(path, "/{}{}", c.value, if c.hardened { "'" } else { "" });
+            let _ = write!(path, "/{}{}", c.value, if c.hardened { "h" } else { "" });
+        }
+        let mut flags = String::new();
+        if experimental {
+            flags.push_str(" --experimental");
+        }
+        // Coin type 1h: test-network keys, and the card names no network.
+        if <bitcoin::bip32::DerivationPath as std::str::FromStr>::from_str(&path)
+            .is_ok_and(|p| crate::coin_type::coin_type(&p) == Some(1))
+        {
+            flags.push_str(" --network '<testnet|signet|regtest>'");
         }
         let _ = writeln!(
             out,
             "note: the template above does NOT carry the origin. Verbs that resolve a \
-             non-canonical wrapper need it:\n      md address --template <the line above> \
-             --key @i=<xpub> --path {path}"
+             non-canonical wrapper need it:\n      md address --template '<the line above>' \
+             --key '@i=<xpub>' --path {path}{flags}"
         );
     }
     let _ = w.write_all(out.as_bytes());

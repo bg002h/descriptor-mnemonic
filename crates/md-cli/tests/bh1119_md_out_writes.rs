@@ -430,9 +430,8 @@ fn o15_stdio_alias_onto_a_file_names_no_state() {
     assert_eq!(std::fs::read_to_string(&sfile).unwrap(), "OLD BACKUP\n");
 }
 
-const MK1_C1: &str = "mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad";
-const MK1_C2: &str =
-    "mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u";
+const MK1_C1: &str = "mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw";
+const MK1_C2: &str = "mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n";
 
 /// MD-12 (a): `md encode --in /dev/stdin --out t.txt < t.txt` refuses and leaves the file as it was
 /// (macOS does not resolve `/dev/stdin` by path, so only a descriptor comparison catches it).

@@ -93,25 +93,45 @@ pub struct DecodedCard {
     /// construction site still sets it to `None` until step 4 wires the
     /// real ordinal.
     pub ordinal: Option<u32>,
+    /// Where the card's first string stands among the strings given (after
+    /// step 1). The cards themselves stand in set-id order; the refusal of more
+    /// cards than places lists them in the order given.
+    pub given: usize,
 }
 
 impl DecodedCard {
-    /// `set-id (stub …)` / `set-id#k (stub …)` — the identifier pair every
-    /// A4/B1 message names a card by. Stubs are joined with `,` when a card
-    /// declares several. SPEC §4: a collided card's ordinal is part of its
-    /// name everywhere a card is named, so this one function is the single
-    /// source every A3/A4/A5/B1 message renders through.
-    pub fn label(&self) -> String {
-        let stubs: Vec<String> = self
-            .card
-            .policy_id_stubs
-            .iter()
-            .map(|s| crate::format::text::hex(s))
-            .collect();
+    /// `75d4f` / `75d4f#1`: how every text names a card. SPEC §4: a collided
+    /// card's ordinal is part of its name everywhere a card is named.
+    pub fn name(&self) -> String {
         match self.ordinal {
-            Some(k) => format!("{}#{k} (stub {})", self.set_id, stubs.join(",")),
-            None => format!("{} (stub {})", self.set_id, stubs.join(",")),
+            Some(k) => format!("{}#{k}", self.set_id),
+            None => self.set_id.to_string(),
         }
+    }
+
+    /// The wallets the card names, joined by `, `; empty for an untied card.
+    pub fn ties(&self) -> String {
+        self.card
+            .wallet_ties
+            .iter()
+            .map(|t| crate::format::text::hex(t))
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
+    /// `names 7cb27ebf` / `names no wallet`.
+    pub fn names_phrase(&self) -> String {
+        if self.card.wallet_ties.is_empty() {
+            "names no wallet".to_string()
+        } else {
+            format!("names {}", self.ties())
+        }
+    }
+
+    /// The name with the wallets the card names, for the refusals that list
+    /// cards: `75d4f (names 7cb27ebf)`.
+    pub fn label(&self) -> String {
+        format!("{} ({})", self.name(), self.names_phrase())
     }
 }
 
@@ -235,20 +255,6 @@ pub fn group_key_of(s: &str, position: usize) -> Result<(GroupId, Option<ChunkIn
         ),
         _ => (GroupId::Single(position), None),
     })
-}
-
-/// The group key of ONE mk1 string, read in isolation.
-///
-/// Exact for the chunked form (the id is on the wire). A single-string card
-/// has no such field, so this reports `Single(0)` for one; that fallback is
-/// only meaningful inside a whole [`decode_cards`] run, where the position
-/// is real.
-// Used by the vector rows that build a card subset by GROUP rather than by
-// guessing which lines belong to a card (V-UNFILLED, V-CE1). The pipeline
-// itself calls `group_key_of` with a real position.
-#[cfg(test)]
-pub fn group_id_of(s: &str) -> Result<GroupId, CliError> {
-    group_key_of(s, 0).map(|(g, _)| g)
 }
 
 /// R5's classification of a FAILED chunked group (SPEC contract 7 / plan P3).
@@ -477,14 +483,17 @@ pub fn decode_cards(
     // Step 2. Per-string chunk headers are retained (R5 — pre-P3 this
     // discarded chunk_index/total_chunks the moment the group key was read).
     let mut groups: BTreeMap<GroupId, Vec<(String, Option<ChunkInfo>)>> = BTreeMap::new();
+    let mut first_at: BTreeMap<GroupId, usize> = BTreeMap::new();
     for (position, s) in deduped.iter().enumerate() {
         let (key, info) = group_key_of(s, position)?;
+        first_at.entry(key).or_insert(position);
         groups.entry(key).or_default().push((s.clone(), info));
     }
     // Step 3.
     let mut cards = Vec::with_capacity(groups.len());
     let mut partition_notes: Vec<PartitionNote> = Vec::new();
     for (set_id, group) in groups {
+        let given = first_at[&set_id];
         // SPEC §1 (mk1-only; documented adjacent to `dedupe_strings` above,
         // not inside it — that function also serves md1). Collapses pieces
         // that canonicalise to the SAME `(chunk_set_id, total_chunks,
@@ -525,6 +534,7 @@ pub fn decode_cards(
                                     set_id,
                                     card,
                                     ordinal: Some(i as u32 + 1),
+                                    given,
                                 });
                             }
                             partition_notes.push(PartitionNote {
@@ -559,6 +569,7 @@ pub fn decode_cards(
             set_id,
             card,
             ordinal: None,
+            given,
         });
     }
     Ok((cards, partition_notes))
@@ -573,24 +584,6 @@ pub fn decode_cards(
 fn derived_chunk_set_id(card: &KeyCard) -> Option<u32> {
     let bytecode = card.canonical_payload_bytes().ok()?;
     Some(mk_codec::derive_chunk_set_id(&bytecode))
-}
-
-/// One past the highest cosigner slot a bundle can stamp: md1 holds at most
-/// 32 keys (md-codec `KeyCountOutOfRange` outside `1..=32`), so slots are
-/// `0..=31` and the XOR touches the low five bits only.
-const BUNDLE_SLOT_LIMIT: u32 = 32;
-
-/// `true` when `declared` is the toolkit's bundle id for `card` (mk BIP "Note
-/// (toolkit slot-XOR)"): the leading 20 bits of the card's FIRST
-/// policy_id_stub, XOR a cosigner slot below [`BUNDLE_SLOT_LIMIT`].
-/// `mnemonic bundle` stamps that id on purpose, so it is not a mismatch to
-/// warn about.
-fn is_bundle_stamped(declared: u32, card: &KeyCard) -> bool {
-    let Some(s) = card.policy_id_stubs.first() else {
-        return false;
-    };
-    let base = ((s[0] as u32) << 12) | ((s[1] as u32) << 4) | ((s[2] as u32) >> 4);
-    (declared ^ base) < BUNDLE_SLOT_LIMIT
 }
 
 /// R2/R6 frozen warning wording (SPEC "Behavior contracts" §2, byte-identical
@@ -647,7 +640,7 @@ pub fn seat_notes(cards: &[DecodedCard], ap_notes: &[PartitionNote]) -> Vec<Stri
         let Some(derived) = derived_chunk_set_id(&c.card) else {
             continue;
         };
-        if declared != derived && !is_bundle_stamped(declared, &c.card) {
+        if declared != derived {
             out.push(chunk_set_id_mismatch_warning(declared, derived));
         }
     }
@@ -805,7 +798,7 @@ mod tests {
         labels.sort();
         assert_eq!(
             labels,
-            vec!["12345#1 (stub 5b48af35)", "12345#2 (stub 5b48af35)"]
+            vec!["12345#1 (names 5b48af35)", "12345#2 (names 5b48af35)"]
         );
         // Origins are preserved from each physical card, whichever ordinal
         // it landed on -- one is 0'/2', the other 1'/2'.
@@ -914,10 +907,10 @@ mod tests {
     #[test]
     fn row1_canonical_collision_two_cards_seat_with_ap1_note() {
         let strings: Vec<String> = [
-            "mk1qpzyg3pqqsq4kj90x9eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5x94fvrdwgu6g0lq",
-            "mk1qpzyg3pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99lqmcdjwej7x7ylmk0lq",
-            "mk1qpzyg3pqqsq4kj90xxux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj76samqgd9kc0zqu",
-            "mk1qpzyg3ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruvy26n2gd25y20mx4xyg",
+            "mk1ppzyg3pqpcq4kj90x9eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp55d780zc23nw5e58",
+            "mk1ppzyg3pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xnayw6226p2ezp5rsgta",
+            "mk1ppzyg3pqpcq4kj90xxux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjvjmncpafuevn5tm",
+            "mk1ppzyg3ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7r78xv8q95d5d085nayqx9",
         ]
         .iter()
         .map(|s| s.to_string())
@@ -941,7 +934,7 @@ mod tests {
         labels.sort();
         assert_eq!(
             labels,
-            vec!["11111#1 (stub 5b48af31)", "11111#2 (stub 5b48af31)"]
+            vec!["11111#1 (names 5b48af31)", "11111#2 (names 5b48af31)"]
         );
         // Physically distinct cards, not one card counted twice.
         assert_ne!(cards[0].card.xpub, cards[1].card.xpub);
@@ -952,7 +945,7 @@ mod tests {
     #[test]
     fn r5_incomplete_one_of_two_chunks_classifies_as_incomplete() {
         let strings = vec![
-            "mk1qpxvenpqqsq4kj90xdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5drdl5w8ame3clux"
+            "mk1ppxvenpqpcq4kj90xdeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5ltx3h0jezk9yfhp"
                 .to_string(),
         ];
         let err = decode_cards(&strings).unwrap_err();
@@ -977,9 +970,9 @@ mod tests {
     #[test]
     fn r5_terminal_cross_chunk_hash_mismatch_classifies_as_terminal() {
         let strings = vec![
-            "mk1qpyg3zpqqsq4kj90xfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5fkjjqxnyhx4glde"
+            "mk1ppyg3zpqpcq4kj90xfeutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5m7eur8xqwfp5fx7"
                 .to_string(),
-            "mk1qpyg3zppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rlhgvt7a4x7n4h7uagdls".to_string(),
+            "mk1ppyg3zppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rlhgvt7a9vclku58c99xp".to_string(),
         ];
         let err = decode_cards(&strings).unwrap_err();
         let msg = err.to_string();
@@ -1010,9 +1003,9 @@ mod tests {
     #[test]
     fn r5_classification_order_prefers_merged_over_incomplete() {
         let strings = vec![
-            "mk1qpg3zyzqqsq4kj90x3eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7nkj6jsf2avy9zwj"
+            "mk1ppg3zyzqpcq4kj90x3eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7p7e533uwyrse594"
                 .to_string(),
-            "mk1qpg3zyzqqsq4kj90x3eutks2lcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrej0n5eghh0620cpg9jly68gp3qxjnv0ty9cpzm2edu5"
+            "mk1ppg3zyzqpcq4kj90x3eutks2lcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrej0n5eghh0620cpg9jly68gp3qxjpyy98yd9m579mhn"
                 .to_string(),
         ];
         let err = decode_cards(&strings).unwrap_err();
@@ -1031,39 +1024,19 @@ mod tests {
     // ─── Contract 6 -- R2/R6 seat warning ──────────────────────────────
 
     #[test]
-    fn is_bundle_stamped_window_is_xor_below_32() {
-        let mut card = decode_cards(&[
-            "mk1qpnxvepqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5fxwekt2hrvmq69e"
-                .to_string(),
-            "mk1qpnxvepp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlc7d38ev0su0k".to_string(),
-        ])
-        .unwrap()
-        .0
-        .remove(0)
-        .card;
-        card.policy_id_stubs = vec![[0xda, 0x7b, 0xa5, 0x11]];
-        let base = 0xda7ba_u32;
-        assert!(is_bundle_stamped(base, &card));
-        assert!(is_bundle_stamped(base ^ 31, &card));
-        assert!(!is_bundle_stamped(base ^ 32, &card));
-        card.policy_id_stubs.clear();
-        assert!(!is_bundle_stamped(base, &card));
-    }
-
-    #[test]
     fn csid_warning_fires_on_a_pinned_mismatch_and_is_silent_on_the_clean_twin() {
         // KEY1's V-USP card, re-minted with --chunk-set-id 0x99999 pinned
-        // (declared 99999 != content-derived 69f0e); KEY5's V-USP card,
-        // UNCHANGED (natural mint, declared == derived == decb1).
+        // (declared 99999 != content-derived e905f); KEY5's V-USP card,
+        // UNCHANGED (natural mint, declared == derived == 0512e).
         let pinned = vec![
-            "mk1qpnxvepqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5fxwekt2hrvmq69e"
+            "mk1ppnxvepqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnwmzjrfc7ql5rwjrp"
                 .to_string(),
-            "mk1qpnxvepp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlc7d38ev0su0k".to_string(),
+            "mk1ppnxvepp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9eraaq0t3nx4xk".to_string(),
         ];
         let clean = vec![
-            "mk1qpmm93pqqsq4kj90xkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5stuxqtzdn4uxkd"
+            "mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh"
                 .to_string(),
-            "mk1qpmm93ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl0vk8mlv7lzva7w6nage".to_string(),
+            "mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0".to_string(),
         ];
         let mut all = pinned.clone();
         all.extend(clean.clone());
@@ -1077,7 +1050,7 @@ mod tests {
         );
         assert_eq!(
             warnings[0],
-            chunk_set_id_mismatch_warning(0x99999, 0x69f0e),
+            chunk_set_id_mismatch_warning(0x99999, 0xe905f),
             "warning content is the frozen R2/R6 wording with the (declared, derived) pair"
         );
 
@@ -1095,7 +1068,7 @@ mod tests {
     /// drops the (declared, derived) pair or the remedy sentence fails here.
     #[test]
     fn csid_warning_wording_is_pinned_against_literals_not_the_function_itself() {
-        let w = chunk_set_id_mismatch_warning(0x99999, 0x69f0e);
+        let w = chunk_set_id_mismatch_warning(0x99999, 0xe905f);
         assert!(w.starts_with("warning:"), "{w}");
         assert!(
             w.contains(
@@ -1103,7 +1076,7 @@ mod tests {
             ),
             "{w}"
         );
-        assert!(w.contains("which computes 69f0e"), "{w}");
+        assert!(w.contains("which computes e905f"), "{w}");
         assert!(
             w.contains("diagnostics that name plates by id will call it 99999"),
             "{w}"
@@ -1173,7 +1146,7 @@ mod tests {
             .collect()
     }
 
-    /// Row 4 floor -- 3 cards, n=11, distinct stubs: seats within budget
+    /// Row 4 floor -- 3 cards, n=11, distinct ties: seats within budget
     /// (177,147 candidates, well under `PARTITION_DECODE_BOUND`).
     #[test]
     fn row4_floor_set_seats_three_cards_within_budget() {

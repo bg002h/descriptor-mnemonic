@@ -210,12 +210,14 @@ pub fn prove_route1(
 /// in mk-cli `cmd/encode.rs` (at depth 1 the xpub's parent is the master key),
 /// both @434d789. Drift fails closed; it is tracked by FOLLOWUPS
 /// `md-decompose-mk-admission-mirror` / `mk-record-admission-mirrored-in-md`.
+///
+/// Returns the tie that the printed `mk encode` line gives the cards.
 pub fn prove_route2(
     d: &Decomposition,
     fingerprints: &[String],
     experimental: bool,
     network: Network,
-) -> Result<(), String> {
+) -> Result<String, String> {
     // 1. the md half: no keys, no --network (mainnet default; keyless).
     let (md_half, _, _) = descriptor_for_mint(
         &d.template,
@@ -228,7 +230,7 @@ pub fn prove_route2(
     md_codec::validate::validate_relative_timelocks(&md_half.tree)
         .map_err(|e| md_encode_refuses(CliError::from(e)))?;
     let (md_cards, _) = mint_md1_cards(&md_half, false).map_err(md_encode_refuses)?;
-    let md_decoded = decode_minted(&md_cards).map_err(md_encode_refuses)?;
+    decode_minted(&md_cards).map_err(md_encode_refuses)?;
 
     // 2. mk-cli's record admission, rule (a) for every record, then (b).
     for (n, o) in d.occurrences.iter().enumerate() {
@@ -255,18 +257,25 @@ pub fn prove_route2(
         }
     }
 
-    // 3. one card per record, stubbed like `mk encode --from-md1-set`.
-    let id = md_codec::compute_wallet_descriptor_template_id(&md_decoded)
-        .map_err(|e| md_encode_refuses(CliError::from(e)))?;
-    let b = id.as_bytes();
-    let stub = [b[0], b[1], b[2], b[3]];
+    // 3. one card per record, tied as the printed `mk encode --tie` ties it:
+    //    to the wallet that the template makes with every key in its place.
+    let mut keyed = md_half.clone();
+    keyed.tlv.pubkeys = Some(
+        d.occurrences
+            .iter()
+            .enumerate()
+            .map(|(i, o)| (i as u8, crate::seat::compose::payload_of(&o.xpub)))
+            .collect(),
+    );
+    // A wallet without an address has no tie; step 4 then says why.
+    let ties: Vec<[u8; 4]> = md_codec::compute_wallet_tie(&keyed).into_iter().collect();
     let mut mk_strings: Vec<String> = Vec::new();
     for o in &d.occurrences {
         let Some((fp, path)) = &o.origin else {
             // Unreachable: origin-less keys refuse before any proof.
             return Err("mk encode refuses it: a record states no origin".to_string());
         };
-        let card = mk_codec::KeyCard::new(vec![stub], Some(*fp), path.clone(), o.xpub);
+        let card = mk_codec::KeyCard::new(ties.clone(), Some(*fp), path.clone(), o.xpub);
         let strings = mk_codec::encode(&card).map_err(|e| format!("mk encode refuses it: {e}"))?;
         let refs: Vec<&str> = strings.iter().map(String::as_str).collect();
         mk_codec::decode(&refs).map_err(|e| format!("mk encode refuses it: {e}"))?;
@@ -280,13 +289,17 @@ pub fn prove_route2(
         from_mk1: &mk_strings,
         seats: &[],
         network,
+        accept_tie_mismatch: false,
         cmd: "descriptor",
     })
     .map_err(md_refuses)?;
     let rendered =
         md_codec::to_miniscript_descriptor_multipath_with_network(&seating.descriptor, network)
             .map_err(|e| md_refuses(CliError::from(e)))?;
-    same_wallet(&rendered, &d.descriptor)
+    same_wallet(&rendered, &d.descriptor)?;
+    ties.first()
+        .map(|t| crate::format::text::hex(t))
+        .ok_or_else(|| "this wallet has no tie".to_string())
 }
 
 #[cfg(test)]

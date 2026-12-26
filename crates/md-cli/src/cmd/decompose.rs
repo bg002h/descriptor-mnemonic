@@ -161,7 +161,7 @@ fn key_block(d: &Decomposition) -> Vec<String> {
 /// hardened step. The `'\''` idiom — close, escaped quote, reopen — is the
 /// portable way out, and `emit_commands_route1_line_actually_runs` executes
 /// the result rather than eyeballing it.
-fn sh_quote(s: &str) -> String {
+pub(crate) fn sh_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
 
@@ -287,14 +287,21 @@ pub(crate) fn commands(
         fps.join(" \\\n  "),
         xflag
     ));
-    route2.push("cat > keys.txt <<'MDKEYS'".into());
-    route2.extend(d.occurrences.iter().map(|o| o.record.clone()));
-    route2.push("MDKEYS".into());
-    route2.push("mk encode --keys keys.txt --from-md1-set policy.md1".into());
+    // `printf`, not a here-document, which fish does not have.
+    let records: Vec<String> = d.occurrences.iter().map(|o| sh_quote(&o.record)).collect();
+    route2.push(format!(
+        "printf '%s\\n' \\\n  {} \\\n  > keys.txt",
+        records.join(" \\\n  ")
+    ));
 
     // 2.2 / 2.3: print a route only after proving it.
     let p1 = crate::decompose::prove::prove_route1(d, &key_args, &fp_args, experimental, network);
-    let p2 = crate::decompose::prove::prove_route2(d, &fp_args, experimental, network);
+    // The policy card of route 2 holds no key, and `mk` takes the wallet's name
+    // only from a card that holds every key or from `--tie`. All keys are here,
+    // so the line carries the tie.
+    let p2 = crate::decompose::prove::prove_route2(d, &fp_args, experimental, network).map(|tie| {
+        route2.push(format!("mk encode --keys keys.txt --tie {tie}"));
+    });
     let withheld = |n: u8, reason: &str| {
         format!("# ── route {n} withheld: {reason}; see `md decompose --emit template` ──")
     };

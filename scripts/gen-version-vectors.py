@@ -67,7 +67,8 @@ def split(x, n): k = -(-len(x) // n); return [x[i:i + k] for i in range(0, len(x
 MD = {"single": [("pkh", 'md1pqqgqpssfl2l33x0yhyr7'), ("taproot-unspendable", 'md1pqjtvyyy4qqxq7gpzrq3xnz9z8s4kmyv'), ("sh-wsh-multi", 'md1pqggqpsvyxppgq7zvtnska306s')],
       "sets": [("seven-leaves", ['md1pjjgmssq98fdsssj6tvyywtfdssj5kjmpp9ed9kzzwfd9kzzwed9kzz0fdyknln3e23wlfj8', 'md1pjjgmss8vyyljuqqczz9fnfghqqqqqx29fnff8qqqqqxv9fnffhqqqqqxwy8xc4yjngt7zap', 'md1pjjgmss2nxj5wqqqqqdq2nxj4wqqqqqdy2nxjkwqqqqqdfxd9wuqqqqq6cqtwlxzhpsjag84'])]}
 MR = {"single": [("single", 'mr1pqtz7g65x9ql27ejqpqggqpsfs2ye5hdsqyeeuqdlnd53qja4rke')], "sets": [("two-chunks", ['mr1pjvf9sgqypggyq74anyqq7xna00fvkpcny', 'mr1pjvf9sgxpqsqrqsuygv4yl6qpw9p4y6w']), ("four-chunks", ['mr1pj4vaqcqypvter2sc5ratmxgqyppqqxpxpgnxjakqqn88sqhs396gdsrcmlymxs2uzf9guswqpjf7ndwa70tqupl', 'mr1pj4vaqcxee2gq06nwep3s8tpk0tl2fxy6nz56stc9hqx5n0wjkqq5s9u93v9fg9jn6pw7vjcm9v9z8dlctdga4gu', 'mr1pj4vaqcf3hqzqcn7hpj4kuh0gyegac5wxz6z0l0syph3pk6v3p4yhmv4vk0u9hfkxjsnkw6k7x5rtqgaxhxcvua4', 'mr1pj4vaqcd8u95674pvrptyp32qlmm365heu9tpx8pnpdluwa44t5hgxcr0uqdvl4w4h4tgcc6lsq06t0gfv4dx0gw'])]}
-MK_CSID = ["mk1qpswajpqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k25gsrttm4zzk4z4",
+# A card as mk 0.23.0 and earlier wrote it: version 0 on the strings and in the content.
+MK_OLD = ["mk1qpswajpqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k25gsrttm4zzk4z4",
            "mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dh520sknslwyt0"]
 MT = ['mt1p9h8jqq9qqqqgqqqqqqqyqherdfykhhpey6z2cvafak8804qd7g0dl6v8ex9wr2cvky023skwkeud2229sax',
       'mt1p9h8jqq9qqphgdqqqqqqqq0mllllupyqj6vqqqqqqqqzcqpfsw7ph2rt5w54kt768636cls8zxg0najlzunp',
@@ -97,13 +98,6 @@ OLD = [
 # Rows of the stress test of 2026-12-23 (SPEC_versioning_v0_1.md sections 3 and 9), made by a second program.
 MORE = [
     ('mt1-version-2-short', 'mt1', 'version', ['mt1zv5azz4ktdn3s6'], 'mt1 version 2 is not one this release reads (it reads 1)', ''),
-    ('mk1-type-2', 'mk1', 'kind', ['mk1qzqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at336t3ja3duv7e'], 'mk1 type 2 is not one this release reads (it reads 0, 1)', ''),
-    ('mk1-type-31', 'mk1', 'kind', ['mk1qlqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2ata0xfp7ez9qwwp'], 'mk1 type 31 is not one this release reads (it reads 0, 1)', ''),
-    ('mk1-version-1-single', 'mk1', 'version', ['mk1pqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2atjv6029l4k48at'], 'mk1 version 1 is not one this release reads (it reads 0)', ''),
-    ('mk1-version-1-type-31', 'mk1', 'version', ['mk1plqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2atyz23vn2z49emw'], 'mk1 version 1 is not one this release reads (it reads 0)', ''),
-    ('mk1-single-content-version-1', 'mk1', 'mismatch', ['mk1qqpsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2atmtsmyrxwrac34'], 'mk1: the strings say version 0 and their content says version 1', ''),
-    ('mk1-version-1-content-version-1', 'mk1', 'version', ['mk1ppswajpqpsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kxx6uzgg04vyw338', 'mk1ppswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83lr53tdn9d09277hjevf5'], 'mk1 version 1 is not one this release reads (it reads 0)', ''),
-    ('mk1-content-version-1-reserved-3', 'mk1', 'mismatch', ['mk1qpswajpqpuq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kdg4pfzne9c32y22', 'mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83laerqt4jqxeeyjr72s5v'], 'mk1: the strings say version 0 and their content says version 1', ''),
     ('md1-content-version-0', 'md1', 'mismatch', ['md1pmx49qsqp8fdsssj6tvyywtfdssj5kjmpp9ed9kzzwfd9kzzwed9kzz0fdyly6sey9n5hvfk', 'md1pmx49qs8vyyljuqqczz9fnfghqqqqqx29fnff8qqqqqxv9fnffhqqqqqxwyw46yqmw0msqsg', 'md1pmx49qs2nxj5wqqqqqdq2nxj4wqqqqqdy2nxjkwqqqqqdfxd9wuqqqqq6cqzaahx7uhzn22u'], 'md1: the strings say version 1 and their content says version 0', ''),
     ('mr1-content-version-0', 'mr1', 'mismatch', ['mr1pekdasgqqpggyq74anyqq9mwpm3gqx0ns2', 'mr1pekdasgxpqsqrqsuygvudrzqv4wqz4ea'], 'mr1: the strings say version 1 and their content says version 0', ''),
     ('md1-content-version-31', 'md1', 'mismatch', ['md1pewsxqsra8fdsssj6tvyywtfdssj5kjmpp9ed9kzzwfd9kzzwed9kzz0fdyk47k4ezlck2h0', 'md1pewsxqs8vyyljuqqczz9fnfghqqqqqx29fnff8qqqqqxv9fnffhqqqqqxwyysjzwg3t7tfat', 'md1pewsxqs2nxj5wqqqqqdq2nxj4wqqqqqdy2nxjkwqqqqqdfxd9wuqqqqq6cqgc43gdrn8gr8l'], 'md1: the strings say version 1 and their content says version 31', ''),
@@ -117,7 +111,6 @@ MORE = [
     ('md1-field-1f-after-01', 'md1', 'field', ['md1pqqgqpss95r02m0h0l96muvadhwkj9ljp'], 'md1 field 0x1f is not one this release reads', ''),
     ('md1-repair-field-4', 'md1', 'repair', ['md1pqqgqpss3vqzny2rrs9t6fewgx2'], 'md1 field 0x04 is not one this release reads', 'md1pqqgqpss3vzzny2rrs9t6fewgx2'),
     ('mr1-carried-md1-version-2', 'mr1', 'version', ['mr1pqtz7g65x9ql27ejqzqggqpsfs2ye5hdsqyeeuqtf9hllgeg9cg5'], 'md1 version 2 is not one this release reads (it reads 1)', ''),
-    ('mk1-repair-type-5', 'mk1', 'repair', ['mk1q9qsq3zg3nqj4thnxaq5zg3vs7zqsrqqdtm9q0t6n5d949k'], 'mk1 type 5 is not one this release reads (it reads 0, 1)', 'mk1q9qsq3zg3ngj4thnxaq5zg3vs7zqsrqqdtm9q0t6n5d949k'),
     ('ms1-repair-1', 'ms1', 'repair', ['ms10entrspqqqqqqqqqqqqqpqqqqqqqqqqqqqnfqaa294cduns'], 'ms1 version 1 is not one this release reads (it reads 0)', 'ms10entrspqqqqqqqqqqqqqqqqqqqqqqqqqqqnfqaa294cduns'),
     ('ms1-repair-kind-5', 'ms1', 'repair', ['ms10entrsq5qqqqqqqqqqqqpqqqqqqqqqqqqqdz7tc6vdwpzzr'], 'ms1 kind 5 is not one this release reads (it reads 0, 2, 3)', 'ms10entrsq5qqqqqqqqqqqqqqqqqqqqqqqqqqdz7tc6vdwpzzr'),
     ('ms1-version-1-93-characters', 'ms1', 'version', ['ms10entrspqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqfudc74qfalc5u'], 'ms1 version 1 is not one this release reads (it reads 0)', ''),
@@ -129,9 +122,6 @@ MORE = [
     ('ms1-version-1-kind-5', 'ms1', 'version', ['ms10entrsp5qqqqqqqqqqqqqqqqqqqqqqqqqqxemxrn5c8ej06'], 'ms1 version 1 is not one this release reads (it reads 0)', ''),
     ('ms1-id-hash-version-1', 'ms1', 'version', ['ms10hashspqqqqqqqqqqqqqqqqqqqqqqqqqqqyqam3xllgwa28'], 'ms1 version 1 is not one this release reads (it reads 0)', ''),
     ('ms1-id-hash-kind-5', 'ms1', 'kind', ['ms10hashsq5qqqqqqqqqqqqqqqqqqqqqqqqqq6trd5kk87zrm5'], 'ms1 kind 5 is not one this release reads (it reads 0, 2, 3)', ''),
-    ('mk1-type-9-with-chunk-of-another-set', 'mk1', 'kind', ['mk1qfswajpqqsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3k0p5avah3q7er54z', 'mk1qp2sepppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg837pmkf3dqrt20wh5pskn0'], 'mk1 type 9 is not one this release reads (it reads 0, 1)', ''),
-    ('mk1-type-9-three-symbols', 'mk1', 'kind', ['mk1qfqfs38stz98yptr'], 'mk1 type 9 is not one this release reads (it reads 0, 1)', ''),
-    ('mk1-content-version-1-hash-wrong', 'mk1', 'any', ['mk1qpswajpqpsq3zg3ngj4thnxaq5zg3vs7zqsrqqdt4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4vp3kul5z2pwpyd2vl7p', 'mk1qpswajppsnz4v7cjv3qfjhf76k4t5pt96u0psdrqfqvll8qh7h5athg83uqqqqqqtxv04674qqcrn'], '', ''),
     ('md1-content-version-2-chunk-flag', 'md1', 'mismatch', ['md1pusakqsqt8fdsssj6tvyywtfdssj5kjmpp9ed9kzzwfd9kzzwed9kzz0fdyy6dgvnk52c0t3', 'md1pusakqs8vyyljuqqczz9fnfghqqqqqx29fnff8qqqqqxv9fnffhqqqqqxwy4p5ct8e55s6u6', 'md1pusakqs2nxj5wqqqqqdq2nxj4wqqqqqdy2nxjkwqqqqqdfxd9wuqqqqq6cqefntdztvdnsxw'], 'md1: the strings say version 1 and their content says version 2', ''),
     ('mr1-content-version-2-chunk-flag', 'mr1', 'mismatch', ['mr1p6c7tqgq2pggyq74anyqqd7e90qfjcr8s6', 'mr1p6c7tqgxpqsqrqsuygvtfd97wd7a0s67'], 'mr1: the strings say version 1 and their content says version 2', ''),
     ('md1-content-version-2-other-set-id', 'md1', 'mismatch', ['md1p3ydzssqf8fdsssj6tvyywtfdssj5kjmpp9ed9kzzwfd9kzzwed9kzz0fdys87rwfzw7aceq', 'md1p3ydzss8vyyljuqqczz9fnfghqqqqqx29fnff8qqqqqxv9fnffhqqqqqxwyp7s60hyc9k698', 'md1p3ydzss2nxj5wqqqqqdq2nxj4wqqqqqdy2nxjkwqqqqqdfxd9wuqqqqq6cqdkhffjkqu4sln'], 'md1: the strings say version 1 and their content says version 2', ''),
@@ -161,16 +151,43 @@ def main():
     c = MR["sets"][0][1]; j = b"".join(octets(bits(unwrap(y))[38:][: (len(bits(unwrap(y))) - 38) // 8 * 8]) for y in c)
     j2 = bytes([2 << 3 | j[0] & 7]) + j[1:]; csid = top20(hashlib.sha256(b"mr1/chunks" + j2).digest())
     row("mr1-content-version-2", "mr1", "mismatch", set38("mr", j2, csid, split(j2, len(c))), mix("mr1", 1, 2))
-    # mk1: string header [version][type] unchanged; content byte [version:5][fingerprint:1][0][0]
-    family("mk1", [], [("set", MK_CSID)], 0)
-    h = [unwrap(y) for y in MK_CSID]; hd = [y[:8] for y in h]; fr = [octets(bits(y[8:])[: len(bits(y[8:])) // 8 * 8]) for y in h]
-    stream = b"".join(fr); body, tail = stream[:-4], stream[-4:]; assert hashlib.sha256(body).digest()[:4] == tail
-    def mk(byte):
-        z = bytes([byte]) + body[1:]; z += hashlib.sha256(z).digest()[:4]; cid = top20(hashlib.sha256(z[:-4]).digest()); cs = [cid >> 15 & 31, cid >> 10 & 31, cid >> 5 & 31, cid & 31]
-        return [wrap("mk", a[:2] + cs + a[6:] + syms(frombytes(p))) for a, p in zip(hd, (z[: len(fr[0])], z[len(fr[0]):]))]
-    assert mk(body[0])[0][:2] == "mk"
-    for v in range(1, 32): row(f"mk1-content-version-{v}", "mk1", "mismatch", mk(v << 3 | body[0] & 4), mix("mk1", 0, v))
-    for r in (1, 2, 3): row(f"mk1-content-reserved-{r}", "mk1", "reserved", mk(body[0] | r), "mk1: reserved bits are not 0")
+    # mk1: string header [version][type] unchanged; content byte [version:5][fingerprint:1][tie:1][0]
+    # (SPEC_mk1_optional_wallet_tie_v0_4.md F1 to F5). The version 0 card gives the fields.
+    old = b"".join(octets(bits(d[8:])[: len(bits(d[8:])) // 8 * 8]) for d in map(unwrap, MK_OLD))[:-4]
+    assert old[:2] == bytes([4, 1]) and len(old) == 84
+    tie, rest, nofp = old[2:6], old[6:], old[10:]
+    def content(b, ties): return bytes([b]) + (bytes([len(ties)]) + b"".join(ties) if b >> 1 & 1 else b"") + (rest if b >> 2 & 1 else nofp)
+    def mk(v, z, tail=None, csid=None):
+        h = hashlib.sha256(z).digest(); x = z + (tail or h[:4]); n = top20(h) if csid is None else csid; k = -(-len(x) // 53)
+        return [wrap("mk", [v, 1] + [n >> q & 31 for q in (15, 10, 5, 0)] + [k - 1, i] + syms(frombytes(x[53 * i: 53 * i + 53]))) for i in range(k)]
+    def mk_single(v, t, z): return wrap("mk", [v, t] + syms(frombytes(z)))
+    assert mk(0, old) == MK_OLD
+    card = content(0x0e, [tie]); other = bytes([0x22, 0x22, 0x33, 0x44]); short = card[:40]
+    family("mk1", [], [("set", mk(1, card))], 1)
+    row("mk1-ok-tied-no-fingerprint", "mk1", "ok", mk(1, content(0x0a, [tie])))
+    row("mk1-ok-untied", "mk1", "ok", mk(1, content(0x0c, [])))
+    row("mk1-ok-untied-no-fingerprint", "mk1", "ok", mk(1, content(0x08, [])))
+    row("mk1-ok-two-ties", "mk1", "ok", mk(1, content(0x0e, [tie, other])))
+    row("mk1-ok-255-ties", "mk1", "ok", mk(1, content(0x0e, [bytes([i, 1, 2, 3]) for i in range(255)])))
+    for n, z in (("tied", content(0x0e, [])), ("tied-no-fingerprint", content(0x0a, []))):
+        row(f"mk1-tie-count-0-{n}", "mk1", "tie", mk(1, z), "mk1: the card says that it names a wallet, and names none")
+    for n, t in (("descending", [other, tie]), ("twice", [tie, tie]), ("last-two-descending", [tie, bytes([0x33] * 4), other])):
+        row(f"mk1-ties-{n}", "mk1", "tie", mk(1, content(0x0e, t)), "mk1: the wallets on the card are not in order")
+    for v in range(32):
+        if v != 1: row(f"mk1-content-version-{v}", "mk1", "mismatch", mk(1, bytes([v << 3 | 6]) + card[1:]), mix("mk1", 1, v))
+    for b in (0x09, 0x0b, 0x0d, 0x0f): row(f"mk1-content-reserved-{b:02x}", "mk1", "reserved", mk(1, content(b, [tie])), "mk1: reserved bits are not 0")
+    def kind(t): return f"mk1 type {t} is not one this release reads (it reads 0, 1)"
+    for t in (2, 31): row(f"mk1-type-{t}", "mk1", "kind", [mk_single(1, t, short)], kind(t))
+    row("mk1-version-0-single", "mk1", "version", [mk_single(0, 0, old[:40])], refuse("mk1", 0, 1))
+    row("mk1-version-0-type-31", "mk1", "version", [mk_single(0, 31, old[:40])], refuse("mk1", 0, 1))
+    row("mk1-single-content-version-0", "mk1", "mismatch", [mk_single(1, 0, old[:40])], mix("mk1", 1, 0))
+    row("mk1-version-0-content-version-0", "mk1", "version", MK_OLD, refuse("mk1", 0, 1))
+    row("mk1-content-version-2-reserved-1", "mk1", "mismatch", mk(1, bytes([2 << 3 | 7]) + card[1:]), mix("mk1", 1, 2))
+    row("mk1-content-version-2-hash-wrong", "mk1", "any", mk(1, bytes([2 << 3 | 6]) + card[1:], bytes(4)))
+    one = mk_single(1, 5, short[:28]); row("mk1-repair-type-5", "mk1", "repair", [damage(one)], kind(5), one)
+    nine = unwrap(mk(1, card)[0]); nine[1] = 9
+    row("mk1-type-9-with-chunk-of-another-set", "mk1", "kind", [wrap("mk", nine), mk(1, card, csid=0x54321)[1]], kind(9))
+    row("mk1-type-9-three-symbols", "mk1", "kind", [wrap("mk", [1, 9, 9])], kind(9))
     family("mt1", [], [("set", MT)], 1)
     def ms(byte, rest): return wrap("ms", [A.index(q) for q in "0entrs"] + syms(frombytes(bytes([byte]) + rest)))
     def ms_t(tag, byte, rest): return wrap("ms", [A.index(q) for q in "0" + tag + "s"] + syms(frombytes(bytes([byte]) + rest)))

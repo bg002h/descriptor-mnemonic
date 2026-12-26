@@ -98,10 +98,10 @@ mod tests {
     // Reuse the shipped R5-classifier fixtures (input.rs) as ready-made
     // chunked strings rather than minting fresh ones for these micro-tests —
     // they are already pinned, decodable literals.
-    const CHUNK0_OF_11111: &str = "mk1qpzyg3pqqsq4kj90x9eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5x94fvrdwgu6g0lq";
-    const OTHER_CHUNK0_OF_11111: &str = "mk1qpzyg3pqqsq4kj90xxux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj76samqgd9kc0zqu";
+    const CHUNK0_OF_11111: &str = "mk1ppzyg3pqpcq4kj90x9eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp55d780zc23nw5e58";
+    const OTHER_CHUNK0_OF_11111: &str = "mk1ppzyg3pqpcq4kj90xxux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjvjmncpafuevn5tm";
     const CHUNK1_OF_11111: &str =
-        "mk1qpzyg3pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl99lqmcdjwej7x7ylmk0lq";
+        "mk1ppzyg3pp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xnayw6226p2ezp5rsgta";
 
     #[test]
     fn same_string_yields_equal_keys() {

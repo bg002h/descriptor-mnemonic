@@ -133,8 +133,9 @@ pub fn run(args: RepairArgs) -> Result<u8, CliError> {
                 eprintln!(
                     "md: repair: UNVERIFIED: this card is a single string, so nothing checks \
                      the correction a second time, and it can alias to a different valid card. \
-                     Verify the corrected card (for example `md verify <card> --template \
-                     <TEMPLATE>`) before trusting it."
+                     Verify the corrected card (for example `md verify {} --template \
+                     \"<TEMPLATE>\"`) before trusting it.",
+                    corrected[0]
                 );
                 Ok((Bits::of(REPAIRED) | UNVERIFIED).to_exit_code())
             } else {

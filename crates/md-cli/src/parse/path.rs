@@ -40,7 +40,9 @@ pub fn apply_path_override(
 ) -> Result<Vec<String>, CliError> {
     let mut replaced = Vec::new();
     if let Some(arg) = path {
-        let new = to_origin_path(Some(&parse_path(arg, network)?));
+        let parsed = parse_path(arg, network)?;
+        refuse_lost_marks(&parsed)?;
+        let new = to_origin_path(Some(&parsed));
         for i in 0..descriptor.path_decl.n {
             let old = match &descriptor.path_decl.paths {
                 PathDeclPaths::Shared(p) => p,
@@ -58,6 +60,62 @@ pub fn apply_path_override(
         descriptor.path_decl.paths = PathDeclPaths::Shared(new);
     }
     Ok(replaced)
+}
+
+/// A path typed without quotes loses its `'` marks to the shell, and what is
+/// left (`m/48/0/0/2`) reads as a good path of keys that no wallet has. The
+/// same rule as `mk encode` (mk-cli `cmd/path_mark.rs`): under a known purpose
+/// the steps down to the account (for 48 the script type) are hardened. A path
+/// written in the template is in quotes already and stays allowed.
+fn refuse_lost_marks(path: &DerivationPath) -> Result<(), CliError> {
+    use bitcoin::bip32::ChildNumber::{self, Hardened, Normal};
+    let steps: &[ChildNumber] = path.as_ref();
+    let Some(Normal { index: purpose } | Hardened { index: purpose }) = steps.first() else {
+        return Ok(());
+    };
+    let hardened = match purpose {
+        45 => 1,
+        48 => 4,
+        44 | 49 | 84 | 86 | 87 => 3,
+        _ => return Ok(()),
+    };
+    if !steps
+        .iter()
+        .take(hardened)
+        .any(|s| matches!(s, Normal { .. }))
+    {
+        return Ok(());
+    }
+    // `typed` is what md read; `meant` has the marks back.
+    let text = |hardened: usize, mark: char| -> String {
+        let step = |(i, s): (usize, &ChildNumber)| match s {
+            Normal { index } if i >= hardened => format!("/{index}"),
+            Normal { index } | Hardened { index } => format!("/{index}{mark}"),
+        };
+        steps.iter().enumerate().map(step).collect()
+    };
+    let read = text(0, 'h');
+    // A template takes `'` only.
+    let inline = text(0, '\'');
+    let (quoted, meant) = (text(hardened, '\''), text(hardened, 'h'));
+    // A mark lost from a step that no standard hardens leaves no trace.
+    let later = if steps[hardened.min(steps.len())..]
+        .iter()
+        .any(|s| matches!(s, Normal { .. }))
+    {
+        " The shell may have taken a ' from a later step too, which md cannot see: put back every \
+         mark that your wallet shows."
+    } else {
+        ""
+    };
+    Err(CliError::Input(format!(
+        "the path m{read} has no hardening mark on a step that has one in BIP-{purpose}, so md did \
+         not use it. A shell takes a ' away when the path is not in quotes. The path is probably \
+         m{meant}: run the same command with --path \"m{quoted}\" in quotes, or with --path \
+         m{meant}, which needs none.{later} If m{read} is right as it stands, leave --path out and \
+         write the path after each placeholder of the template, in double quotes \
+         (\"...@N{inline}/<0;1>/*...\")."
+    )))
 }
 
 /// Apply a `--path` override PER SLOT (SPEC P1's per-datum precedence,

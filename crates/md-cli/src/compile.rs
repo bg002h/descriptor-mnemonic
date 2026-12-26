@@ -112,6 +112,23 @@ fn canonical_tails(expr: &str) -> String {
     .into_owned()
 }
 
+/// A hash in a policy is 32 or 20 bytes of hex. `Policy<String>` takes any
+/// text for it and the template prints it back, so anything else is refused.
+fn hashes_are_hex(p: &miniscript::policy::concrete::Policy<String>) -> bool {
+    use miniscript::policy::concrete::Policy;
+    let hex = |s: &str, len: usize| s.len() == len && s.bytes().all(|b| b.is_ascii_hexdigit());
+    match p {
+        Policy::Sha256(h) => hex(h, 64),
+        Policy::Hash256(h) => hex(h, 64),
+        Policy::Ripemd160(h) => hex(h, 40),
+        Policy::Hash160(h) => hex(h, 40),
+        Policy::And(subs) => subs.iter().all(|s| hashes_are_hex(s)),
+        Policy::Or(subs) => subs.iter().all(|(_, s)| hashes_are_hex(s)),
+        Policy::Thresh(t) => t.iter().all(|s| hashes_are_hex(s)),
+        _ => true,
+    }
+}
+
 /// Compile a high-level Concrete-Policy expression to a BIP-388 wallet-policy
 /// template string. A bare `@N` is compiled as `@N/<0;1>/*`
 /// ([`canonical_tails`]).
@@ -153,20 +170,29 @@ pub fn compile_policy_to_template(
     let policy: Policy<String> = expr
         .parse()
         .map_err(|e| CompileError::Parse(format!("{e}")))?;
-    // Concrete policies store keys as opaque strings. Validate the whole
-    // key so placeholder substitution cannot leave a prefix or trailing
-    // residue in a successful template. Weights (e.g. 9@pk) are not keys.
+    // Concrete policies store keys as opaque strings, and the compiled
+    // template prints them back. Every key must be a whole placeholder: text
+    // left around one would ride into the template, and a key that is no
+    // placeholder may be a private key or seed words, which must reach no
+    // output. Neither refusal repeats what was typed. Weights (e.g. 9@pk) are
+    // not keys.
     use miniscript::ForEachKey;
     if !policy.for_each_key(|k| {
-        !k.contains('@')
-            || (k.starts_with('@')
-                && !k.contains(char::is_whitespace)
-                && crate::parse::template::lex_placeholders(k)
-                    .is_ok_and(|occurrences| occurrences.len() == 1))
+        k.starts_with('@')
+            && !k.contains(char::is_whitespace)
+            && crate::parse::template::lex_placeholders(k)
+                .is_ok_and(|occurrences| occurrences.len() == 1)
     }) {
         return Err(CompileError::Parse(
             "invalid key placeholder. Write @N, or @N with its path after it, for example \
              @0/48'/0'/0'/2'/<0;1>/*. Hardened steps end in ', and there is no white space."
+                .into(),
+        ));
+    }
+    if !hashes_are_hex(&policy) {
+        return Err(CompileError::Parse(
+            "invalid hash. sha256() and hash256() take 64 hex characters, ripemd160() and \
+             hash160() take 40."
                 .into(),
         ));
     }

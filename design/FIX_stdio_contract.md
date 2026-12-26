@@ -531,7 +531,7 @@ exit=2
 --- stderr
 md: codec error: wire-format version mismatch: got 2; accepted versions: 4, 8
 ### R7
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --verify-against - --network signet < c.txt
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --verify-against - --network signet < c.txt
 exit=2
 --- stdout
 --- stderr
@@ -552,7 +552,7 @@ note: key origins carried by this card (not shown in the template):
   @0: m
 note: stdout is a keyless descriptor template (no keys)
 ### R10
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 2>/dev/null > k.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet < k.txt 2>&1 >/dev/null | grep -c 'SPEND-EQUAL'
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 2>/dev/null > k.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet < k.txt 2>&1 >/dev/null | grep -c 'SPEND-EQUAL'
 exit=0
 --- stdout
 1
@@ -630,7 +630,7 @@ exit=1
 
 Session terminated, killing shell... ...killed.
 ### R26
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; sleep 7 | timeout 5 script -qfec 'md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --verify-against FILE.)'
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; sleep 7 | timeout 5 script -qfec 'md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet' /dev/null | tr -d '\r' | grep -c -x -F 'md: reading the md1 strings, one per line, from stdin — end with Ctrl-D. (Or give it with --verify-against FILE.)'
 exit=1
 --- stdout
 0
@@ -738,13 +738,13 @@ exit=0
 [73c5da0a/84'/1'/0']tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M
 --- stderr
 ### R36
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '\xef\xbb\xbf%s\n%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '\xef\xbb\xbf%s\n%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1
 exit=2
 --- stdout
 --- stderr
 md: seating refused: the --from-mk1-file file: line 1 is not an mk1 string (it does not start with mk1). Blank lines and `#` comments are skipped; anything else is refused rather than ignored.
 ### O36
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1
 exit=0
 --- stdout
 md1fkwsupqpqpm6j8pqqxqqks883w6pg25zpu3ssr0mjvzcsa5rf5sfn48qvmn2cutt
@@ -758,13 +758,13 @@ note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl
 note: stdout is watch-only — public keys only, cannot spend
 warning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.
 ### R37
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '\xef\xbb\xbf%s\n%s\n' "$C1" "$C2" | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --network signet --emit md1
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '\xef\xbb\xbf%s\n%s\n' "$C1" "$C2" | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --network signet --emit md1
 exit=2
 --- stdout
 --- stderr
 md: seating refused: --from-mk1-file -: line 1 is not an mk1 string (it does not start with mk1). Blank lines and `#` comments are skipped; anything else is refused rather than ignored.
 ### O37
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n%s\n' "$C1" "$C2" | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --network signet --emit md1
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n%s\n' "$C1" "$C2" | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file - --network signet --emit md1
 exit=0
 --- stdout
 md1fkwsupqpqpm6j8pqqxqqks883w6pg25zpu3ssr0mjvzcsa5rf5sfn48qvmn2cutt
@@ -778,13 +778,13 @@ note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl
 note: stdout is watch-only — public keys only, cannot spend
 warning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.
 ### R38
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 2>/dev/null > k.txt; { printf '\xef\xbb\xbf'; cat k.txt; } | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet 2>&1 >/dev/null | head -n 1
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 2>/dev/null > k.txt; { printf '\xef\xbb\xbf'; cat k.txt; } | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet 2>&1 >/dev/null | head -n 1
 exit=0
 --- stdout
 md: --verify-against -: read from stdin (`-` is stdin), but its content did not decode: codex32 decode error: string does not start with HRP md1
 --- stderr
 ### O38
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 2>/dev/null > k.txt; cat k.txt | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet 2>&1 >/dev/null | head -n 1
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 2>/dev/null > k.txt; cat k.txt | md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --verify-against - --network signet 2>&1 >/dev/null | head -n 1
 exit=0
 --- stdout
 md: --verify-against: SPEND-EQUAL — same template structure, per-slot key values and per-slot use-site paths. Origin metadata (fingerprints, key origins, path declaration) is excluded from this comparison: it is seating/signing guidance, not script content.
@@ -837,7 +837,7 @@ a file ./- exists
 --- stderr
 note: stdout is a keyless descriptor template (no keys)
 ### R52
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out -; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out -; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
 exit=0
 --- stdout
 a file ./- exists
@@ -849,7 +849,7 @@ note: address 0 (chain 0, index 0) is tb1q6rz28mcfaxtmd6v789l9rrlrusdprr9pqcpvkl
 note: stdout is watch-only — public keys only, cannot spend
 warning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.
 ### O52
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1; rc=$?; test -e ./- && echo 'a file ./- exists'; exit $rc
 exit=0
 --- stdout
 md1fkwsupqpqpm6j8pqqxqqks883w6pg25zpu3ssr0mjvzcsa5rf5sfn48qvmn2cutt
@@ -945,7 +945,7 @@ note: stdout is a keyless descriptor template (no keys)
 l.txt is still a link
 --- stderr
 ### R67
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; printf old > o.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out o.txt 2>&1 >/dev/null | head -n 2
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; printf old > o.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out o.txt 2>&1 >/dev/null | head -n 2
 exit=0
 --- stdout
 chunk-set-id: 0xb3a1c
@@ -991,7 +991,7 @@ md1yqpqqxqq8xtwhw4xwn4qh
 note: stdout is a keyless descriptor template (no keys)
 --- stderr
 ### R73
-$ C1=mk1qpvlpnpqqsq52a6af4eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpmsxy8ykt3v3a2gaad; C2=mk1qpvlpnpp3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysk3nux0vh63w4ulvfs3d7u; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out c.txt; rc=$?; wc -l < c.txt; exit $rc
+$ C1=mk1ppync0pqp3eutks2zvzrtp70pm6trteu3ssr0mjvzcsa5rf53k63zcmsnf3z6rfg8rw7dkzpn3glvvquvgpm3rs0hclkgf9ms44m7hdspckw; C2=mk1ppync0ppvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysksj0p7rseahka905ygx0n; printf '%s\n' "$C1" "$C2" > c.txt; md descriptor md1yqpqqxqq8xtwhw4xwn4qh --from-mk1-file c.txt --network signet --emit md1 --out c.txt; rc=$?; wc -l < c.txt; exit $rc
 exit=8
 --- stdout
 2

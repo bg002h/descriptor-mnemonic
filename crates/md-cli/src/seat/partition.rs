@@ -240,7 +240,7 @@ pub fn partition(strings: &[&str]) -> Outcome {
 /// (supply) order, making `#<k>` supply-order dependent, the one thing
 /// SPEC §4 exists to prevent. The key is `KeyCard::canonical_payload_bytes`,
 /// the same bytes as `encode_bytecode` for every card that function takes.
-/// It runs the structural checks only (non-empty stubs, `depth == path
+/// It runs the structural checks only (at most 255 ties, `depth == path
 /// length`, path <= `MAX_PATH_COMPONENTS`), not the key-origin rules, which
 /// an old card that `mk_codec::decode` still reads can fail. Unreachable
 /// through the real pipeline: every card here already round-tripped through
@@ -411,8 +411,8 @@ mod tests {
         // have ZERO pieces. SPEC row 6.
         reset_decode_calls();
         let strings = [
-            "mk1qpg3zyzqqsq4kj90x3eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7nkj6jsf2avy9zwj",
-            "mk1qpg3zyzqqsq4kj90x3eutks2lcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrej0n5eghh0620cpg9jly68gp3qxjnv0ty9cpzm2edu5",
+            "mk1ppg3zyzqpcq4kj90x3eutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7p7e533uwyrse594",
+            "mk1ppg3zyzqpcq4kj90x3eutks2lcztpqyqsqygpqyqsqyg9qyqsqyg9qyqsqyqfz9jrej0n5eghh0620cpg9jly68gp3qxjpyy98yd9m579mhn",
         ];
         match partition(&strings) {
             Outcome::NoPartition => {}
@@ -691,7 +691,7 @@ mod tests {
     /// mk-codec's fixed 53-byte fragment size.
     fn real_card_at_exact_chunk_count(
         chunk_set_id: u32,
-        n_stubs: u32,
+        n_ties: u32,
         seed: u8,
         target_total_chunks: u8,
     ) -> (KeyCard, Vec<String>) {
@@ -715,7 +715,7 @@ mod tests {
             chain_code: ChainCode::from([seed; 32]),
         };
         let card = KeyCard::new(
-            (0..n_stubs).map(u32::to_be_bytes).collect(),
+            (0..n_ties).map(u32::to_be_bytes).collect(),
             Some(Fingerprint::from([seed; 4])),
             path,
             xpub,
@@ -744,10 +744,10 @@ mod tests {
     /// M5. `encode_bytecode`'s error is unreachable through the real
     /// pipeline -- every card here already round-tripped through
     /// `mk_codec::decode`, which enforces every `encode_bytecode`
-    /// invariant (non-empty stubs, `depth == path length`, path <=
+    /// invariant (at most 255 ties, `depth == path length`, path <=
     /// `MAX_PATH_COMPONENTS`). This exercises the extracted
     /// `order_and_seat` directly on a hand-built invariant-violating card
-    /// (empty `policy_id_stubs`, which `encode_bytecode` itself rejects)
+    /// (a depth that is not the path's, which `encode_bytecode` itself rejects)
     /// to prove the fold closed the "silently default the order key"
     /// shape, rather than asserting an unreachable production scenario.
     #[test]
@@ -761,14 +761,14 @@ mod tests {
         let sk = SecretKey::from_slice(&[0x11u8; 32]).unwrap();
         let xpub = Xpub {
             network: NetworkKind::Main,
-            depth: 4,
+            depth: 3, // not the four components of the path below
             parent_fingerprint: Fingerprint::from([0xAA; 4]),
             child_number: ChildNumber::Hardened { index: 2 },
             public_key: PublicKey::from_secret_key(&secp, &sk),
             chain_code: ChainCode::from([0xAA; 32]),
         };
         let broken = KeyCard::new(
-            Vec::new(), // empty stubs: `encode_bytecode`'s own rejected shape
+            Vec::new(),
             Some(Fingerprint::from([0xAA; 4])),
             DerivationPath::from_str("48'/0'/0'/2'").unwrap(),
             xpub,

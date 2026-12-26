@@ -56,7 +56,7 @@ row a15 - decompose 'abandon.abandon.abandon.7.7.7'
 row a16 - decompose about
 row a17 - compose --wrapper wsh --scheme kofn-recovery,2of3,older=soonish
 # MDE-W5 chunk-set ids are public (I4); joined quotes (C1); numbers (I3).
-row a18 - descriptor md1pq2tvyyy4qqxppcg2qknq2zch3gh8kq9sffn3 --from-mk1 mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2 --from-mk1 mk1qpd8cwpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl995lpm5zlrp6yv6kc36tw --from-mk1 mk1qpmm93pqqsq4kj90xkux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnj5stuxqtzdn4uxkd --from-mk1 mk1qpmm93ppwyp4dfykwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7rl0vk8mlv7lzva7w6nage --seat '@0=69f0e#1'
+row a18 - descriptor md1pq2tvyyy4qqxppcg2qknq2zch3gh8kq9sffn3 --from-mk1 mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj --from-mk1 mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy --from-mk1 mk1ppq5fwpqpjux3r03q5zg3vs7llvu2xd8x2rk7av9gmew82jq5zap9302ynhp37ggd6z5u4emag0zr8gh9upnjugr26jfvp5dkukm2uh8meyh --from-mk1 mk1ppq5fwppwfkgg6fxyxetdcmythf4hsqzd3v879jprztejzs7ruz39mqsx93mnwpdgk6u0 --seat '@0=e905f#1'
 row c1 - descriptor "$C" --from-mk1 "$ZH"
 row c2 - descriptor "$C" --from-mk1 '1 1 1 1 1 1 1 1 1 1 1 4'
 row d1 - decompose '0 0 0 0 0 0 0 0 0 0 0 3'
@@ -71,7 +71,7 @@ row d8 - compose --wrapper wsh --spend-path 'q:w:e:r:t:y:u:i:o:p:a:s:d:f:g:h:j:k
 row d9 - compose --wrapper wsh --spend-path 'v:s:a:d:c:t:j:n:l:u:v:s:a:d:c:t:j:n:l:u:v:s:a:d:c:t:'
 # md-echo-key-split: a public key typed among a secret's numbers does not split them (K is the mk1
 # card of the md-cli seating fixtures, G the secp256k1 generator point, compressed).
-K=mk1qpd8cwpqqsq4kj90x4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5av5muuc0cmfrjw2
+K=mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj
 G=0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798
 row k1 - compose --wrapper wsh --spend-path "0c1e24e5 917779d2 $X 97e14d45 f14e1a1a"
 row k2 - decompose "0c1e24e5 917779d2 $G 97e14d45 f14e1a1a"

@@ -163,6 +163,50 @@ pub fn filled_in_verify_line(d: &Descriptor, filled: &[u8]) -> Option<String> {
     ))
 }
 
+/// The slots `md descriptor` prints with no `[fingerprint/path]`.
+pub fn slots_without_fingerprint(d: &Descriptor) -> Vec<u8> {
+    let fps = d.tlv.fingerprints.as_deref().unwrap_or_default();
+    (0..d.n)
+        .filter(|i| fps.iter().all(|(j, _)| j != i))
+        .collect()
+}
+
+/// `md descriptor`: the keys printed with no origin, and the way to write one.
+pub fn no_origin_text(slots: &[u8], from_card: bool, command: Option<&str>) -> String {
+    let slots = slots_text(slots);
+    let remedy = match command {
+        Some(command) => format!(
+            "To write the origins, run this with each key's master fingerprint in place of \
+             <8 hex>:\n  {command}"
+        ),
+        None => format!(
+            "To write an origin, {}give each of those keys as --key '@i=[<8 hex>/<path>]<xpub>'.",
+            if from_card {
+                "build the descriptor with --template and "
+            } else {
+                ""
+            }
+        ),
+    };
+    format!(
+        "warning: this descriptor carries NO key origins for {slots}, so no signer can match \
+         such a key to its own master fingerprint \u{2014} it will import and watch, but with \
+         those keys it cannot be signed. {remedy}"
+    )
+}
+
+/// `md descriptor --template`: the descriptor holds a path md chose.
+pub fn filled_in_descriptor_line(d: &Descriptor, filled: &[u8]) -> Option<String> {
+    let path = filled_path(d, filled)?.replace('\'', "h");
+    let slots = slots_text(filled);
+    Some(format!(
+        "warning: no path was given for {slots}, so md wrote the standard one for this script \
+         type, {path}, in the descriptor. md cannot tell from the key that it was derived there, \
+         and a signer will not find a key under a wrong path. If {slots} was derived elsewhere, \
+         run again with its own path: --key '@N=[<8 hex>/<path>]<xpub>', and without --path."
+    ))
+}
+
 /// Seating: the policy card states no path, and md writes the standard one.
 /// Seating admits a key card only at that path, so the key cards state it too.
 pub fn filled_in_seating_line(d: &Descriptor, filled: &[u8]) -> Option<String> {

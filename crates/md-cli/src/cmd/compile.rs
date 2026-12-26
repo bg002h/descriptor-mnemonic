@@ -13,6 +13,37 @@ pub fn run(
     let template =
         compile_policy_to_template(expr, ctx, unspendable_key).map_err(CliError::from)?;
 
+    // Read from the template's text: not every template parses as an md1 tree.
+    let older: std::collections::BTreeSet<u32> = template
+        .split("older(")
+        .skip(1)
+        .filter_map(|rest| rest.split(')').next()?.parse().ok())
+        .collect();
+    // A new wallet with a lock that does not wait is refused as `md encode`
+    // refuses it (BIP-68 reads the low 16 bits, and bit 22 for the unit).
+    if let Some(&v) = older.iter().find(|&&v| v & 0xffff == 0) {
+        if v & !(0xffff | (1 << 22)) != 0 {
+            return Err(md_codec::Error::RelativeTimelockTruncated {
+                written: v,
+                enforced: 0,
+                units: if v & (1 << 22) != 0 {
+                    "512-second units"
+                } else {
+                    "blocks"
+                },
+            }
+            .into());
+        }
+        let zero = md_codec::authoring::AuthoringError::ZeroDelay(v);
+        return Err(CliError::Refused(zero.to_string()));
+    }
+    for text in older
+        .iter()
+        .filter_map(|&v| crate::output_advisory::short_wait_text(v))
+    {
+        eprintln!("warning: {text} `md encode` refuses to make a card with it.");
+    }
+
     if let Ok(d) = crate::parse::template::parse_template(&template, &[], &[]) {
         if super::encode::check_over_non_key(&d.tree) {
             eprintln!(

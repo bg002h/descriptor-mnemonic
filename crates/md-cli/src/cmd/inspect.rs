@@ -36,9 +36,7 @@ pub fn run(
     // holder what they have. Same predicate and same body as the refusal --
     // only the disposition differs (`crate::parse::reuse`).
     crate::parse::reuse::check_descriptor(&descriptor, crate::parse::reuse::Disposition::Warn)?;
-    if let Some(note) = md_codec::validate::zero_delay_warning(&descriptor.tree) {
-        eprintln!("warning: {note}");
-    }
+    crate::output_advisory::emit_short_wait_warning(&descriptor, &mut std::io::stderr());
     let unres = descriptor.unresolved_origin_indices();
     let partial = !unres.is_empty();
 
@@ -64,14 +62,19 @@ pub fn run(
         Some(compute_wallet_policy_id(&descriptor)?)
     };
 
+    // T3: the four bytes by which a key card names this wallet. It takes every
+    // key and no path, so a partial card can have one. `Err` is a missing key
+    // or a wallet without a computable first address.
+    let tie = known.then(|| md_codec::compute_wallet_tie(&descriptor));
+
     #[cfg(feature = "json")]
     if json {
-        use crate::format::json::{JsonDescriptor, JsonHash, SCHEMA};
+        use crate::format::json::{JsonHash, SCHEMA};
         let mut obj = serde_json::Map::new();
         obj.insert("schema".into(), SCHEMA.into());
         obj.insert(
             "descriptor".into(),
-            serde_json::to_value(JsonDescriptor::from(&descriptor)).unwrap(),
+            crate::format::json::card_descriptor(&descriptor),
         );
         if let Some((md1, tpl)) = &ids {
             obj.insert(
@@ -89,6 +92,13 @@ pub fn run(
                 serde_json::to_value(JsonHash::from(pid)).unwrap(),
             );
         }
+        obj.insert(
+            "wallet_tie".into(),
+            match &tie {
+                Some(Ok(t)) => text::hex(t).into(),
+                _ => serde_json::Value::Null,
+            },
+        );
         if let Some(v) = crate::origin_notes::unstated_json(&descriptor) {
             obj.insert("unstated_origins".into(), v);
         }
@@ -103,7 +113,7 @@ pub fn run(
         }
         println!("{}", serde_json::to_string_pretty(&obj).unwrap());
         crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());
-        crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
+        crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
         crate::output_advisory::emit_fingerprint_privacy_note(
             &descriptor,
             false,
@@ -156,6 +166,7 @@ pub fn run(
             let missing = crate::output_advisory::keyed_slots_without_origin(&descriptor);
             let unstated = crate::origin_notes::unstated_slots(&descriptor);
             let standard = crate::origin_notes::unstated_text(&descriptor).unwrap_or_default();
+            let left_out = crate::output_advisory::fingerprints_without_an_origin(&descriptor);
             for e in &expanded {
                 let path = fmt_origin_path(&e.origin_path);
                 if unstated.contains(&e.idx) {
@@ -170,7 +181,10 @@ pub fn run(
                     continue;
                 }
                 if missing.contains(&e.idx) {
-                    match e.fingerprint {
+                    match e
+                        .fingerprint
+                        .filter(|_| left_out.iter().all(|(i, _)| *i != e.idx))
+                    {
                         Some(fp) => println!(
                             "  @{}: [{}] (origin path not on the card)",
                             e.idx,
@@ -203,9 +217,18 @@ pub fn run(
             text::fmt_policy_id_fingerprint(pid)
         );
     }
+    match &tie {
+        Some(Ok(t)) => println!("wallet-tie: {}", text::hex(t)),
+        Some(Err(md_codec::Error::WalletTieKeysMissing { .. })) => {
+            println!("wallet-tie: needs every key");
+        }
+        // Every key, but no address can be worked out from them; or a field
+        // this release does not know.
+        Some(Err(_)) | None => {}
+    }
     print_unknown_fields(&descriptor);
     crate::keyless_advisory::emit_card_advisories(&descriptor, &mut std::io::stderr());
-    crate::output_advisory::emit_missing_origin_warning(&descriptor, &mut std::io::stderr());
+    crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_fingerprint_privacy_note(
         &descriptor,
         false,

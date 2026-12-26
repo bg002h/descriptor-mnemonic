@@ -7,20 +7,16 @@ use std::process::Command;
 
 const POLICY: &str = "md1pq2tvywztsqrqsuy9p0prnchdq4hp5gmug33dtcpnanndjx";
 const TEST: &[&str] = &[
-    "mk1qpw6lfzqqsq6458qupeutks2lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8e7avzjpe5atps4cfpcj6s2kca4q7gqqtqkhwt8yyclw5",
-    "mk1qpw6lfzplesunlrnjptll5nqh65de99r8uezm0qrnv8x7mq3tu7rcgtc58kcfymtdkgfdkfztzyakqdlvrkhdmcg3gchvfk6vl67cxca96p3",
-    "mk1qpw6lfzzh62zyyks8vy89nm5y6",
-    "mk1qp7m9zzqqsq6458quzux3r03lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8eanas4md2c7u94j8ljjlpjz9mta0sacl8f8960vjj9qs",
-    "mk1qp7m9zzp7cf8yshs9snlhuctudr5y66qhkuf27granw7r5vp9plqehm88gr537y0t6xx44ksmgnrccnuf49rvsvyfpmlvutzvfyg6q4w3xp9",
-    "mk1qp7m9zzzegkhj7xxfljcfccg4u",
+    "mk1ppdqdlpqp3eutks2lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8e7avzjpe5atps4cfpcj6s2kca4q7flnpe878x0c558a5hqgryh7w",
+    "mk1ppdqdlppjptll5nqh65de99r8uezm0qrnv8x7mq3tu7rcgtc58kcfymtdkgfdkfztzyakqdlvrkhdmcg3gcksxlmk5e46qd3j0ddlnveu",
+    "mk1ppt05zpqpjux3r03lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8eanas4md2c7u94j8ljjlpjz9mta03asjwfp0qufyzle5qpda5v6v",
+    "mk1ppt05zpp9snlhuctudr5y66qhkuf27granw7r5vp9plqehm88gr537y0t6xx44ksmgnrccnuf49rvsvyfpm4h6pw3v2jdulm4x0qv3xjx",
 ];
 const MAIN: &[&str] = &[
-    "mk1qpvxz5zqqsq6458qupeutks2lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqfz9jr6avzjpe5atps4cfpcj6s2kca4q7g74httk7yjq5jx9q",
-    "mk1qpvxz5zplesunlrnjptll5nqh65de99r8uezm0qrnv8x7mq3tu7rcgtc58kcfymtdkgfdkfztzyakqdlvrkhdmcg3gckz48tht364ezmewxa",
-    "mk1qpvxz5zzs49dwuzu0k30lvxtnz",
-    "mk1qp9ydqzqqsq6458quzux3r03lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqfz9jrenas4md2c7u94j8ljjlpjz9mta0sej5fxwzd0vzywrp",
-    "mk1qp9ydqzp7cf8yshs9snlhuctudr5y66qhkuf27granw7r5vp9plqehm88gr537y0t6xx44ksmgnrccnuf49rvsvyfpmjjjcutcflff0f3ky9",
-    "mk1qp9ydqzzrgp3vszgqlatwzzzmc",
+    "mk1pp8fqqpqp3eutks2lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqfz9jr6avzjpe5atps4cfpcj6s2kca4q7flnpe878x7c8edv5lxnmdpy0",
+    "mk1pp8fqqppjptll5nqh65de99r8uezm0qrnv8x7mq3tu7rcgtc58kcfymtdkgfdkfztzyakqdlvrkhdmcg3gcn5sq92yrdcv8m66j3fhxnh",
+    "mk1ppvacppqpjux3r03lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqfz9jrenas4md2c7u94j8ljjlpjz9mta03asjwfp0qtyvw0tn765w9efe",
+    "mk1ppvacppp9snlhuctudr5y66qhkuf27granw7r5vp9plqehm88gr537y0t6xx44ksmgnrccnuf49rvsvyfpmkwuqhru8c989mq66mf6rcj",
 ];
 const KEYED_MD1: &[&str] = &[
     "md1phvarqcqypfds3cf2qqvzrss59uyw0za5zkux3r03zhqj2w4sc2uysufdg9tvw6s0ylesur0zv5snwdvvl3",
@@ -228,8 +224,8 @@ fn the_printed_remedies_seat() {
         // The printed network change alone must suffice, without an override.
         let policy = "md1pqpm6jzzqqvqlqvrt6fr6t3wd";
         let cards = &[
-            "mk1qpe9m4pqqsqsqqqqqpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qjt8k8r9fgxmzmht",
-            "mk1qpe9m4pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0yhwh6mr79jfqallmwff",
+            "mk1pp5duzpqp3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q7nzlkkvyrxqhaav3c8ckvw3",
+            "mk1pp5duzppd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nw3hsg5uw46qyr4qnykx2",
         ];
         let wrong = run_policy(policy, v, cards, Some("signet"), "wrong-net", &[]);
         assert_eq!(wrong.code, 8, "{}", wrong.stderr);
@@ -297,12 +293,12 @@ fn control_address_prefix_follows_the_network() {
 /// named would refuse the other card, a loop).
 #[test]
 fn mixed_kind_set_is_refused_under_every_network() {
-    const MIX_LINE: &str = "md: seating refused: --from-mk1 card 76be9 (stub aad0e0e0) holds a \
-testnet key but card 291a0 (stub aad0e0e0) holds a mainnet key, so no --network seats this set. \
+    const MIX_LINE: &str = "md: seating refused: --from-mk1 card 681bf (names no wallet) holds a \
+testnet key but card 67701 (names no wallet) holds a mainnet key, so no --network seats this set. \
 Replace the card minted on the wrong network.\n";
     for mixed in [
-        [TEST[0], TEST[1], TEST[2], MAIN[3], MAIN[4], MAIN[5]],
-        [MAIN[3], MAIN[4], MAIN[5], TEST[0], TEST[1], TEST[2]],
+        [TEST[0], TEST[1], MAIN[2], MAIN[3]],
+        [MAIN[2], MAIN[3], TEST[0], TEST[1]],
     ] {
         for v in VERBS {
             for net in [
@@ -322,14 +318,14 @@ Replace the card minted on the wrong network.\n";
 }
 
 /// The ruled texts, whole: `<id>` is the card's label (chunk-set id and
-/// stub, the id `--seat` takes) and the file spelling prints the same text.
+/// the wallet it names, the id `--seat` takes) and the file spelling prints the same text.
 /// stderr is that one line and nothing else.
 #[test]
 fn the_refusal_lines_are_the_ruled_texts() {
-    const T_LINE: &str = "md: seating refused: --from-mk1 card 76be9 (stub aad0e0e0): \
+    const T_LINE: &str = "md: seating refused: --from-mk1 card 5be82 (names no wallet): \
 its xpub is a testnet key, but --network says mainnet. \
 Re-run with `--network testnet`, `--network signet` or `--network regtest`.\n";
-    const M_LINE: &str = "md: seating refused: --from-mk1 card 291a0 (stub aad0e0e0): \
+    const M_LINE: &str = "md: seating refused: --from-mk1 card 3a400 (names no wallet): \
 its xpub is a mainnet key, but --network says regtest. Re-run with `--network mainnet`.\n";
     for v in [Verb::AddressCards, Verb::AddressFile] {
         assert_eq!(run(v, TEST, None, "x-t").stderr, T_LINE, "{v:?}");

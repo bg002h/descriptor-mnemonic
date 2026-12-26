@@ -13,22 +13,19 @@ const KB: &str = "tpubDFH9dgzveyD8zTbPUFuLrGmCydNvxehyNdUXKJAQN8x4aZ4j6UZqGfnqFr
 const KC: &str = "tpubDFH9dgzveyD94P86sEzUzWtd2wxFkUoK78rSBqSWyXNuFq46dy4HbPTEZEP4fbSY4L5Vb2LFnm23JeGQppq5SPcPDNuHZU3JQwMSFXLdudh";
 /// The policy card with `@0` at `m/48'/1'/5'/2'` and `@1` at `m/48'/1'/0'/3'`.
 const PATHS_POLICY: &str = "md1pg2tvywwef9kz8p9cqpsgwzzsed5m4nudkv5yf";
-/// Its two key cards (`mk encode --from-md1`).
-const PATHS_KEY_CARDS: [&str; 6] = [
-    "mk1qp2gyxzqqsq6458qupeutks2lcztpqyqsqygrqyqsqygtqyqsqyg9qyqsqyqgdv8e7avzjper48ma0wevls67u2vpxtaxqu7xxdr7dzk5lwc",
-    "mk1qp2gyxzp3l8kwz6ua8fsrszypw7v8d4zp6mhy8qr2682rumq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw49yhgtgk8r7ztdvdct",
-    "mk1qp2gyxzzpp56y98clcyw0u30uk",
-    "mk1qpw6lfzqqsq6458qupeutks2lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8e7avzjpe5atps4cfpcj6s2kca4q7gqqtqkhwt8yyclw5",
-    "mk1qpw6lfzplesunlrnjptll5nqh65de99r8uezm0qrnv8x7mq3tu7rcgtc58kcfymtdkgfdkfztzyakqdlvrkhdmcg3gchvfk6vl67cxca96p3",
-    "mk1qpw6lfzzh62zyyks8vy89nm5y6",
+/// Its two key cards, tied to no wallet.
+const PATHS_KEY_CARDS: [&str; 4] = [
+    "mk1pp44udpqp3eutks2lcztpqyqsqygrqyqsqygtqyqsqyg9qyqsqyqgdv8e7avzjper48ma0wevls67u2vpxta8r70vu94cx5xn4t5kztjh59f",
+    "mk1pp44udppa8fsrszypw7v8d4zp6mhy8qr2682rumq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4267xm0u6q27aqsk2wm0ryr",
+    "mk1ppdqdlpqp3eutks2lcztpqyqsqygrqyqsqygpqyqsqyg8qyqsqyqgdv8e7avzjpe5atps4cfpcj6s2kca4q7flnpe878x0c558a5hqgryh7w",
+    "mk1ppdqdlppjptll5nqh65de99r8uezm0qrnv8x7mq3tu7rcgtc58kcfymtdkgfdkfztzyakqdlvrkhdmcg3gcksxlmk5e46qd3j0ddlnveu",
 ];
 /// The keyless 2-of-2 policy card that states no path.
 const DEFAULT_KEYLESS: &str = "md1pqggqpsgwzzsgjdamx9rutn2h";
 /// A key card at `m/48'/1'/5'/2'` for that card.
-const ACCOUNT_5_CARD: [&str; 3] = [
-    "mk1qp2gyxzqqsq6458qupeutks2lcztpqyqsqygrqyqsqygtqyqsqyg9qyqsqyqgdv8e7avzjper48ma0wevls67u2vpxtaxqu7xxdr7dzk5lwc",
-    "mk1qp2gyxzp3l8kwz6ua8fsrszypw7v8d4zp6mhy8qr2682rumq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw49yhgtgk8r7ztdvdct",
-    "mk1qp2gyxzzpp56y98clcyw0u30uk",
+const ACCOUNT_5_CARD: [&str; 2] = [
+    "mk1pp44udpqp3eutks2lcztpqyqsqygrqyqsqygtqyqsqyg9qyqsqyqgdv8e7avzjper48ma0wevls67u2vpxta8r70vu94cx5xn4t5kztjh59f",
+    "mk1pp44udppa8fsrszypw7v8d4zp6mhy8qr2682rumq2xgka5dkjrpeuy4guurq8v5qh5cvuhegru533f2nvw4267xm0u6q27aqsk2wm0ryr",
 ];
 
 const STATED: &str = "wsh(sortedmulti(2,@0/48'/1'/1'/2'/<0;1>/*,@1/<0;1>/*))";

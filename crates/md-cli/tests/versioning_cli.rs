@@ -77,7 +77,13 @@ fn versioning_md_unknown_field_shown_exit_2() {
                     .any(|l| l == format!("md: codec error: {T3}")),
                 "{cmd}: {stderr}"
             );
-            for word in ["encoding-id", "template-id", "policy-id", "fingerprint:"] {
+            for word in [
+                "encoding-id",
+                "template-id",
+                "policy-id",
+                "fingerprint:",
+                "wallet-tie",
+            ] {
                 assert!(!stdout.contains(word), "{cmd} printed an id: {stdout}");
             }
             for out_text in [&stdout, &stderr] {
@@ -102,6 +108,9 @@ fn versioning_md_unknown_field_json() {
                 "wallet_policy_id",
             ] {
                 assert!(!stdout.contains(member), "{cmd} printed {member}: {stdout}");
+            }
+            if cmd == "inspect" {
+                assert!(compact.contains(r#""wallet_tie":null"#), "{stdout}");
             }
         }
     }

@@ -324,7 +324,7 @@ fn n2_emit_md1_with_a_template_refuses_naming_md_encode() {
         "md: --emit md1 mints a keyed card from a SEATED card set, so it needs the keyless \
          policy card together with its mk1 key cards (--from-mk1 <STRING>, repeatable, or \
          --from-mk1-file <FILE>). Minting a card from a template plus keys is what `md encode \
-         <TEMPLATE> --key @i=XPUB` does -- use that.",
+         \"<TEMPLATE>\" --key '@i=XPUB'` does -- use that.",
     );
 }
 

@@ -38,7 +38,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../../../.." && pwd)"
 MD="${MD:-$ROOT/target/debug/md}"
 MK="${MK:-/scratch/code/shibboleth/mnemonic-key/target/debug/mk}"
-DATE="2026-08-30"
+DATE="2026-12-24"
 
 for b in "$MD" "$MK"; do
   [ -x "$b" ] || { echo "missing binary: $b (see the header of this script)" >&2; exit 1; }
@@ -130,7 +130,7 @@ emit() {
   echo "#   md decompose <input-descriptor> --emit commands"
   echo "# eval'd verbatim in a scratch directory with md and mk on PATH."
   echo "# Measured exit codes: route 1 (md encode --key) = $R1; route 2 (md encode"
-  echo "# --out, then mk encode --keys --from-md1-set) = $R2."
+  echo "# --out, then mk encode --keys --tie) = $R2."
   echo "#"
   echo "# Route 1 (keyed card):"
   sed 's/^/#   /' "$WORK/route1.sh"

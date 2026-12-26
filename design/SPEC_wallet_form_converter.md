@@ -49,7 +49,7 @@ sketch of the engine below. It also exposed the danger class: a
 composition that seats a wrong key card reconstructs a DIFFERENT
 wallet — "same-path keys cannot be seated", now on the compose path.
 (What checking can and cannot promise here was settled across r1-r4:
-see the seating engine's A1/B1 three-disposition stub model.)
+see the seating engine's B1.)
 
 ## The principle (operator, 2026-08-30, verbatim intent)
 
@@ -113,9 +113,9 @@ byte-identical to the `md encode` mint of the same wallet, measured in
 Given a keyless policy (from a card set or a template) and a set of keys
 (from mk1 cards or flags), seating produces a total assignment slot→key
 or REFUSES. **Two phases (r3 I2): PHASE A runs before any assignment is
-chosen (decode, stub triage, origin matching, ambiguity); PHASE B runs
-after a total assignment exists (wallet-id computation, stub
-confirmation, oracles, output).** No check is cited before its phase can
+chosen (decode, origin matching, ambiguity); PHASE B runs
+after a total assignment exists (the wallet's tie, the verdict on it,
+oracles, output).** No check is cited before its phase can
 compute it.
 
 **THE PRINCIPLE (r3 C1; made EXECUTABLE at r5 — three rounds discovered
@@ -171,18 +171,15 @@ SEAT).
 
 ### PHASE A
 
-**A1 — stub TRIAGE (records, never refuses alone — r3 C3).** Decode
-each card's `policy_id_stubs` (`Vec<[u8;4]>`, any-of). A stub matching
-the TOP 4 BYTES of the policy card's 16-byte template id marks the card
-*shape-matched*. A stub matching nothing yet is *unconfirmed* — NOT
-refused, because legitimate mismatches are measured: a card minted
-`--from-md1 <keyed card>` carries a WalletPolicyId-rooted stub
-(`232214e4` on the fixture) that matches neither the template id
-(`5b48af35`) nor the WalletPolicyId the composer will compute under the
-split set's own origin declarations (`ced22709`) — same wallet, three
-values, all legitimate (WalletPolicyId is origin-sensitive and this
-fixture carries two origin declarations). Final stub disposition is
-B1's.
+**A1 — the ties of the cards.** Decode each card's `wallet_ties`
+(`Vec<[u8;4]>`, zero or more; `SPEC_mk1_optional_wallet_tie_v0_4.md`).
+They play no part in A2. More cards than places is refused before A2,
+sorted by the wallet each card names (X1 to X3 of that spec). Two
+refusals come before it, because no choice of cards by wallet mends
+them: two cards that declare one origin with two keys, and two cards
+with one key that name a wallet in common or both name none. Before A4's
+refusal of a missing place, a note says
+when two cards name different wallets (N1).
 
 **A2 — seat by declared origin: the DECLARATION is the CONSTRAINT
 (r4 I1 — symmetric equality made a legitimate set unrestorable: a
@@ -291,9 +288,15 @@ replacing the earlier collapse rule; its row flips accordingly.
 predates the ruling and is FILED as an md-side question rather than
 changed by this spec (see FOLLOWUPS).
 
+**A3b — the tie chooses the order (V5).** Where the assignments do not
+all compose to one wallet and a card is tied, each wallet's tie is
+computed; when exactly one of them is named by a card, that wallet is
+seated and B1 applies to it. Otherwise A3's refusal stands. The 720 of A3
+stays the bound.
+
 **A4 — completeness is total.** Every slot filled, every supplied key
 seated. Unfilled slot: refuse naming the slot and its declared origin.
-Leftover key: refuse naming the card AND its stub (the drawer-scan
+Leftover key: refuse naming the card AND the wallet it names (the drawer-scan
 operator's question is "which wallet do these extras belong to").
 
 **A5 — `--seat`, defined (r3 C4).** `--seat '@i=<chunk-set-id>'`
@@ -302,8 +305,8 @@ under A2 — that clause carries the whole safety argument, so a
 consistent `--seat` on a NON-ambiguous slot is simply satisfied (r4 M1
 dropped the was-it-part-of-the-refusal conjunct: it protected nothing
 and broke scripting `--seat` for every slot in a mixed run). `--seat`
-can never place a card A2 would not, never suppresses A1/B1 stub
-dispositions, and never fills A4 gaps. The
+can never place a card A2 would not, never silences B1,
+and never fills A4 gaps. The
 chunk-set id is the card's full decoded set id — the exact label the A3
 refusal printed, never a string prefix (r3 measured prefix collisions
 at 6 characters on the 11-card fixture). The label is md-side: no mk
@@ -317,33 +320,36 @@ resolved by `--seat`; a `--seat` contradicting A2 refused (r3 M2).
 
 ### PHASE B
 
-**B1 — stub DISPOSITION.** With the assignment total, compute the
-composed wallet's WalletPolicyId under the supplied origin
-declarations. Per card: stub matches the WalletPolicyId top-4 ⇒
-*wallet-confirmed* (true binding — a foreign card cannot reach this
-tier; CE-1 impossible for it). Else stub shape-matched (A1) ⇒
-*shape-confirmed* (CE-1's accepted limitation applies). Else ⇒ a
-WARNING, never a hard refusal (r3 C3): *"card `<set-id>`'s stub
-matches neither this policy's shape id nor the composed wallet id —
-minted under different origin metadata (legitimate), or a different
-wallet; verify address 0 before trusting."* Both readings named, the
-human check directed. Vector rows pin all three dispositions.
+**B1 — the verdict on the wallet.** With the assignment total, compute the
+wallet's tie T (`compute_wallet_tie`). The verdict is on the wallet that
+all keys make together, never on one card:
+
+- V1: a card names T. A note names the cards that do; a card that names
+  other wallets, or none, is listed (a key can be in two wallets). If one
+  names others, addresses 0 and 1.
+- V2: cards are tied and none names T. Refused, exit 2, nothing on stdout;
+  with `--accept-tie-mismatch` a warning, the output, and addresses 0 and 1.
+- V3: no card is tied. A warning, and addresses 0 and 1.
+
+A wallet with no address has no T, and md refuses it as before. The texts
+are those of `SPEC_mk1_optional_wallet_tie_v0_4.md` section 5. (Until 0.27.0
+B1 compared the cards' first four bytes with the policy id and the template
+id and could only warn.)
 
 **B2 — oracles where they exist, the human where none does.** Input D:
 the composed result must match the input descriptor's own derivation
 (automated; mismatch is an internal error). Split set WITH a keyed card
 supplied: the two compositions must be SPEND-EQUAL (the acceptance's
-relation (a); the checker ships in P2). Otherwise: address 0 printed on
-stderr (stdout stays the machine contract) with the standing
-instruction *"compare against your wallet software before trusting"* —
-this SURFACES the CE-1 residue for human comparison; nothing in this
-engine can catch it alone (r3 M1 — "caught" was an overstatement and is
-withdrawn).
+relation (a); the checker ships in P2). Otherwise: address 0, and address 1
+where B1 says so, on stderr (stdout stays the machine contract) with the
+standing instruction *"compare against your wallet software before trusting"* —
+this SURFACES the CE-1 residue for human comparison. With tied cards B1
+refuses CE-1; with untied cards nothing in this engine can catch it alone.
 
 Every rule above ships as executable vector rows in the SAME commit as
 its implementation — disjuncts as rows, not prose. Acceptance 2
-(mutation-shaped) covers each, including CE-1's accepted-limitation row
-(scoped to cards that are not wallet-confirmed).
+(mutation-shaped) covers each, including CE-1's two rows (tied: refused;
+untied: a warning).
 
 ## The three pieces
 
@@ -515,17 +521,13 @@ FOLLOWUPS.
    slots) sitting adjacent so the boundary is pinned from BOTH
    directions; and the mixed-declaration unique matching — r6 M2)
    demonstrated by a vector row that FAILS if
-   the behaviour is removed or inverted — including CE-1's
-   accepted-limitation row, scoped to cards that are not
-   wallet-confirmed (r3 I3): a same-stub foreign card seats and the
-   derived address differs; the row asserts BOTH halves.
-3. The three B1 dispositions each proven on a fixture (r3 I3, replacing
-   the r2 wording C3 falsified): a cross-shape card draws the
-   unconfirmed WARNING (not a refusal); a same-shape shape-tier card
-   seats; a keyed-mint card whose declarations match the composition is
-   wallet-confirmed; and the fixture's own keyed-mint card
-   (`232214e4` vs `ced22709`) draws the warning with both readings
-   named — the C3 counterexample as a permanent row.
+   the behaviour is removed or inverted — including CE-1's row: a
+   foreign card at the right path makes another wallet (the derived
+   address differs), is refused when tied, and draws V3's warning when
+   untied.
+3. V1, V2 (refused, and accepted by the flag), V3, V5, N1 and X1 each
+   proven on a fixture (`tests/wallet_tie.rs`), and against a second
+   program on random sets (`scripts/wallet-tie-oracle.py`).
 4. Reproduction notes pinned once: the keyed card is 22 strings (21×86
    chars + one 59-char tail, r1 N2); the composed keyed-card descriptor
    is 1,648 characters (1,649 bytes with trailing newline, r1 M1).

@@ -18,11 +18,12 @@ const S: &str = "SENTINELxprvNOTAREALKEY123";
 /// The keyless signature-free policy card `md encode 'wsh(or_d(pk(@0/<0;1>/*),after(100)))'
 /// --path "m/48'/0'/0'/2'" --experimental`, and its one key card:
 /// `mk encode --xpub <KEY 1 of keys.txt> --origin-fingerprint 73c5da0a
-/// --origin-path "m/48'/0'/0'/2'" --from-md1 <that card>` (mk 0.19.0).
+/// --origin-path "m/48'/0'/0'/2'" --from-md1 <that card>` (mk 0.19.0; made
+/// again untied as mk1 version 1 on 2026-12-24).
 const NOKEY_POLICY: &str = "md1pqztvyyy4qqxpxpfkqqqqpjqn5r4xk525f2tk";
 const NOKEY_MK1: &[&str] = &[
-    "mk1qp8qgtpqqsqjcn8kk4eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wsk9qly5wgum9ej",
-    "mk1qp8qgtpp806lhaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yuppvzpqql89faljqvrz",
+    "mk1ppayzlpqp3eutks2q5zg3vs7rnefw94m5rru59s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mnw7umpyhs7pe52zxj",
+    "mk1ppayzlpp6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl985stuz9nvqtknus5jzxy",
 ];
 
 /// The default keyless card `md encode 'wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))'`
@@ -33,14 +34,15 @@ const DEFAULT_KEYLESS: &str = "md1pqggqpsgwzzsgjdamx9rutn2h";
 ///   echo '<phrase>' | mnemonic convert --from phrase=- --to xpub,fingerprint \
 ///     --path "m/48'/1'/0'/2'" --network testnet          (mnemonic 0.110.0)
 ///   mk encode --xpub <tpub> --origin-fingerprint <fp> --origin-path "m/48'/1'/0'/2'" \
-///     --from-md1 md1pqggqpsgwzzsgjdamx9rutn2h              (mk 0.19.0)
+///     --from-md1 md1pqggqpsgwzzsgjdamx9rutn2h   (mk 0.19.0; made again
+///   untied as mk1 version 1 on 2026-12-24)
 /// phrases: the BIP-39 test phrases "abandon x11 about" (fp 73c5da0a) and
 /// "legal winner thank year wave sausage worth useful legal winner thank yellow" (fp b8688df1).
 const TESTNET_MK1: &[&str] = &[
-    "mk1qptcxppqqsq6458qupeutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4vmvencp5u6f5e9cf",
-    "mk1qptcxppp36slxcz3j9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4f0qcxsg06dqnjwarus9h",
-    "mk1qpp28xpqqsq6458quzux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezxja6q4uhwydymhw",
-    "mk1qpp28xppdnlz3ernec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s9gueqw74vflw02a7486",
+    "mk1ppuvmvpqp3eutks2z5zrtp70htq5swgaf7ltmkt8uxhhznqfjlfclnm8pdwwn5cpcpzqh0xrk63qadmjrsp4dr4p7ds9zahurplhexyuxhvp",
+    "mk1ppuvmvppj9hdrd5scw0p9288qcpm9q9axr8972ql9yv225mr4t3ndjh7fw7g5uljvvc08",
+    "mk1ppx5utpqpjux3r03z5zrtp70vlv9wmd8c2p992n7dlgre6mmlfx5awrafpg6f75ftm44a84khu7xnjjsj5pezm879rj8x2wgu2485wuxuq88",
+    "mk1ppx5utppec66754la7d7dd8sg9jyglu2mx3hg2yruvktrj0d6s6n3vj360g452h2jj5f7",
 ];
 
 struct Out {
@@ -402,8 +404,8 @@ fn cc1205_md3_unfilled_slot_names_its_canonical_origin() {
         "md: seating refused: this card set does not seat. Completeness is total: every slot must be filled and every supplied card must be seated. 1 slot(s) unfilled, 1 card(s) left over (2 slots, 2 cards supplied).\n\
          Unfilled slots — no supplied card satisfies the declared origin:\n\
          \x20 @1 [48'/0'/0'/2'] (no fingerprint declared)\n\
-         Cards left over — which wallet do these belong to? Each is named by its full chunk-set id and the policy-id stub it was minted against:\n\
-         \x20 8392c (stub 6a801edb) declaring origin [73c5da0a/48'/0'/1'/2']\n"
+         Cards left over — which wallet do these belong to? Each is named by its full chunk-set id and the wallet it names:\n\
+         \x20 9a541 (names e176a2cf) declaring origin [73c5da0a/48'/0'/1'/2']\n"
     );
 }
 

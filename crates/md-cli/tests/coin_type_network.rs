@@ -14,10 +14,10 @@ const T1: &str = "[73c5da0a/84h/1h/0h]tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v
 const T0: &str = "[73c5da0a/84h/0h/0h]tpubDCxX2sYFS5bDkSe5GKKYHjBW7tgyN1R3UchpLJvdbf54ohxeGRtd8MbDUe1cguVHe4vnK68DsuD5MXjxi9EXx16rb9EnNsaF5KT99CinaJz";
 const WPKH: &str = "wpkh(@0/<0;1>/*)";
 
-/// `mk_X_c1`: the mainnet xpub at m/84'/1'/0', stub 00000000.
+/// `mk_X_c1`: the mainnet xpub at m/84'/1'/0', tied to no wallet.
 const MK_X_C1: [&str; 2] = [
-    "mk1qphcqmpqqsqsqqqqqpeutks2zvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qq24s8h4fk2lq2y6",
-    "mk1qphcqmpp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nwlqrw3uq6pjkkt34stcn",
+    "mk1ppv9jupqp3eutks2zvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q7nzlkkvyfljwl0fpa4kcymy",
+    "mk1ppv9juppd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6ndskts9vp2daxd5krxfl0",
 ];
 
 /// R8d.12's keyed md1: two keys at coin type 1h.
@@ -214,7 +214,7 @@ fn inline_and_path_flag_origins_are_checked_on_descriptor() {
 
 #[test]
 fn r8d_9_md_address_from_mk1_card_at_coin_1() {
-    let who = "--from-mk1 card be01b (stub 00000000)";
+    let who = "--from-mk1 card 6165c (names no wallet)";
     let refusal = s_key_from(CARDS, who, FP, "m/84h/1h/0h", "mainnet");
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("k.mk1");
@@ -310,8 +310,9 @@ fn r8d_11_md_decompose_every_emit() {
     // mk checks too, so its line carries the flag (mnemonic-key#65).
     let a = md(&["decompose", &desc, "--emit", "commands", FLAG]);
     assert!(
-        a.out.lines().any(|l| l
-            == "mk encode --keys keys.txt --from-md1-set policy.md1 --accept-coin-type-mismatch"),
+        a.out
+            .lines()
+            .any(|l| l == "mk encode --keys keys.txt --tie 24ce9718 --accept-coin-type-mismatch"),
         "{}",
         a.out
     );
@@ -514,10 +515,10 @@ fn nothing_to_accept_changes_nothing() {
 #[test]
 fn flag_never_waives_a_wrong_key_version() {
     let key = format!("@0={T1}");
-    // The published xpub at m/84'/0'/0', stub 00000000 (mk 0.21.0).
+    // The published xpub at m/84'/0'/0', tied to no wallet.
     let xpub_card_at_0h = [
-        "mk1qpe9m4pqqsqsqqqqqpeutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8qjt8k8r9fgxmzmht",
-        "mk1qpe9m4pp0f30mtxzd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6n0yhwh6mr79jfqallmwff",
+        "mk1pp5duzpqp3eutks2qvzg3vs70mejhk622ws2kgdemj2cd8zwj2skzx2wq0qw70l4q99vdyh5x0z8v4yslsp8q7nzlkkvyrxqhaav3c8ckvw3",
+        "mk1pp5duzppd65mvwcur9usdatwuqvq6z70r9nwrgk6xn6l8gy6nw3hsg5uw46qyr4qnykx2",
     ];
     for args in [
         vec!["address", "--template", WPKH, "--key", &key, FLAG],

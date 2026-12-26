@@ -20,7 +20,8 @@
 //! 3. Exactly one ⇒ seat it.
 //! 4. Several ⇒ compose each, take [`super::compose::comparison_form`], and
 //!    byte-compare. All equal ⇒ seat the CANONICAL matching. Any pair
-//!    unequal ⇒ the ambiguity refusal.
+//!    unequal ⇒ the cards' ties decide, if any card is tied ([`by_tie`]);
+//!    else the ambiguity refusal.
 //!
 //! **The bound is on TOTAL matchings enumerated — 720, early-terminating at
 //! the 721st.** A per-class `k!` bound neither bounds the work nor tracks it
@@ -41,6 +42,7 @@ use crate::seat::compose::{comparison_form, compose};
 use crate::seat::input::{DecodedCard, GroupId};
 use crate::seat::satisfy::{SlotDecl, satisfies};
 use md_codec::encode::Descriptor;
+use std::collections::BTreeSet;
 
 /// SPEC A3's enumeration bound: 720 TOTAL perfect matchings, refusing on the
 /// 721st.
@@ -53,6 +55,9 @@ pub enum Outcome {
     Seated(Vec<usize>),
     /// No perfect matching exists. A4 diagnoses which side is unsatisfied.
     NoPerfectMatching,
+    /// V2 over several orders: this many fit, a card is tied, and none names
+    /// the wallet of any of them.
+    NoOrderNamed(usize),
 }
 
 /// Result of the bounded enumeration.
@@ -86,11 +91,11 @@ pub fn candidates(decls: &[SlotDecl], cards: &[DecodedCard]) -> Vec<Vec<usize>> 
 /// slot count has none, and the search says so immediately rather than
 /// enumerating maximal-but-not-perfect assignments nobody asked for.
 ///
-/// Forward checking (every unassigned slot must still have an unused
-/// candidate) is what keeps the search from paying for dead ends before it
-/// reaches the bound; without it a graph with many candidates and few
-/// matchings can burn exponential time under a bound expressed in COMPLETE
-/// matchings.
+/// Before each step [`can_complete`] asks whether the rest can still be filled,
+/// so every branch taken ends in a matching. To ask only that each unassigned
+/// slot has an unused candidate is not enough: one card that fits no slot,
+/// among 14 slots at one path, then costs the search 13! steps before it finds
+/// that there is no matching.
 fn enumerate(per_slot: &[Vec<usize>], n_cards: usize) -> Enumerated {
     let n_slots = per_slot.len();
     if n_slots != n_cards {
@@ -134,7 +139,7 @@ fn dfs(
         }
         used[card] = true;
         current[slot] = card;
-        if forward_check(per_slot, slot + 1, used) {
+        if can_complete(per_slot, slot + 1, used) {
             dfs(per_slot, slot + 1, used, current, found, over);
         }
         used[card] = false;
@@ -145,10 +150,29 @@ fn dfs(
     }
 }
 
-fn forward_check(per_slot: &[Vec<usize>], from: usize, used: &[bool]) -> bool {
-    per_slot[from..]
-        .iter()
-        .all(|cands| cands.iter().any(|c| !used[*c]))
+/// Whether the slots from `from` on can each get an unused card of their own:
+/// a maximum bipartite matching by augmenting paths.
+fn can_complete(per_slot: &[Vec<usize>], from: usize, used: &[bool]) -> bool {
+    fn place(
+        per_slot: &[Vec<usize>],
+        slot: usize,
+        seen: &mut [bool],
+        holder: &mut [Option<usize>],
+    ) -> bool {
+        for &card in &per_slot[slot] {
+            if seen[card] {
+                continue;
+            }
+            seen[card] = true;
+            if holder[card].is_none_or(|h| place(per_slot, h, seen, holder)) {
+                holder[card] = Some(slot);
+                return true;
+            }
+        }
+        false
+    }
+    let mut holder = vec![None; used.len()];
+    (from..per_slot.len()).all(|slot| place(per_slot, slot, &mut used.to_vec(), &mut holder))
 }
 
 /// The slot-ordered list of seated chunk-set ids — A3's tie-break key.
@@ -169,35 +193,106 @@ fn assignment_vector(cards: &[DecodedCard], assignment: &[usize]) -> Vec<(GroupI
 }
 
 /// Run A3.
+///
+/// `accept_tie_mismatch` turns no refusal of this function into a seating: it
+/// lifts V2 for ONE wallet, and orders that make several leave nothing to
+/// accept. They get the ambiguity refusal, where `--seat` decides.
 pub fn decide(
     policy: &Descriptor,
     decls: &[SlotDecl],
     cards: &[DecodedCard],
     per_slot: &[Vec<usize>],
+    accept_tie_mismatch: bool,
 ) -> Result<Outcome, CliError> {
-    match enumerate(per_slot, cards.len()) {
-        Enumerated::OverBound => Err(over_bound_refusal(decls, cards, per_slot)),
-        Enumerated::All(matchings) if matchings.is_empty() => Ok(Outcome::NoPerfectMatching),
-        Enumerated::All(matchings) if matchings.len() == 1 => Ok(Outcome::Seated(
-            matchings.into_iter().next().expect("len 1"),
-        )),
-        Enumerated::All(matchings) => {
-            // COMPOSE, canonicalise for comparison, byte-compare. Never a
-            // structural shortcut.
-            let first = comparison_form(&compose(policy, cards, &matchings[0])?)?;
-            for m in &matchings[1..] {
-                if comparison_form(&compose(policy, cards, m)?)? != first {
-                    return Err(ambiguity_refusal(decls, cards, per_slot, matchings.len()));
+    let matchings = match enumerate(per_slot, cards.len()) {
+        Enumerated::OverBound => return Err(over_bound_refusal(decls, cards, per_slot)),
+        Enumerated::All(matchings) => matchings,
+    };
+    if matchings.is_empty() {
+        return Ok(Outcome::NoPerfectMatching);
+    }
+    let orders = matchings.len();
+    let candidates = if orders == 1 {
+        matchings
+    } else {
+        // COMPOSE, canonicalise for comparison, byte-compare. Never a
+        // structural shortcut.
+        let composed = matchings
+            .iter()
+            .map(|m| compose(policy, cards, m))
+            .collect::<Result<Vec<_>, _>>()?;
+        let forms = composed
+            .iter()
+            .map(comparison_form)
+            .collect::<Result<Vec<_>, _>>()?;
+        if forms.iter().all(|f| *f == forms[0]) {
+            matchings
+        } else {
+            match by_tie(&composed, cards) {
+                ByTie::Named(tie, ties) => matchings
+                    .into_iter()
+                    .zip(ties)
+                    .filter(|(_, t)| *t == tie)
+                    .map(|(m, _)| m)
+                    .collect(),
+                ByTie::OneWalletUnnamed => matchings,
+                ByTie::NoneNamed if !accept_tie_mismatch => {
+                    return Ok(Outcome::NoOrderNamed(orders));
+                }
+                ByTie::NoneNamed | ByTie::Undecided => {
+                    return Err(ambiguity_refusal(decls, cards, per_slot, orders));
                 }
             }
-            // Every candidate is the same wallet. Seat the canonical one:
-            // lexicographically least assignment vector.
-            let best = matchings
-                .into_iter()
-                .min_by_key(|m| assignment_vector(cards, m))
-                .expect("at least two matchings");
-            Ok(Outcome::Seated(best))
         }
+    };
+    // Every candidate left is the same wallet. Seat the canonical one:
+    // lexicographically least assignment vector.
+    let best = candidates
+        .into_iter()
+        .min_by_key(|m| assignment_vector(cards, m))
+        .expect("at least one matching");
+    Ok(Outcome::Seated(best))
+}
+
+/// What the cards' ties say of orders that make different wallets (V5).
+enum ByTie {
+    /// The cards name the wallet of exactly one of them: its tie, and the tie
+    /// of each order.
+    Named([u8; 4], Vec<[u8; 4]>),
+    /// Every order makes one wallet, which the comparison form does not see
+    /// (the two sides of a tap branch exchanged), and no card names it.
+    OneWalletUnnamed,
+    /// A card is tied, and none names the wallet of any order.
+    NoneNamed,
+    /// No card is tied, the cards name the wallets of several orders, or the
+    /// wallet has no tie.
+    Undecided,
+}
+
+/// V5 of SPEC_mk1_optional_wallet_tie v0.4. A tie is worked out only here,
+/// after the forms differ and only when a card carries one.
+fn by_tie(composed: &[Descriptor], cards: &[DecodedCard]) -> ByTie {
+    if cards.iter().all(|c| c.card.wallet_ties.is_empty()) {
+        return ByTie::Undecided;
+    }
+    let Ok(ties) = composed
+        .iter()
+        .map(md_codec::compute_wallet_tie)
+        .collect::<Result<Vec<_>, _>>()
+    else {
+        return ByTie::Undecided;
+    };
+    let made: BTreeSet<[u8; 4]> = ties.iter().copied().collect();
+    let named: Vec<[u8; 4]> = made
+        .iter()
+        .filter(|t| cards.iter().any(|c| c.card.wallet_ties.contains(*t)))
+        .copied()
+        .collect();
+    match named[..] {
+        [tie] => ByTie::Named(tie, ties),
+        [] if made.len() == 1 => ByTie::OneWalletUnnamed,
+        [] => ByTie::NoneNamed,
+        _ => ByTie::Undecided,
     }
 }
 
@@ -288,7 +383,7 @@ mod tests {
     }
 
     fn run(c: &Case) -> Result<Outcome, CliError> {
-        decide(&c.policy, &c.decls, &c.cards, &c.per_slot)
+        decide(&c.policy, &c.decls, &c.cards, &c.per_slot, false)
     }
 
     fn refusal(text: &str) -> String {
@@ -327,7 +422,7 @@ mod tests {
         for order in &orders {
             let (cards, _) = crate::seat::input::decode_cards(order).unwrap();
             let per_slot = candidates(&decls, &cards);
-            let out = decide(&policy, &decls, &cards, &per_slot).unwrap();
+            let out = decide(&policy, &decls, &cards, &per_slot, false).unwrap();
             let Outcome::Seated(a) = out else {
                 panic!("the pathological set must seat")
             };
@@ -361,7 +456,7 @@ mod tests {
         for order in &orders {
             let (cards, _) = crate::seat::input::decode_cards(order).unwrap();
             let per_slot = candidates(&decls, &cards);
-            let err = decide(&policy, &decls, &cards, &per_slot)
+            let err = decide(&policy, &decls, &cards, &per_slot, false)
                 .expect_err("r2's four-card two-group set must refuse");
             messages.push(err.to_string());
         }
@@ -447,7 +542,8 @@ mod tests {
         for order in [mk1.clone(), mk1.iter().rev().cloned().collect::<Vec<_>>()] {
             let (cards, _) = crate::seat::input::decode_cards(&order).unwrap();
             let per_slot = candidates(&decls, &cards);
-            let Outcome::Seated(a) = decide(&policy, &decls, &cards, &per_slot).unwrap() else {
+            let Outcome::Seated(a) = decide(&policy, &decls, &cards, &per_slot, false).unwrap()
+            else {
                 panic!()
             };
             renders.push(
@@ -529,12 +625,37 @@ mod tests {
     }
 
     #[test]
+    fn a_card_that_fits_no_slot_among_twenty_like_slots_is_known_at_once() {
+        // 19 cards for 20 places at one path, and one card for none of them:
+        // no matching, found without trying the 19! ways to come near one.
+        let per_slot: Vec<Vec<usize>> = (0..20).map(|_| (0..19).collect()).collect();
+        match enumerate(&per_slot, 20) {
+            Enumerated::All(v) => assert!(v.is_empty()),
+            Enumerated::OverBound => panic!("there is no matching"),
+        }
+        // The same behind the bound: slots 0 to 5 are free, the rest hold one card short.
+        let per_slot: Vec<Vec<usize>> = (0..20)
+            .map(|i| {
+                if i < 6 {
+                    (0..6).collect()
+                } else {
+                    (6..19).collect()
+                }
+            })
+            .collect();
+        match enumerate(&per_slot, 20) {
+            Enumerated::All(v) => assert!(v.is_empty()),
+            Enumerated::OverBound => panic!("there is no matching"),
+        }
+    }
+
+    #[test]
     fn a_card_count_mismatch_has_no_perfect_matching() {
         let c = case(PATHOLOGICAL);
         let short: Vec<DecodedCard> = c.cards[..10].to_vec();
         let per_slot = candidates(&c.decls, &short);
         assert_eq!(
-            decide(&c.policy, &c.decls, &short, &per_slot).unwrap(),
+            decide(&c.policy, &c.decls, &short, &per_slot, false).unwrap(),
             Outcome::NoPerfectMatching
         );
     }

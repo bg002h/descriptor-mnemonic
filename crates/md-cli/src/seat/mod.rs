@@ -16,7 +16,7 @@
 //! | A3 matchings + compose-canonicalise-compare + cap + tie-break | [`matching`] |
 //! | A4 completeness (unfilled slots, leftover cards) | [`complete`] |
 //! | A5 `--seat '@i=<chunk-set-id>'` | [`directive`] |
-//! | B1 stub disposition, B2 oracles | [`disposition`] |
+//! | B1 the verdict on the wallet the cards name, B2 oracles | [`disposition`] |
 //! | composition, the comparison form, the spend-equality checker | [`compose`] |
 //!
 //! ## 1. The surface: one matrix
@@ -99,6 +99,9 @@ pub struct SeatingRequest<'a> {
     pub seats: &'a [String],
     /// Network, for B2's address-0 note.
     pub network: bitcoin::Network,
+    /// `--accept-tie-mismatch`: go on, with a warning, when tied cards name
+    /// only other wallets than the one that the keys make.
+    pub accept_tie_mismatch: bool,
     /// Names the calling subcommand so a refusal reads in the operator's
     /// terms.
     pub cmd: &'static str,
@@ -109,7 +112,7 @@ pub struct SeatingRequest<'a> {
 pub struct Seating {
     /// The composed wallet policy — stdout's machine contract.
     pub descriptor: Descriptor,
-    /// B1 dispositions then B2's address-0 instruction, in order.
+    /// B1's verdict on ties, then B2's address lines, in order.
     pub notes: Vec<String>,
     /// Cards whose own path says the other network than their key, for the
     /// verb to refuse or warn about before its first output.
@@ -128,10 +131,9 @@ pub struct Seating {
 /// accurate only where it sits: deferred past A3, V-IMPOSS would surface as
 /// a leftover-card message about the wrong thing.
 ///
-/// A1's triage is not a separate pass. It "records, never refuses alone"
-/// (SPEC A1) and its only consumer is B1's shape tier, which recomputes the
-/// template id from the policy — so carrying a triage result across the
-/// phases would be a second copy of a value B1 already has.
+/// The wallet that the cards name plays no part before a total assignment
+/// exists (SPEC_mk1_optional_wallet_tie v0.4, 5.1: the verdict is on the wallet
+/// that all keys make together), but for V5 in [`matching::decide`].
 pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
     // Step 1 of the pipeline applies to the md1 side too: a policy card
     // scanned twice is one card.
@@ -175,31 +177,62 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
     let decls = satisfy::slot_declarations(&policy, req.network)?;
     satisfy::check_no_identical_fp_bearing_declarations(&decls)?;
 
-    // Card-set checks.
+    // A2 and A5: which cards fit which slot, narrowed by --seat.
+    let seats = || -> Result<Vec<Vec<usize>>, CliError> {
+        let directives: Vec<directive::SeatDirective> = req
+            .seats
+            .iter()
+            .map(|s| directive::parse(s))
+            .collect::<Result<_, _>>()?;
+        let per_slot = matching::candidates(&decls, &cards);
+        directive::apply(&directives, &decls, &cards, &per_slot)
+    };
+
+    // Card-set checks. Two keys under one origin are a fault however many
+    // cards there are.
     satisfy::check_no_impossible_card_pair(&cards)?;
+
+    // X1: more cards than places. One key on two cards is no fault here, since
+    // each can name its own wallet (J8). Only two that the list by wallet does
+    // not part are refused first: the list would advise to give both.
+    if cards.len() > decls.len() {
+        satisfy::check_no_repeated_xpub_in_one_group(&cards)?;
+        seats()?;
+        return Err(complete::more_cards_than_places(decls.len(), &cards));
+    }
     satisfy::check_no_repeated_xpub(&cards)?;
 
     // A2, A5, A3.
-    let per_slot = matching::candidates(&decls, &cards);
-    let directives: Vec<directive::SeatDirective> = req
-        .seats
-        .iter()
-        .map(|s| directive::parse(s))
-        .collect::<Result<_, _>>()?;
-    let per_slot = directive::apply(&directives, &decls, &cards, &per_slot)?;
-    let assignment = match matching::decide(&policy, &decls, &cards, &per_slot)? {
-        matching::Outcome::Seated(a) => a,
-        matching::Outcome::NoPerfectMatching => {
-            return Err(complete::refusal(&decls, &cards, &per_slot));
-        }
-    };
+    let per_slot = seats()?;
+    let assignment =
+        match matching::decide(&policy, &decls, &cards, &per_slot, req.accept_tie_mismatch)? {
+            matching::Outcome::Seated(a) => a,
+            matching::Outcome::NoOrderNamed(orders) => {
+                return Err(disposition::no_order_named(
+                    orders,
+                    &cards,
+                    !req.seats.is_empty(),
+                ));
+            }
+            matching::Outcome::NoPerfectMatching => {
+                if let Some(note) = complete::different_wallets_note(&cards) {
+                    eprintln!("{note}");
+                }
+                return Err(complete::refusal(&decls, &cards, &per_slot));
+            }
+        };
 
     // PHASE B.
     let mut descriptor = compose::compose(&policy, &cards, &assignment)?;
     let filled = crate::cmd::encode::fill_canonical_origins(&mut descriptor, req.network);
     let mut notes = csid_warnings;
-    notes.extend(disposition::notes(&policy, &descriptor, &cards)?);
-    notes.push(disposition::address_zero_note(&descriptor, req.network)?);
+    notes.extend(disposition::verdict(
+        &descriptor,
+        &cards,
+        req.network,
+        req.accept_tie_mismatch,
+        !req.seats.is_empty(),
+    )?);
     // bh1125-r1-m4: every path md fills in is named.
     notes.extend(crate::origin_notes::filled_in_seating_line(
         &descriptor,
