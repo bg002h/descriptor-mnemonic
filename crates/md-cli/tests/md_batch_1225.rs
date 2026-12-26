@@ -871,7 +871,7 @@ fn a_card_that_is_no_valid_miniscript_is_read_with_a_warning() {
     let cards = [
         // tr(NUMS,and_v(v:pk(@0),0)): nothing was said of it.
         (
-            SAYS,
+            "NOBODY can ever spend from this card",
             "md1ps9v3qgqyq80tgggqpsx5e54zz4q329g4z52329g4z52329g4z52329g4z52329g4z52329g7zyr300ctm6mf \
              md1ps9v3qgy4z52329gqfx5kmx3xcgr9j5m62htnkgq4fx5tk02mq9vjs3nwnz9rfe9f5rkvqegejsxlkn3kn6",
         ),

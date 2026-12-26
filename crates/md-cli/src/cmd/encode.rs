@@ -158,7 +158,12 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
             );
         }
     }
-    for line in apply_path_override(&mut descriptor, args.path, args.template, args.network)? {
+    let replaced = apply_path_override(&mut descriptor, args.path, args.template, args.network)?;
+    if args.path.is_some() {
+        let refuse = crate::cmd::build::refuse_steps_that_path_drops;
+        refuse(args.template, &descriptor, &parsed_keys)?;
+    }
+    for line in replaced {
         eprintln!("{line}");
     }
     let renumbered = crate::origin_notes::renumbered_line(args.template);

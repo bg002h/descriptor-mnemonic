@@ -32,6 +32,7 @@ const HASH: &str = " Whoever learns a preimage named there can spend that path w
 const TAIL: &str =
     " The card carries no record of how it was made; this is read from the policy itself.";
 const UNCHECKED: &str = "warning: md could not check whether this card can be spent with NO key. Check each spend path before you fund this wallet.";
+const NOBODY: &str = "warning: NOBODY can ever spend from this card: every path in it asks for something that can never be met. Coins paid to it are lost.";
 const PART: &str = " It has bits that BIP 68 does not count: ";
 
 /// Exit code and stderr.
@@ -51,7 +52,9 @@ fn md(verb: &str, cards: &[String]) -> (i32, String) {
 fn warnings(stderr: &str) -> Vec<&str> {
     stderr
         .lines()
-        .filter(|l| l.contains("with NO key") || l.contains("needs a signature"))
+        .filter(|l| {
+            l.contains("with NO key") || l.contains("needs a signature") || l.contains("NOBODY")
+        })
         .collect()
 }
 
@@ -142,14 +145,15 @@ fn keyless_check_that_cannot_be_made_is_said() {
     let signed = "md1p7jd4qqqyq802gggqpsfxd9ye4cqqqqzg8qqgqqfqqf63xew3k03790";
     let named = one_lock("older(1008)", "is 1008 blocks after each coin confirms.");
     for verb in ["decode", "inspect", "bytecode"] {
-        assert_lines("mixed itself", verb, &[itself], &[UNCHECKED.to_string()]);
+        // No one can ever use the path with mixed locks.
+        assert_lines("mixed itself", verb, &[itself], &[]);
+        assert_lines("both", verb, &[both], std::slice::from_ref(&named));
         assert_lines(
-            "both",
+            "mixed, with a signature",
             verb,
-            &[both],
-            &[named.clone(), UNCHECKED.to_string()],
+            &[signed],
+            &[NOBODY.to_string()],
         );
-        assert_lines("mixed, with a signature", verb, &[signed], &[]);
     }
     // andor(nl:older(144),or_i(older(4194448),older(10)),pk(@0)): the first two
     // open after 144 blocks.
@@ -674,12 +678,14 @@ struct Spend {
     sequence: u32,
     lock_time: u32,
     known: u32,
+    /// With a signature of every key.
+    signed: bool,
 }
 
 const TIME: u32 = 1 << 22;
 const LOCK_TIMES: u32 = 500_000_000;
 
-/// Whether the script passes without a signature: BIP 112 for `older`, BIP 65
+/// Whether the script passes: BIP 112 for `older`, BIP 65
 /// for `after`.
 fn passes(n: &Node, s: Spend) -> bool {
     let all = |c: &[Node]| c.iter().all(|c| passes(c, s));
@@ -697,7 +703,7 @@ fn passes(n: &Node, s: Spend) -> bool {
         }
         (Tag::True, _) => true,
         (Tag::False, _) => false,
-        (_, Body::KeyArg { .. } | Body::MultiKeys { .. }) => false,
+        (_, Body::KeyArg { .. } | Body::MultiKeys { .. }) => s.signed,
         (tag, Body::Hash256Body(_) | Body::Hash160Body(_)) => {
             let id = HASHES.iter().position(|h| h == tag).unwrap();
             s.known & (1 << id) != 0
@@ -709,7 +715,10 @@ fn passes(n: &Node, s: Spend) -> bool {
         }
         // The or-forms, the wrappers, the script types and taproot trees.
         (_, Body::Children(c)) => any(c),
-        (Tag::Tr, Body::Tr { tree, .. }) => tree.as_ref().is_some_and(|t| passes(t, s)),
+        (Tag::Tr, Body::Tr { internal_key, tree }) => {
+            s.signed && matches!(internal_key, InternalKey::Slot(_))
+                || tree.as_ref().is_some_and(|t| passes(t, s))
+        }
         other => panic!("not made here: {other:?}"),
     }
 }
@@ -764,6 +773,7 @@ struct Chain {
     height: u32,
     time: u32,
     known: u32,
+    signed: bool,
 }
 
 /// Whether anything the spender may write into the transaction lets the
@@ -793,6 +803,7 @@ fn spendable(wallet: &Node, sequences: &[u32], lock_times: &[u32], c: Chain) -> 
                         sequence,
                         lock_time,
                         known: c.known,
+                        signed: c.signed,
                     },
                 )
         })
@@ -957,7 +968,7 @@ struct Counts {
     named: usize,
     named_and_unchecked: usize,
     unchecked: usize,
-    unchecked_but_never_open: usize,
+    nobody: usize,
     nothing_said: usize,
     every_path_needs_a_key: usize,
     with_keys: usize,
@@ -1072,6 +1083,7 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
             sequence: rng.pick(&sequences),
             lock_time: rng.pick(&lock_times),
             known: rng.next() as u32 & hashes,
+            signed: false,
         };
         let lock_time = if s.sequence == u32::MAX {
             0
@@ -1096,6 +1108,35 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
     let lines = warnings(&err);
     let unchecked = lines.contains(&UNCHECKED);
     let named: Vec<&&str> = lines.iter().filter(|l| **l != UNCHECKED).collect();
+    let nobody = !spendable(
+        &wallet,
+        &sequences,
+        &lock_times,
+        Chain {
+            blocks: 0xffff,
+            units: 0xffff,
+            height: LOCK_TIMES,
+            time: u32::MAX,
+            known: hashes,
+            signed: true,
+        },
+    );
+    if nobody != (lines == [NOBODY]) {
+        return fail(&format!(
+            "NOBODY can spend it is {nobody}, and md says else"
+        ));
+    }
+    if nobody {
+        let cards = card(&wallet, keys, Some(xpubs));
+        for verb in ["address", "descriptor"] {
+            let (code, keyed) = md(verb, &cards);
+            if code == 0 {
+                return fail(&format!("md {verb} renders it: {keyed}"));
+            }
+        }
+        counts.nobody += 1;
+        return Ok(());
+    }
     if named.len() > 1 {
         return fail("two warnings");
     }
@@ -1127,6 +1168,7 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
         height: LOCK_TIMES,
         time: u32::MAX,
         known,
+        signed: false,
     };
     let mut ever = false;
     for known in (0..16).filter(|k| k & !hashes == 0) {
@@ -1140,8 +1182,12 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
             height: rng.pick(&heights),
             time: rng.pick(&times),
             known: rng.next() as u32 & hashes,
+            signed: false,
         })?;
         counts.states += 1;
+    }
+    if unchecked && !ever {
+        return fail("NOISE: could not check, and no path without a key ever opens");
     }
     if let Some(line) = named.first().filter(|l| l.contains("NO key when: ")) {
         if line.contains(LOCK) != claim(last(0)) {
@@ -1192,7 +1238,6 @@ fn compare(seed: u64, xpubs: &[Xpub], counts: &mut Counts) -> Result<(), String>
     counts.named += usize::from(!named.is_empty() && !unchecked);
     counts.named_and_unchecked += usize::from(!named.is_empty() && unchecked);
     counts.unchecked += usize::from(named.is_empty() && unchecked);
-    counts.unchecked_but_never_open += usize::from(unchecked && !ever);
     counts.nothing_said += usize::from(lines.is_empty());
     Ok(())
 }

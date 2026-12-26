@@ -30,6 +30,9 @@ const TAIL_D: &str =
 const NOT_MINISCRIPT: &str = "warning: the policy of this card is not valid miniscript (a type, timelock or script-limit rule is broken, or a taproot leaf can never be satisfied). Coins sent to this wallet may be impossible to spend, or anyone may be able to spend them. Do not fund it.";
 const UNCHECKED: &str = "warning: md could not check whether this card can be spent with NO key. Check each spend path before you fund this wallet.";
 
+/// The words of the SeedHammer (SHNOKEY-W7).
+pub(crate) const NOBODY: &str = "NOBODY can ever spend from this card: every path in it asks for something that can never be met. Coins paid to it are lost";
+
 fn is_hash(p: &Pol) -> bool {
     matches!(
         p,
@@ -76,11 +79,11 @@ fn lock_piece(p: &Pol) -> String {
             let n = a.to_consensus_u32();
             if n < 500_000_000 {
                 format!(
-                    " after({n}) is block height {n}, not {n} blocks from now; md cannot see the chain, so if the chain is already past height {n}, that path is open today."
+                    " after({n}) is block height {n}, not {n} blocks from now; md cannot see the chain, so if the chain is already past height {n}, this lock is open today."
                 )
             } else {
                 format!(
-                    " after({n}) is Unix time {n}; once the chain's median time passes it, that path is open."
+                    " after({n}) is Unix time {n}; once the chain's median time passes it, this lock is open."
                 )
             }
         }
@@ -170,11 +173,114 @@ pub fn render_from(lifted: Option<&Pol>, verb: Verb) -> String {
     s
 }
 
+/// The clocks that one input can have been held to, one bit for each of the nine
+/// pairs `3 * relative + absolute`, where 0 is no lock, 1 blocks and 2 time.
+/// An input has one sequence and a transaction one lock time (BIP 68, BIP 65),
+/// so each of the two counts in blocks or in time, never in both.
+type Clocks = u16;
+const NO_LOCK: Clocks = 1;
+
+/// Both `a` and `b` met by one input.
+fn together(a: Clocks, b: Clocks) -> Clocks {
+    let one = |x: u16, y: u16| (x == 0 || y == 0 || x == y).then_some(x.max(y));
+    let mut out = 0;
+    for x in (0..9).filter(|x| a & (1 << x) != 0) {
+        for y in (0..9).filter(|y| b & (1 << y) != 0) {
+            if let (Some(relative), Some(absolute)) = (one(x / 3, y / 3), one(x % 3, y % 3)) {
+                out |= 1 << (3 * relative + absolute);
+            }
+        }
+    }
+    out
+}
+
+/// The clocks of every way to satisfy `ms` when all preimages are known, and all
+/// keys (`keys`) or none. 0: there is no way.
+fn clocks<C: ScriptContext>(ms: &Miniscript<DescriptorPublicKey, C>, keys: bool) -> Clocks {
+    let signed = if keys { NO_LOCK } else { 0 };
+    match &ms.node {
+        Terminal::False => 0,
+        Terminal::True
+        | Terminal::Sha256(_)
+        | Terminal::Hash256(_)
+        | Terminal::Ripemd160(_)
+        | Terminal::Hash160(_) => NO_LOCK,
+        Terminal::PkK(_)
+        | Terminal::PkH(_)
+        | Terminal::RawPkH(_)
+        | Terminal::Multi(_)
+        | Terminal::SortedMulti(_)
+        | Terminal::MultiA(_)
+        | Terminal::SortedMultiA(_) => signed,
+        Terminal::After(t) if t.is_block_height() => 1 << 1,
+        Terminal::After(_) => 1 << 2,
+        Terminal::Older(t) if t.is_height_locked() => 1 << 3,
+        Terminal::Older(_) => 1 << 6,
+        Terminal::Alt(x)
+        | Terminal::Swap(x)
+        | Terminal::Check(x)
+        | Terminal::DupIf(x)
+        | Terminal::Verify(x)
+        | Terminal::NonZero(x)
+        | Terminal::ZeroNotEqual(x) => clocks(x, keys),
+        Terminal::AndV(a, b) | Terminal::AndB(a, b) => together(clocks(a, keys), clocks(b, keys)),
+        Terminal::AndOr(a, b, c) => together(clocks(a, keys), clocks(b, keys)) | clocks(c, keys),
+        Terminal::OrB(a, b) | Terminal::OrC(a, b) | Terminal::OrD(a, b) | Terminal::OrI(a, b) => {
+            clocks(a, keys) | clocks(b, keys)
+        }
+        Terminal::Thresh(t) => {
+            // `met[j]`: the clocks of the ways to meet j of the parts so far.
+            let mut met = vec![0; t.k() + 1];
+            met[0] = NO_LOCK;
+            for part in t.iter() {
+                let part = clocks(part, keys);
+                for j in (1..met.len()).rev() {
+                    met[j] |= together(met[j - 1], part);
+                }
+            }
+            met[t.k()]
+        }
+    }
+}
+
+/// The policy of a card as miniscript; `None` where it is none.
+fn miniscript_of(
+    descriptor: &md_codec::encode::Descriptor,
+) -> Option<miniscript::Descriptor<DescriptorPublicKey>> {
+    let template = crate::format::text::descriptor_to_template(descriptor).ok()?;
+    crate::parse::template::relaxed_ms_descriptor(&template)
+}
+
+/// It is certain that no one can spend from this card, with every key and every
+/// preimage: each path needs a wait in blocks and one in time, or a `0`.
+pub(crate) fn nobody_can_spend(descriptor: &md_codec::encode::Descriptor) -> bool {
+    use md_codec::tree::{Body, InternalKey};
+    use miniscript::Descriptor::{Sh, Tr, Wsh};
+    if let Body::Tr {
+        internal_key: InternalKey::Slot(_),
+        ..
+    } = &descriptor.tree.body
+    {
+        return false;
+    }
+    match miniscript_of(descriptor) {
+        Some(Wsh(wsh)) => clocks(wsh.as_inner(), true) == 0,
+        Some(Tr(tr)) => tr.leaves().all(|leaf| clocks(leaf.miniscript(), true) == 0),
+        Some(Sh(sh)) => match sh.as_inner() {
+            ShInner::Wsh(wsh) => clocks(wsh.as_inner(), true) == 0,
+            ShInner::Ms(ms) => clocks(ms, true) == 0,
+            ShInner::Wpkh(_) => false,
+        },
+        _ => false,
+    }
+}
+
 /// The ways to spend `ms` without a key go to `open`. False: one cannot be checked.
 /// miniscript gives no policy for a script with height and time locks in one path, so
 /// then each branch is looked at alone.
 fn check<C: ScriptContext>(ms: &Miniscript<DescriptorPublicKey, C>, open: &mut Vec<Pol>) -> bool {
-    if ms.requires_sig() {
+    // Also a path that nobody can use, such as a wait in blocks and one in time.
+    if clocks(ms, false) == 0 {
         return true;
     }
     if let Ok(policy) = ms.lift() {
@@ -193,7 +299,9 @@ fn check<C: ScriptContext>(ms: &Miniscript<DescriptorPublicKey, C>, open: &mut V
         Terminal::OrB(a, b) | Terminal::OrC(a, b) | Terminal::OrD(a, b) | Terminal::OrI(a, b) => {
             check(a, open) & check(b, open)
         }
-        Terminal::AndOr(a, b, c) => check(c, open) & (a.requires_sig() || b.requires_sig()),
+        Terminal::AndOr(a, b, c) => {
+            check(c, open) & (together(clocks(a, false), clocks(b, false)) == 0)
+        }
         _ => false,
     }
 }
@@ -202,10 +310,7 @@ fn check<C: ScriptContext>(ms: &Miniscript<DescriptorPublicKey, C>, open: &mut V
 /// was checked. A way that needs a signature may be left out of the policy.
 fn ways_to_spend(descriptor: &md_codec::encode::Descriptor) -> (Pol, bool) {
     use miniscript::Descriptor::{Sh, Tr, Wsh};
-    let Some(built) = crate::format::text::descriptor_to_template(descriptor)
-        .ok()
-        .and_then(|t| crate::parse::template::relaxed_ms_descriptor(&t))
-    else {
+    let Some(built) = miniscript_of(descriptor) else {
         return (Policy::Unsatisfiable, false);
     };
     if let Ok(policy) = built.lift() {
@@ -233,11 +338,15 @@ fn ways_to_spend(descriptor: &md_codec::encode::Descriptor) -> (Pol, bool) {
     (policy, checked)
 }
 
-/// The warnings for a card that can be spent without a key, or that md cannot check for
-/// it; else one for a policy that is no valid miniscript. None: every way to spend needs a
-/// signature. Also for a card that `md encode` does
+/// The warning for a card that nobody can spend, alone. Else the warnings for a
+/// card that can be spent without a key, or that md cannot check for it; else one
+/// for a policy that is no valid miniscript. None: every way to spend needs a
+/// signature, and there is one. Also for a card that `md encode` does
 /// not mint, whatever it is refused for: another program can have written it.
 pub(crate) fn card_warnings(descriptor: &md_codec::encode::Descriptor, verb: Verb) -> Vec<String> {
+    if nobody_can_spend(descriptor) {
+        return vec![format!("warning: {NOBODY}.")];
+    }
     let (policy, checked) = ways_to_spend(descriptor);
     let mut out = Vec::new();
     if !strip(&policy, false).normalized().is_unsatisfiable() {

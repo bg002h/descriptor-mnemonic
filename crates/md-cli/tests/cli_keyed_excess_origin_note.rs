@@ -143,6 +143,55 @@ fn json_and_path_are_refused_too() {
     );
 }
 
+/// A step typed after the key with the key's path in `--path`: `--path` would
+/// drop the step without deriving it, and the card would be of another wallet.
+#[test]
+fn a_typed_step_that_path_would_drop_is_refused() {
+    let key = format!("@0={K3}");
+    let with = |verb: &str, t: &str, card: &[&str]| {
+        let mut args = vec![verb];
+        args.extend(card);
+        if verb == "verify" {
+            args.push("--template");
+        }
+        args.extend([t, "--key", &key, "--path", "bip84"]);
+        encode(&args)
+    };
+    let right = "wpkh(@0/<0;1>/*)";
+    let (card, stderr, code) = with("encode", right, &["--group-size", "0"]);
+    assert_eq!(code, 0, "{stderr}");
+    let card: Vec<&str> = card.lines().collect();
+    let way =
+        "If `/0` is meant as a derivation step, write `@0/<0;1>/*` instead (receive 0, change 1).";
+    let none = "If the wallet derives through it, md cannot write a wallet with such a step after the key: keep its descriptor, and open it in the program that made it.";
+    for (t, steps, way) in [
+        ("wpkh(@0/0/*)", "/0", way),
+        ("wpkh(@0/0/<0;1>/*)", "/0", none),
+        ("wpkh(@0/0/0/*)", "/0/0", none),
+        ("wpkh(@0/2/*)", "/2", none),
+        ("wpkh(@0/0/0/0/*)", "/0/0/0", none),
+        ("wpkh(@0/84'/0'/0'/0'/0/*)", "/84'/0'/0'/0'/0", none),
+    ] {
+        for (verb, card) in [("encode", &[][..]), ("verify", &card)] {
+            let (stdout, stderr, code) = with(verb, t, card);
+            assert_eq!((code, stdout.as_str()), (2, ""), "{verb} {t}: {stderr}");
+            let what = format!("--path would drop `{steps}`, which the template has after @0");
+            assert!(stderr.contains(&what), "{verb} {t}: {stderr}");
+            assert!(stderr.contains(way), "{verb} {t}: {stderr}");
+        }
+    }
+    // Printed ways out of other lines, and a path that `--path` corrects.
+    for t in [
+        right,
+        "wpkh(@0/84/0/0/<0;1>/*)",
+        "wpkh(@0/48'/0'/0'/<0;1>/*)",
+    ] {
+        let (stdout, stderr, code) = with("verify", t, &card);
+        assert_eq!(code, 0, "{t}: {stderr}");
+        assert!(stdout.contains("OK"), "{t}: {stdout}");
+    }
+}
+
 /// The rest of the path is not the key's either: no way out is made up from it.
 #[test]
 fn no_way_out_is_built_on_a_path_the_key_contradicts() {

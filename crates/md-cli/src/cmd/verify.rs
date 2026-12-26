@@ -55,9 +55,13 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
     crate::cmd::build::refuse_typed_steps_below_a_key(args.template, &parsed_keys)?;
     // Mirrors `md encode --path`; see cmd/address.rs for why a verify without it
     // cannot reach a non-canonical wrapper at all.
-    for line in apply_path_override(&mut expected, args.path, args.template, args.network)
-        .map_err(|e| crate::parse::path::with_old_name(e, args.path, args.network))?
-    {
+    let replaced = apply_path_override(&mut expected, args.path, args.template, args.network)
+        .map_err(|e| crate::parse::path::with_old_name(e, args.path, args.network))?;
+    if args.path.is_some() {
+        let refuse = crate::cmd::build::refuse_steps_that_path_drops;
+        refuse(args.template, &expected, &parsed_keys)?;
+    }
+    for line in replaced {
         eprintln!("{line}");
     }
     crate::cmd::build::refuse_path_below_a_key(&expected, &parsed_keys)?;

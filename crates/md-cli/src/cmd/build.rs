@@ -43,7 +43,7 @@ pub struct DescriptorInput<'a> {
 /// `bh1125-r4-i1-address-for-existing-unspendable-tr`): `md address` and `md descriptor` refuse
 /// to render a wallet whose policy is not valid miniscript (md-codec `policy_type_checks`: an
 /// untyped tree, a non-B script root or tap leaf, a tap leaf that can never be satisfied, a
-/// timelock or script limit broken), unless `--allow-invalid-miniscript` is given, and then
+/// timelock or script limit broken) or that nobody can ever spend, unless `--allow-invalid-miniscript` is given, and then
 /// warn loudly. Such a wallet can be unspendable, or spendable with no signature, and md gives it
 /// no summary. Runs on every input (card, seating, template); a template that passed the minting
 /// parse is valid miniscript, so in practice it fires on cards. Reading verbs never call it.
@@ -54,7 +54,12 @@ pub fn gate_invalid_miniscript(
     network: bitcoin::Network,
 ) -> Result<(), CliError> {
     // A keyless card has nothing to render: the caller's own refusal names that.
-    if !descriptor.is_wallet_policy() || md_codec::policy_shape::policy_type_checks(descriptor) {
+    if !descriptor.is_wallet_policy() {
+        return Ok(());
+    }
+    let valid = md_codec::policy_shape::policy_type_checks(descriptor);
+    let nobody = crate::keyless_advisory::nobody_can_spend(descriptor);
+    if valid && !nobody {
         return Ok(());
     }
     if !allow {
@@ -63,12 +68,23 @@ pub fn gate_invalid_miniscript(
             Ok(_) => "To render it anyway, pass --allow-invalid-miniscript.",
             Err(_) => "No flag renders it: md cannot build a descriptor from this script.",
         };
+        if nobody {
+            return Err(CliError::Refused(format!(
+                "{}, so `md {cmd}` will not render it. The card still decodes (`md decode`, \
+                 `md inspect`). {advice}",
+                crate::keyless_advisory::NOBODY
+            )));
+        }
         return Err(CliError::Refused(format!(
             "unsupported: this card's policy is not valid miniscript (it fails a miniscript type, timelock or \
              script-limit rule, or has a taproot leaf that can never be satisfied), so `md {cmd}` \
              will not render it: funds sent to it may be unspendable, or spendable without a \
              signature. The card still decodes (`md decode`, `md inspect`). {advice}"
         )));
+    }
+    // The caller prints the warning that nobody can spend, beside the address.
+    if valid {
+        return Ok(());
     }
     eprintln!(
         "WARNING: --allow-invalid-miniscript: this policy is NOT valid miniscript. Funds sent to \
@@ -173,6 +189,73 @@ pub(crate) fn refuse_typed_steps_below_a_key(
     Ok(())
 }
 
+/// The steps of a path on a card.
+fn child_numbers(path: &md_codec::origin_path::OriginPath) -> Vec<ChildNumber> {
+    let step = |c: &md_codec::origin_path::PathComponent| {
+        if c.hardened {
+            ChildNumber::Hardened { index: c.value }
+        } else {
+            ChildNumber::Normal { index: c.value }
+        }
+    };
+    path.components.iter().map(step).collect()
+}
+
+/// `encode` and `verify` with `--path`: it replaces a typed path. A typed path
+/// that ends in a plain step and is not the key's (its header says so) holds
+/// steps to derive below the key, `wpkh(@0/0/*)`; `--path` would drop them, and
+/// the wallet would be another one. `descriptor` has the new paths. A typed path
+/// that differs from the new one only in its marks holds no such step.
+pub(crate) fn refuse_steps_that_path_drops(
+    template: &str,
+    descriptor: &Descriptor,
+    keys: &[ParsedKey],
+) -> Result<(), CliError> {
+    for occ in &lex_placeholders(template)? {
+        let (Some(path), Some(key)) =
+            (occ.origin_path.as_ref(), keys.iter().find(|k| k.i == occ.i))
+        else {
+            continue;
+        };
+        let steps: &[ChildNumber] = path.as_ref();
+        let Some(last @ ChildNumber::Normal { .. }) = steps.last() else {
+            continue;
+        };
+        if steps.len() == usize::from(key.depth) && u32::from(*last) == key.child_number {
+            continue;
+        }
+        let new = md_codec::validate::recorded_origin(descriptor, key.i)
+            .map(child_numbers)
+            .unwrap_or_default();
+        let number = |c: &ChildNumber| u32::from(*c) & !(1 << 31);
+        if steps.iter().map(number).eq(new.iter().map(number)) {
+            continue;
+        }
+        let dropped = steps_text(steps);
+        let way = if occ.multipath_alts.is_empty() && (dropped == "/0" || dropped == "/1") {
+            format!(
+                "If `{dropped}` is meant as a derivation step, write `@{}/<0;1>/*` instead \
+                 (receive 0, change 1).",
+                key.i
+            )
+        } else {
+            "If the wallet derives through it, md cannot write a wallet with such a step after \
+             the key: keep its descriptor, and open it in the program that made it."
+                .into()
+        };
+        return Err(CliError::BadXpub {
+            i: key.i,
+            why: format!(
+                "--path would drop `{dropped}`, which the template has after @{}. The key's own \
+                 header says that it does not stand at `m{dropped}`, and md derives nothing \
+                 through it: the card would be of another wallet. {way}",
+                key.i
+            ),
+        });
+    }
+    Ok(())
+}
+
 /// The same proof on the path that a slot is about to get, which can also come
 /// from `--path` or from the bracket of `--key`. A slot whose typed path is at
 /// fault was refused above, with its own way out.
@@ -184,17 +267,7 @@ pub(crate) fn refuse_path_below_a_key(
         let Some(path) = md_codec::validate::recorded_origin(descriptor, key.i) else {
             continue;
         };
-        let steps: Vec<ChildNumber> = path
-            .components
-            .iter()
-            .map(|c| {
-                if c.hardened {
-                    ChildNumber::Hardened { index: c.value }
-                } else {
-                    ChildNumber::Normal { index: c.value }
-                }
-            })
-            .collect();
+        let steps = child_numbers(path);
         if let Some(below) = steps_below_the_key(&steps, key) {
             let mut why = deeper_text(&steps, below, key);
             why += &format!(

@@ -30,7 +30,7 @@ const TAIL_E: &str =
     " Malleability, resource limits, repeated keys and timelock mixing were still checked.";
 const TAIL_D: &str =
     " The card carries no record of how it was made; this is read from the policy itself.";
-const LOCK_AFTER_100: &str = " after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, that path is open today.";
+const LOCK_AFTER_100: &str = " after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, this lock is open today.";
 const LOCK_OLDER_144: &str = " older(144) is 144 blocks after each coin confirms.";
 const LOCK_OLDER_512S: &str = " older(4194305) is 512 seconds after each coin confirms.";
 const HEAD_E: &str =
@@ -217,7 +217,7 @@ fn i8_r1_encode_absolute_timelock_path_names_the_lock() {
     let l = lines(&e);
     assert_eq!(
         l[0],
-        "warning: --experimental relaxed the signature rule. This descriptor can be spent with NO key when: after(100). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, that path is open today. Malleability, resource limits, repeated keys and timelock mixing were still checked."
+        "warning: --experimental relaxed the signature rule. This descriptor can be spent with NO key when: after(100). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, this lock is open today. Malleability, resource limits, repeated keys and timelock mixing were still checked."
     );
     assert_eq!(
         l[0],
@@ -299,7 +299,7 @@ fn i8_r7_decode_text_timelock_card_names_the_lock() {
     let l = lines(&e);
     assert_eq!(
         l[0],
-        "warning: this card can be spent with NO key when: after(100). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, that path is open today. The card carries no record of how it was made; this is read from the policy itself."
+        "warning: this card can be spent with NO key when: after(100). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, this lock is open today. The card carries no record of how it was made; this is read from the policy itself."
     );
     assert_eq!(
         l[0],

@@ -675,8 +675,9 @@ enum Command {
         /// limits), which is refused without it. Prints a loud warning:
         /// funds sent to such a wallet may be unspendable or spendable
         /// without a signature. A card whose script md cannot build a
-        /// descriptor from is refused with it too. Has no effect on a valid
-        /// policy or on --template, whose parse refuses such policies outright.
+        /// descriptor from is refused with it too. It also renders a card that
+        /// nobody can ever spend. No effect on another valid policy, or on
+        /// --template, whose parse refuses such policies outright.
         #[arg(long = "allow-invalid-miniscript")]
         allow_invalid_miniscript: bool,
         #[arg(long = "accept-coin-type-mismatch", help = COIN_TYPE_HELP)]
@@ -883,8 +884,9 @@ enum Command {
         /// limits), which is refused without it. Prints a loud warning:
         /// funds sent to such a wallet may be unspendable or spendable
         /// without a signature. A card whose script md cannot build a
-        /// descriptor from is refused with it too. Has no effect on a valid
-        /// policy or on --template, whose parse refuses such policies outright.
+        /// descriptor from is refused with it too. It also renders a card that
+        /// nobody can ever spend. No effect on another valid policy, or on
+        /// --template, whose parse refuses such policies outright.
         #[arg(long = "allow-invalid-miniscript")]
         allow_invalid_miniscript: bool,
         #[arg(long = "accept-coin-type-mismatch", help = COIN_TYPE_HELP)]
