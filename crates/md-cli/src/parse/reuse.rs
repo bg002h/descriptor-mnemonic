@@ -8,13 +8,12 @@
 //!   multipath set, wildcard hardening). Five outcomes, on three different
 //!   authorities — see [`Finding`].
 //! * **Family 2** — one key at more than one placeholder. Only the
-//!   DISJOINT-use-site **delta** belongs here; the same-use-site case has been
-//!   refused at the codec floor since F-218
-//!   (`md_codec::validate::validate_no_duplicate_key_slots`, called inside
-//!   `encode_payload`) and keeps its own wording and its own position. This
-//!   module must never absorb it — that would be a second implementation of a
-//!   shipped predicate, which the spec's single-source rule forbids, and it
-//!   would replace a correct message with one written for a different case.
+//!   DISJOINT-use-site **delta** belongs here. Two slots that give one public
+//!   key at the same address are the codec floor's case (F-218,
+//!   `md_codec::same_key`, asked inside `encode_payload`), with its own wording
+//!   and its own position. This module never judges that case itself: it asks
+//!   the codec, leaves such a pair to it, and hands its word on to the holder
+//!   when a card is only read.
 //!
 //! # Two entrances, one classifier
 //!
@@ -60,7 +59,9 @@ use crate::error::CliError;
 use crate::parse::keys::ParsedKey;
 use crate::parse::template::PlaceholderOccurrence;
 use md_codec::encode::Descriptor;
+use md_codec::same_key::{KeyAtSteps, keys_on_card};
 use md_codec::tree::{Body, InternalKey, Node};
+use md_codec::use_site_path::{Alternative, UseSitePath};
 
 /// What a verb does with a finding. NEVER a second implementation of the
 /// predicate — only what happens after it fires.
@@ -163,6 +164,34 @@ fn same_triple(a: &PlaceholderOccurrence, b: &PlaceholderOccurrence) -> bool {
 ///    because it is the axis an operator is likelier to have written on
 ///    purpose.
 pub fn classify(occs: &[PlaceholderOccurrence], keys: &[ParsedKey]) -> Option<Finding> {
+    let seat = |slot: u8| {
+        let key = keys.iter().find(|k| k.i == slot)?;
+        let occ = occs.iter().find(|o| o.i == slot)?;
+        let one = |value: &u32| Alternative {
+            hardened: false,
+            value: *value,
+        };
+        let path = UseSitePath {
+            multipath: (!occ.multipath_alts.is_empty())
+                .then(|| occ.multipath_alts.iter().map(one).collect()),
+            wildcard_hardened: occ.wildcard_hardened,
+        };
+        Some(KeyAtSteps::on_card(key.payload, &path))
+    };
+    let seats: Vec<_> = keys
+        .iter()
+        .filter_map(|k| Some((k.i, seat(k.i)?)))
+        .collect();
+    classify_seats(occs, keys, &seats)
+}
+
+/// [`classify`] with the keys at their steps, which a card gives exactly and a
+/// list of occurrences without the marks of hardened alternatives.
+fn classify_seats(
+    occs: &[PlaceholderOccurrence],
+    keys: &[ParsedKey],
+    seats: &[(u8, KeyAtSteps)],
+) -> Option<Finding> {
     // ── Family 1 ───────────────────────────────────────────────────────────
     let mut indices: Vec<u8> = occs.iter().map(|o| o.i).collect();
     indices.sort_unstable();
@@ -225,8 +254,13 @@ pub fn classify(occs: &[PlaceholderOccurrence], keys: &[ParsedKey]) -> Option<Fi
     // cosigner contributing two accounts) and the base58 string carries
     // depth/parent metadata that differs between two sources of one key.
     //
-    // The SAME-use-site case is deliberately NOT reported here. It is the
-    // codec floor's, and falls through to it.
+    // Two slots that meet at an address, by one use site or by two that share an
+    // alternative, are deliberately NOT reported here: that is the codec floor's
+    // case, and this finding calls the two path sets disjoint.
+    let meet = |a: u8, b: u8| {
+        let seat = |slot| seats.iter().find(|(i, _)| *i == slot).map(|(_, s)| s);
+        seat(a).zip(seat(b)).is_some_and(|(a, b)| a.same_key_as(b))
+    };
     for (n, a) in keys.iter().enumerate() {
         for b in &keys[n + 1..] {
             if a.i == b.i || a.payload != b.payload {
@@ -242,6 +276,9 @@ pub fn classify(occs: &[PlaceholderOccurrence], keys: &[ParsedKey]) -> Option<Fi
                 && oa.wildcard_hardened == ob.wildcard_hardened
             {
                 continue; // same use site — the codec floor's case, not ours
+            }
+            if meet(a.i, b.i) {
+                continue;
             }
             let (lo, hi) = if a.i < b.i { (a, b) } else { (b, a) };
             let (olo, ohi) = if a.i < b.i { (oa, ob) } else { (ob, oa) };
@@ -375,7 +412,11 @@ pub fn check(
     keys: &[ParsedKey],
     disposition: Disposition,
 ) -> Result<(), CliError> {
-    let Some(finding) = classify(occs, keys) else {
+    apply(classify(occs, keys), disposition)
+}
+
+fn apply(finding: Option<Finding>, disposition: Disposition) -> Result<(), CliError> {
+    let Some(finding) = finding else {
         return Ok(());
     };
     match disposition {
@@ -406,8 +447,30 @@ pub fn check(
 /// Family 2 IS reachable: the `Pubkeys` TLV can bind one key to two slots
 /// whose use sites differ, and `tests/fixtures/n1/r-n1d-delta.txt` is a
 /// minted card that does exactly that.
+///
+/// Under `Warn` it also says when two slots give one key at one address, which a
+/// composing verb refuses by `cmd::build::refuse_key_reuse_across_slots`.
 pub fn check_descriptor(d: &Descriptor, disposition: Disposition) -> Result<(), CliError> {
-    check(&card_occurrences(d), &card_key_bindings(d), disposition)
+    if disposition == Disposition::Warn {
+        warn_one_key_in_two_slots(d);
+    }
+    let finding = classify_seats(
+        &card_occurrences(d),
+        &card_key_bindings(d),
+        &keys_on_card(d),
+    );
+    apply(finding, disposition)
+}
+
+/// Says on stderr that two slots of a card give one key at one address. The card
+/// is shown all the same: a holder must see what is on the plate.
+pub fn warn_one_key_in_two_slots(d: &Descriptor) {
+    if let Err(e) = md_codec::validate::validate_no_duplicate_key_slots(d) {
+        eprintln!(
+            "md: warning: {e}. This shape can no longer be minted or composed; the card \
+             remains readable."
+        );
+    }
 }
 
 /// Rebuild the per-occurrence triples from a decoded card.

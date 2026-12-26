@@ -50,6 +50,7 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
         args.experimental,
         crate::parse::reuse::Disposition::Warn,
     )?;
+    crate::parse::reuse::warn_one_key_in_two_slots(&decoded);
     // C-1 of the pre-release review: a template with a step below its key is of
     // another wallet than it seems. An `OK` would vouch for a card made from it.
     crate::cmd::build::refuse_typed_steps_below_a_key(args.template, &parsed_keys)?;

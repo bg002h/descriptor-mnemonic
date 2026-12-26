@@ -409,6 +409,7 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
     // `tests/fixtures/n1/` uninspectable and unverifiable, which is exactly
     // what Acceptance 5 forbids.
     crate::parse::reuse::check_descriptor(&descriptor, crate::parse::reuse::Disposition::Refuse)?;
+    refuse_key_reuse_across_slots(&descriptor, args.cmd)?;
     Ok(descriptor)
 }
 
@@ -629,28 +630,13 @@ fn resolve_keys_fingerprints_and_precedence(
 /// at exit 0, a 2-of-3 that X alone can spend, and `md decompose` then refused
 /// the exact string `md descriptor` had just printed.
 ///
-/// **THE DETECTION IS THE ENGINE'S OWN CALL, NOT A SECOND COPY.** The rule that
-/// makes this check correct rather than merely strict is the use-site: one xpub
-/// at `<0;1>` and at `<2;3>` derives a different child at every index, which is
-/// two wallets and not a duplicate. Calling the codec validator on the BUILT
-/// descriptor gets that boundary, the multipath handling and the `@N` expansion
-/// for free, and cannot drift from what `md encode` decides.
+/// **THE DETECTION IS THE ENGINE'S OWN CALL, NOT A SECOND COPY**, so it cannot
+/// drift from what `md encode` decides: two slots that give one public key at
+/// one address, whatever their steps and depths (`md_codec::same_key`).
 ///
-/// **CORRECTED (mdcli-mini P2).** This comment used to add "BIP 388 permits it
-/// and `md encode` mints it" of the disjoint form. That conflated the WALLET
-/// with its SPELLING, and the second half is now false. BIP 388 permits the
-/// wallet — one key at two disjoint path sets — in its ONE-placeholder
-/// spelling; the TWO-placeholder spelling written here repeats the key in the
-/// key information vector, which the pairwise-distinctness rule forbids, and md1 cannot write the
-/// one-placeholder spelling at all (F-417). So `md encode` refuses BOTH
-/// spellings from P2 onward, at [`crate::parse::reuse`]'s R-N1d, one layer
-/// above this check.
-///
-/// This check is UNCHANGED by that and still belongs here. It answers the
-/// SAME-use-site case (F-218) — a different wallet, a different message — and
-/// R-N1d deliberately does not absorb it. The boundary is still what keeps
-/// this call correct rather than merely strict; what sits on the far side of
-/// it is now refused for a reason this check does not know about.
+/// One xpub at `<0;1>` and at `<2;3>` is two keys and passes here. The BIP 388
+/// rule about that spelling is R-N1d's ([`crate::parse::reuse`]), which is asked
+/// first and has its own message.
 ///
 /// **THE WORDING IS THIS SIDE'S OWN.** `md_codec::Error::DuplicateKeySlots`
 /// is worded for the wire layer and cites no BIP; SPEC A3's diagnostic rule
@@ -658,29 +644,43 @@ fn resolve_keys_fingerprints_and_precedence(
 /// is what the S and D rows say. The citation itself comes from
 /// [`crate::bip388`], shared byte-for-byte with the S row.
 ///
-/// Runs AFTER `apply_path_override_per_slot` so it inspects the descriptor
-/// exactly as it is about to be rendered — and so that a slot whose origin
-/// only `--path` supplies is expandable when the check runs (`expand_per_at_n`
-/// raises `MissingExplicitOrigin` otherwise, which makes the validator a
-/// silent no-op).
-fn refuse_key_reuse_across_slots(d: &Descriptor, cmd: &str) -> Result<(), CliError> {
+/// Two slots that hold one xpub at one use site keep the message that cites BIP
+/// 388. Any other pair breaks no rule of BIP 388, and gets a message without it.
+pub(crate) fn refuse_key_reuse_across_slots(d: &Descriptor, cmd: &str) -> Result<(), CliError> {
     match md_codec::validate::validate_no_duplicate_key_slots(d) {
         Ok(()) => Ok(()),
+        Err(md_codec::Error::DuplicateKeySlots { a, b, n }) if slots_are_equal(d, a, b) => {
+            Err(CliError::KeyReuse(format!(
+                "@{a} and @{b} were given the SAME extended public key at the same use-site, so \
+                 `md {cmd}` would emit a policy that names {n} cosigners and that ONE of them can \
+                 satisfy alone — forbidden by BIP 388 (\"{rule}\"; {note}). UNSUPPORTED here, not \
+                 a malformed input: supply one distinct key per slot. `md encode` and \
+                 `md decompose` already refuse this wallet, so a card minted from it could never \
+                 be read back.",
+                rule = crate::bip388::PAIRWISE_DISTINCT_RULE,
+                note = crate::bip388::REUSE_SECURITY_NOTE,
+            )))
+        }
         Err(md_codec::Error::DuplicateKeySlots { a, b, n }) => Err(CliError::KeyReuse(format!(
-            "@{a} and @{b} were given the SAME extended public key at the same use-site, so \
-             `md {cmd}` would emit a policy that names {n} cosigners and that ONE of them can \
-             satisfy alone — forbidden by BIP 388 (\"{rule}\"; {note}). UNSUPPORTED here, not \
-             a malformed input: supply one distinct key per slot. `md encode` and \
-             `md decompose` already refuse this wallet, so a card minted from it could never \
-             be read back.",
-            rule = crate::bip388::PAIRWISE_DISTINCT_RULE,
-            note = crate::bip388::REUSE_SECURITY_NOTE,
+            "@{a} and @{b} give the SAME public key at the same address, so `md {cmd}` would \
+             emit a policy that names {n} cosigners while one of them holds two of the seats. \
+             UNSUPPORTED here, not a malformed input: supply one key per slot, none of them made \
+             from the key of another slot. `md encode` and `md decompose` refuse this wallet too."
         ))),
-        // Unreachable today — the validator returns only that one variant, and
-        // returns Ok(()) when expansion fails — but propagating rather than
-        // swallowing keeps it that way if it ever grows a second.
+        // The validator returns only that one variant.
         Err(e) => Err(CliError::from(e)),
     }
+}
+
+/// Whether two slots hold one xpub at one use site.
+fn slots_are_equal(d: &Descriptor, a: u8, b: u8) -> bool {
+    let key = |slot| d.tlv.pubkeys.iter().flatten().find(|(i, _)| *i == slot);
+    let path = |slot| {
+        let mut own = d.tlv.use_site_path_overrides.iter().flatten();
+        own.find(|(i, _)| *i == slot)
+            .map_or(&d.use_site_path, |(_, path)| path)
+    };
+    key(a).map(|(_, k)| k) == key(b).map(|(_, k)| k) && path(a) == path(b)
 }
 
 fn fp_hex(fp: [u8; 4]) -> String {

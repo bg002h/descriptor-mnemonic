@@ -39,6 +39,7 @@
 use crate::error::CliError;
 use bitcoin::Network;
 use bitcoin::bip32::{ChildNumber, DerivationPath, Fingerprint, Xpub};
+use md_codec::same_key::{KeyAtSteps, Step};
 use miniscript::descriptor::{Descriptor, DescriptorPublicKey, Wildcard};
 use miniscript::{ForEachKey, Translator};
 use std::collections::{BTreeMap, BTreeSet};
@@ -71,9 +72,20 @@ pub struct Occurrence {
     /// The BIP-389 multipath set: every derivation path this occurrence
     /// derives at. A single-path key contributes one element.
     pub paths: BTreeSet<String>,
+    /// The key at its steps, for the one rule on two keys that meet.
+    pub seat: KeyAtSteps,
 }
 
 impl Occurrence {
+    /// The steps below the key as text, also for a key that has none.
+    pub fn use_site_text(&self) -> &str {
+        if self.use_site.is_empty() {
+            "no step"
+        } else {
+            &self.use_site
+        }
+    }
+
     /// `73c5da0a` or `None`.
     pub fn fingerprint(&self) -> Option<Fingerprint> {
         self.origin.as_ref().map(|(f, _)| *f)
@@ -128,11 +140,12 @@ fn occurrence_of(key: &DescriptorPublicKey) -> Result<Occurrence, CliError> {
     let display = key.to_string();
     let (origin_part, _xpub_text, use_site) = split_rendered(&display);
     let origin_path_text = origin_path_text(&origin_part);
-    let (origin, xpub, paths) = match key {
+    let (origin, xpub, paths, wildcard, lists) = match key {
         DescriptorPublicKey::XPub(x) => {
             let mut set = BTreeSet::new();
             set.insert(x.derivation_path.to_string());
-            (x.origin.clone(), x.xkey, set)
+            let lists = vec![x.derivation_path.clone()];
+            (x.origin.clone(), x.xkey, set, x.wildcard, lists)
         }
         DescriptorPublicKey::MultiXPub(m) => {
             let set = m
@@ -141,7 +154,8 @@ fn occurrence_of(key: &DescriptorPublicKey) -> Result<Occurrence, CliError> {
                 .iter()
                 .map(|p| p.to_string())
                 .collect();
-            (m.origin.clone(), m.xkey, set)
+            let lists = m.derivation_paths.paths().clone();
+            (m.origin.clone(), m.xkey, set, m.wildcard, lists)
         }
         DescriptorPublicKey::Single(_) => {
             return Err(CliError::Decompose(format!(
@@ -161,7 +175,34 @@ fn occurrence_of(key: &DescriptorPublicKey) -> Result<Occurrence, CliError> {
         xpub,
         origin,
         paths,
+        seat: seat_of(&xpub, &lists, wildcard),
     })
+}
+
+fn seat_of(xpub: &Xpub, chains: &[DerivationPath], wildcard: Wildcard) -> KeyAtSteps {
+    let last = match wildcard {
+        Wildcard::None => None,
+        Wildcard::Unhardened => Some(Step::Wildcard { hardened: false }),
+        Wildcard::Hardened => Some(Step::Wildcard { hardened: true }),
+    };
+    let steps = |path: &DerivationPath| {
+        let child = |n: &ChildNumber| match *n {
+            ChildNumber::Normal { index } => Step::Child {
+                number: index,
+                hardened: false,
+            },
+            ChildNumber::Hardened { index } => Step::Child {
+                number: index,
+                hardened: true,
+            },
+        };
+        path.into_iter().map(child).chain(last).collect()
+    };
+    KeyAtSteps::new(
+        crate::seat::compose::payload_of(xpub),
+        chains.iter().map(steps).collect(),
+    )
+    .with_own_number(u32::from(xpub.child_number))
 }
 
 /// SPEC §4a / §2 (`design/SPEC_liana_unspendable_internal_key.md`) — decompose's
