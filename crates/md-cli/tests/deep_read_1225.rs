@@ -239,7 +239,11 @@ fn w4_a_path_that_lost_its_marks_is_refused() {
     }
 
     // So does the way it names to keep a path with no hardened step.
-    assert!(o.stderr.contains("(@N/48/0/0/2/<0;1>/*)"), "{}", o.stderr);
+    assert!(
+        o.stderr.contains("(\"...@N/48/0/0/2/<0;1>/*...\")"),
+        "{}",
+        o.stderr
+    );
     let odd = "wsh(sortedmulti(2,@0/48/0/0/2/<0;1>/*,@1/48/0/0/2/<0;1>/*))";
     let o = sh(&format!("md encode '{odd}'"));
     assert_eq!(o.code, 0, "{}", o.stderr);
@@ -255,6 +259,59 @@ fn w4_a_path_that_lost_its_marks_is_refused() {
     ));
     assert_eq!(o.code, 2, "{}{}", o.stdout, o.stderr);
     assert!(o.stderr.contains("--path m/48h/0h/0h/2h"), "{}", o.stderr);
+}
+
+/// A template takes `'` and refuses `h`, so the way out through the template
+/// is written with `'` and in double quotes, and runs as printed.
+#[cfg(unix)]
+#[test]
+fn w4_the_template_way_out_runs_for_a_path_that_kept_some_marks() {
+    for (path, inline) in [
+        ("m/84h/0h/0", "/84'/0'/0"),
+        ("m/84/0h/0h", "/84/0'/0'"),
+        ("m/49/0/3", "/49/0/3"),
+    ] {
+        let refused = sh(&format!("md encode 'wpkh(@0/<0;1>/*)' --path {path}"));
+        assert_eq!(refused.code, 2, "{path}: {}", refused.stderr);
+        let (_, shown) = refused.stderr.split_once("in double quotes (").unwrap();
+        let (shown, _) = shown.split_once(')').unwrap();
+        assert_eq!(shown, format!("\"...@N{inline}/<0;1>/*...\""), "{path}");
+        let line = format!(
+            "md encode {}",
+            shown
+                .replacen("...", "wpkh(", 1)
+                .replace("@N", "@0")
+                .replace("...", ")")
+        );
+        let card = sh_ok(&line).stdout;
+        let o = md(&["decode", "--json", card.trim()]);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert!(o.stdout.contains(&format!("m{inline}")), "{}", o.stdout);
+    }
+}
+
+/// The shell may also have taken a mark that no standard asks for, and md
+/// cannot see it: `m/45'/0'` arrives as `m/45/0`. The path md calls probable is
+/// then not the wallet's, so md says to look at the later steps.
+#[cfg(unix)]
+#[test]
+fn w4_a_later_step_that_may_have_lost_its_mark_is_named() {
+    const LATER: &str = "The shell may have taken a ' from a later step too, which md cannot see: \
+                         put back every mark that your wallet shows.";
+    for (typed, says) in [
+        ("m/45'/0'", true),
+        ("m/45'/0'/0'/1'", true),
+        ("m/84/0/0/0", true),
+        ("m/48'/0'/0'/2'", false),
+        ("m/84/0/0", false),
+        ("m/45", false),
+        // A later step that has its mark lost none.
+        ("m/45/0h", false),
+    ] {
+        let o = sh(&format!("md encode '{MULTI}' --path {typed}"));
+        assert_eq!(o.code, 2, "{typed}: {}", o.stderr);
+        assert_eq!(o.stderr.contains(LATER), says, "{typed}: {}", o.stderr);
+    }
 }
 
 #[test]
@@ -603,6 +660,14 @@ fn w8_the_mint_commands_decompose_prints_run_in_a_shell() {
     let script: Vec<&str> = o.stdout.lines().filter(|l| !l.starts_with("mk ")).collect();
     let again = sh_ok(&script.join("\n"));
     assert!(again.stdout.starts_with("md1"), "{}", again.stdout);
+
+    // The keys file holds the key records as printed by `--emit keys`. fish
+    // has no `<<`, and a script with one runs none of its lines there.
+    assert!(!o.stdout.contains("<<"), "{}", o.stdout);
+    let with_file = format!("{}\ncat keys.txt", script.join("\n"));
+    let keys = md(&["decompose", &descriptor, "--emit", "keys"]).stdout;
+    assert_eq!(keys.lines().count(), 2, "{keys}");
+    assert!(sh_ok(&with_file).stdout.ends_with(&keys));
 }
 
 #[cfg(unix)]

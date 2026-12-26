@@ -310,7 +310,8 @@ fn d6_control_standard() {
 fn d6b_control_stdout_unchanged() {
     let (_, out, _) = decompose(&format!("wpkh({O}{KA}/<0;1>/*)"), "commands");
     let h = sha256::Hash::hash(out.as_bytes()).to_string();
-    assert_eq!(&h[..16], "5b656aece92f1a01");
+    // Changed 2026-12-25: `printf` writes keys.txt, for fish; no other line differs.
+    assert_eq!(&h[..16], "4894d444ff6e3739");
 }
 
 #[test]

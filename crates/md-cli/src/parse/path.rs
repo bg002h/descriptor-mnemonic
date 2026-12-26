@@ -95,13 +95,26 @@ fn refuse_lost_marks(path: &DerivationPath) -> Result<(), CliError> {
         steps.iter().enumerate().map(step).collect()
     };
     let read = text(0, 'h');
+    // A template takes `'` only.
+    let inline = text(0, '\'');
     let (quoted, meant) = (text(hardened, '\''), text(hardened, 'h'));
+    // A mark lost from a step that no standard hardens leaves no trace.
+    let later = if steps[hardened.min(steps.len())..]
+        .iter()
+        .any(|s| matches!(s, Normal { .. }))
+    {
+        " The shell may have taken a ' from a later step too, which md cannot see: put back every \
+         mark that your wallet shows."
+    } else {
+        ""
+    };
     Err(CliError::Input(format!(
-        "the path m{read} has no hardening mark on a step that has one in every wallet, so md did \
+        "the path m{read} has no hardening mark on a step that has one in BIP-{purpose}, so md did \
          not use it. A shell takes a ' away when the path is not in quotes. The path is probably \
          m{meant}: run the same command with --path \"m{quoted}\" in quotes, or with --path \
-         m{meant}, which needs none. If m{read} is right as it stands, leave --path out and write \
-         the path after each placeholder in the quoted template (@N{read}/<0;1>/*)."
+         m{meant}, which needs none.{later} If m{read} is right as it stands, leave --path out and \
+         write the path after each placeholder of the template, in double quotes \
+         (\"...@N{inline}/<0;1>/*...\")."
     )))
 }
 

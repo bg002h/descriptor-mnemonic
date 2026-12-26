@@ -287,9 +287,12 @@ pub(crate) fn commands(
         fps.join(" \\\n  "),
         xflag
     ));
-    route2.push("cat > keys.txt <<'MDKEYS'".into());
-    route2.extend(d.occurrences.iter().map(|o| o.record.clone()));
-    route2.push("MDKEYS".into());
+    // `printf`, not a here-document, which fish does not have.
+    let records: Vec<String> = d.occurrences.iter().map(|o| sh_quote(&o.record)).collect();
+    route2.push(format!(
+        "printf '%s\\n' \\\n  {} \\\n  > keys.txt",
+        records.join(" \\\n  ")
+    ));
 
     // 2.2 / 2.3: print a route only after proving it.
     let p1 = crate::decompose::prove::prove_route1(d, &key_args, &fp_args, experimental, network);
