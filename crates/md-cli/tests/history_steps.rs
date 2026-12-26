@@ -33,8 +33,7 @@ fn printed(words: &str) -> String {
         "and `shred -u` any file you pasted it from.".to_string(),
     ]
     .iter()
-    .map(|l| format!("  {l}\n"))
-    .collect()
+    .fold(String::new(), |all, l| all + "  " + l + "\n")
 }
 
 fn stderr(args: &[&str]) -> String {
