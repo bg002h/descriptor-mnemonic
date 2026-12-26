@@ -187,74 +187,28 @@ fn phrase_run(argv: &[String], after: usize) -> Option<(usize, usize)> {
     })
 }
 
-/// What may stand between the tool and its verb in a history line: blanks, tabs, quotes, a `\`
-/// and a line break. No quote character is written out, because the steps quote the pattern with
-/// one. A file name such as `md-encode.txt` is not reached.
-const BETWEEN: &str = "[^[:alnum:]_./-]+";
-
-/// The steps that take `words` (a regular expression) out of the history, as they are printed.
-///
-/// One form for the `sed` of GNU, macOS and FreeBSD: no `-i`; the pattern holds POSIX extended
-/// expressions only (no `\b`); a label ends its `-e`; and `LC_ALL=C` takes a history file with
-/// any bytes, as zsh writes it. The `sed` of `mnemonic_io_lib::remedy::history_purge_block`
-/// (0.1.3) is GNU's alone, so the block is here until the library prints this form.
-///
-/// `sed -i` puts a new file in the place of a history file that is a symbolic link, and the file
-/// the link led to keeps the secret. So the cleaned lines go to a file beside it and are copied
-/// back THROUGH the name (`>|` for `noclobber`), which keeps the link, the owner and the mode.
-/// Nothing is copied back if `sed` fails; the file beside stays if the copy fails. Its name is
-/// not `.new`, which zsh uses itself.
-///
-/// A command is matched whole, not by the line: zsh ends every line of a command but the last
-/// with `\`, so those are joined first; bash marks the start of a command only when it writes the
-/// times, so the steps have it write them (in a subshell, which leaves the setting alone). Without
-/// those marks the whole file is one command, so bash rewrites only after the marks are written.
-///
-/// HISTFILE is first followed through its links (`:P`, `readlink -f`). zsh puts a new file in the
-/// place of a link when it saves, and bash cannot save through a relative link from another folder.
-fn purge_block(surface: &str, words: &str) -> String {
-    let pattern = format!("(^|[^[:alnum:]_]){words}([^[:alnum:]_]|$)");
-    let rewrite = |join: &str| {
-        format!(
-            "(umask 077; if LC_ALL=C sed -E {join} -e '/{pattern}/d' \"$HISTFILE\" >| \
-             \"$HISTFILE.clean\"; then cat \"$HISTFILE.clean\" >| \"$HISTFILE\" && rm -f \
-             \"$HISTFILE.clean\"; else rm -f \"$HISTFILE.clean\"; fi)"
-        )
-    };
-    let zsh = format!(
-        "HISTFILE=$HISTFILE:P; fc -W; {}; h=$HISTSIZE; HISTSIZE=0; HISTSIZE=$h; fc -R",
-        rewrite(r"-e ':a' -e '/\\$/{$!{N;ba' -e '};}'")
-    );
-    let bash = format!(
-        "f=$(readlink -f \"$HISTFILE\") && HISTFILE=$f; if (HISTTIMEFORMAT=; history -w); then \
-         {}; history -c; history -r; history -w; else echo 'Nothing was removed: bash could not \
-         write its history file.'; fi",
-        rewrite("-e '/^#[0-9]+$/!{H;$!d;}' -e 'x;/./!d'")
-    );
-    format!(
-        "TO PURGE WHAT ALREADY LEAKED -- match on the COMMAND, never on the secret, or you type it \
-         into history a second time. Run ALL of the steps: your shell is still holding that entry \
-         in MEMORY, so editing the history FILE alone changes nothing and the entry is written back \
-         when you exit.\n\
-         \x20         zsh:    {zsh}\n\
-         \x20         bash:   {bash}\n\
-         \x20         fish:   history clear-session\n\
-         \x20         (The zsh and bash steps take out EVERY command with `{surface}` in it, not \
-         just the leaked one. They write the cleaned history to \"$HISTFILE.clean\" and copy it \
-         back. If `sed` reports an error, nothing was changed and the secret is still there. If \
-         `cat` reports an error, keep \"$HISTFILE.clean\", your history without the secret: make \
-         room, close this shell, then copy that file over the history file.)\n\
-         \x20         (fish's recipe clears the whole session's history, not just the leaked line \
-         -- unrelated commands from this shell go with it, and entries from EARLIER fish sessions \
-         are not reached, so run it in the shell that leaked. Every `history delete` spelling has \
-         to be handed the secret to match on at a prompt that records it, and --prefix blocks on \
-         that prompt without deleting anything.)\n\
-         \x20         and `shred -u` any file you pasted it from.\n\
-         \x20     (On zsh, `history -d` does NOT delete -- -d prints timestamps. It would report \
-         success and purge nothing. Editing the file on its own is the SAME trap, measured on \
-         stock zsh 5.9.2 and bash 5: the entry is only in memory, sed exits 0 having changed a \
-         file that never held it, and the shell saves it at exit anyway.)"
-    )
+/// What a person is told about a secret in the shell history, as it is printed on `system` (a
+/// value of `std::env::consts::OS`). It does not promise that the secret is gone. The text is that
+/// of the history block of the library mnemonic-io-lib, word for word; `tests/history_text` holds
+/// it.
+fn purge_block(words: &str, system: &str) -> String {
+    let mut lines = vec![
+        "YOUR SHELL MAY HAVE KEPT THIS COMMAND, WITH THE SECRET, IN ITS HISTORY. If the secret guards real money, the safe way is a new one: copies can stay behind that nobody finds.".to_string(),
+        "To take the command out, close every other terminal (tmux and screen sessions too), open one new terminal and type:".to_string(),
+        r#"  bash or zsh:  f=$HISTFILE; unset HISTFILE; nano "$f""#.to_string(),
+        "                then delete every line of the command, and save.".to_string(),
+        format!(r#"  fish:         history delete --contains "{words}""#),
+        "                then answer with the number of the command, typed twice with two dots, as in 1..1".to_string(),
+    ];
+    if system == "macos" {
+        lines.push("  Terminal on macOS keeps more copies, in the files of ~/.zsh_sessions and ~/.bash_sessions: do the same in each.".to_string());
+    }
+    lines.extend([
+        "Look for the command, never for the secret: typing the secret would put it there again.".to_string(),
+        "This does not prove that the secret is gone: your editor, your shell or a backup can hold a copy.".to_string(),
+        "Then delete any file you pasted the secret from.".to_string(),
+    ]);
+    lines.join("\n")
 }
 
 /// What a secret on the command line is.
@@ -266,7 +220,7 @@ enum Kind {
 }
 
 /// The warning block for this command line (`argv[0]` is the tool), or `None`. `verbs` are the
-/// tool's own: only one of them is ever written into the purge pattern.
+/// tool's own: only one of them is ever written into the history steps.
 fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     let surface = match argv.get(1) {
         Some(v) if verbs.contains(v) => format!("{TOOL} {v}"),
@@ -348,25 +302,9 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     }
     out.push('\n');
     out.push_str(&format!("  {SEEN}\n"));
-    let words = surface.replace(' ', BETWEEN);
-    for l in purge_block(&surface, &words).lines() {
+    for l in purge_block(&surface, std::env::consts::OS).lines() {
         out.push_str(&format!("  {l}\n"));
     }
-    out.push_str(
-        "  Then look at your history and see that the entry is gone; do not type the secret to \
-         search for it.",
-    );
-    if surface != TOOL {
-        out.push_str(&format!(
-            " If it is still there, run the steps again with `{TOOL}` in place of `{words}`: that \
-             removes every line that names `{TOOL}`."
-        ));
-    }
-    out.push_str(&format!(
-        " If it stands in a line without `{TOOL}` (an alias or a variable), run the steps again \
-         with a word of that line that is not secret in place of `{words}`."
-    ));
-    out.push('\n');
     Some(out)
 }
 
@@ -381,5 +319,25 @@ pub fn announce(command: &clap::Command) {
         .collect();
     if let Some(b) = block(&argv, &verbs) {
         let _ = std::io::stderr().write_all(b.as_bytes());
+    }
+}
+
+#[cfg(test)]
+#[path = "../tests/history_text/mod.rs"]
+mod history_text;
+
+#[cfg(test)]
+mod history_text_tests {
+    use super::{history_text, purge_block};
+
+    #[test]
+    fn the_history_text_is_word_for_word_on_every_system() {
+        for system in ["linux", "macos", "windows"] {
+            assert_eq!(
+                purge_block("tool verb", system),
+                history_text::text("tool verb", system).join("\n"),
+                "{system}"
+            );
+        }
     }
 }
