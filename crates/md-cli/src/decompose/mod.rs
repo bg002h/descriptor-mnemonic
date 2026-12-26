@@ -408,6 +408,27 @@ fn check_no_repeated_key(
     Ok(())
 }
 
+/// Two extended keys that give one public key at the same address: one was made
+/// from the other, and their steps meet (`md_codec::same_key`). `md encode`
+/// refuses that wallet, so no part of it is handed on for a new card.
+fn check_no_key_made_from_another(occ: &[Occurrence]) -> Result<(), CliError> {
+    for (n, a) in occ.iter().enumerate() {
+        if let Some(b) = occ[n + 1..].iter().find(|b| a.seat.same_key_as(&b.seat)) {
+            return Err(CliError::Decompose(format!(
+                "two keys of this descriptor give the same public key at the same address:\n  \
+                 {} at {}\n  {} at {}\none of them was made from the other, so whoever holds it \
+                 holds two of the seats. UNSUPPORTED here, not a malformed input: use one key \
+                 per position, none of them made from the key of another position.",
+                a.label(),
+                a.use_site_text(),
+                b.label(),
+                b.use_site_text(),
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// **Depth consistency IN THE INPUT — SPEC P3 "Key emission is
 /// round-trip-grade" (r1 C3).**
 ///
@@ -526,6 +547,7 @@ pub fn decompose(raw: &[String], network: Network) -> Result<Decomposition, CliE
     // locates each key expression by its rendering, which is unambiguous
     // only once every expression is unique.
     check_no_repeated_key(&occurrences, liana_internal_key.as_deref())?;
+    check_no_key_made_from_another(&occurrences)?;
     if let Some(marker_key) = &liana_internal_key {
         occurrences.retain(|o| &o.display != marker_key);
     }

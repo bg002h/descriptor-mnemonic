@@ -251,6 +251,7 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
 
     // PHASE B.
     let mut descriptor = compose::compose(&policy, &cards, &assignment)?;
+    crate::cmd::build::refuse_key_reuse_across_slots(&descriptor, req.cmd)?;
     let filled = crate::cmd::encode::fill_canonical_origins(&mut descriptor, req.network);
     let mut notes = csid_warnings;
     notes.extend(disposition::verdict(
