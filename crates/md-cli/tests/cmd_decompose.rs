@@ -212,8 +212,8 @@ fn v_d_chksum_wrong_checksum_draws_a_named_error_not_the_f420_class() {
          the operator can tell a mistyped suffix from an altered descriptor; got: {stderr}"
     );
     assert!(
-        stderr.contains("drop the `#"),
-        "the refusal must name the remedy (drop the suffix; md recomputes); got: {stderr}"
+        stderr.contains("Copy the descriptor again") && !stderr.contains("drop the `#"),
+        "the refusal must name the safe remedy, never the way round the checksum; got: {stderr}"
     );
     // NOT the F-420 class: `md encode`'s "no @i placeholders" dead-end.
     assert!(

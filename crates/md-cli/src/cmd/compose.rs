@@ -801,6 +801,13 @@ pub fn run(
         );
     }
 
+    // Slots are numbered by first appearance in the script (BIP-388), and a bare
+    // single key that becomes the taproot internal key comes first. A person who
+    // hands in his keys in the order he listed the paths would seat them wrong.
+    if composed.slots.windows(2).any(|w| w[0].path > w[1].path) {
+        eprintln!("{}", renumbered_line(&composed.slots));
+    }
+
     // bh1125-r1-m4: the paths in the template are md's choice, not the keys'.
     let written = crate::origin_notes::composed_paths(&with_origins);
     if let Some(line) = crate::origin_notes::composed_line(&written) {
@@ -875,6 +882,30 @@ pub fn run(
         &mut std::io::stderr(),
     );
     Ok(0)
+}
+
+/// Which listed path each slot belongs to, slots of one path together.
+fn renumbered_line(slots: &[md_codec::compose::Slot]) -> String {
+    let mut by_path: Vec<(usize, Vec<String>)> = Vec::new();
+    for s in slots {
+        let name = format!("@{}", s.index);
+        match by_path.last_mut() {
+            Some((path, names)) if *path == s.path => names.push(name),
+            _ => by_path.push((s.path, vec![name])),
+        }
+    }
+    let parts: Vec<String> = by_path
+        .iter()
+        .map(|(path, names)| {
+            let verb = if names.len() == 1 { "is" } else { "are" };
+            format!("{} {verb} path {}", names.join(", "), path + 1)
+        })
+        .collect();
+    format!(
+        "warning: the keys are numbered by their place in the script, not in the order of the \
+         paths you listed: {}. Give each --key, --fingerprint and --seat by these numbers.",
+        parts.join("; ")
+    )
 }
 
 fn wrapper_name(w: Wrapper) -> &'static str {

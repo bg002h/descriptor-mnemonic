@@ -247,6 +247,42 @@ pub(crate) fn emit_card_advisories(
     emit_card_advisories_as(descriptor, Verb::Decode, w);
 }
 
+/// A card with keys for some slots only. It is a designed thing (the other keys
+/// travel on mk1 cards), but a forgotten `--key` makes the same card, and it
+/// looks like the one that needs no key cards.
+pub(crate) fn emit_partly_keyed_warning(
+    descriptor: &md_codec::encode::Descriptor,
+    verb: Verb,
+    w: &mut impl std::io::Write,
+) {
+    let Some(keys) = descriptor.tlv.pubkeys.as_ref().filter(|k| !k.is_empty()) else {
+        return;
+    };
+    let missing: Vec<u8> = (0..descriptor.n)
+        .filter(|i| !keys.iter().any(|(k, _)| k == i))
+        .collect();
+    if missing.is_empty() {
+        return;
+    }
+    let slots = crate::origin_notes::slots_text(&missing);
+    let remedy = match verb {
+        Verb::Encode => format!(
+            "If you meant a card with every key, run the same command with {} as well.",
+            missing
+                .iter()
+                .map(|i| format!("--key '@{i}=<xpub>'"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        ),
+        Verb::Decode => "Keep the missing keys with it.".to_string(),
+    };
+    let _ = writeln!(
+        w,
+        "warning: this card holds no key for {slots}. Alone it gives no address and no \
+         descriptor, and the wallet cannot be opened from it. {remedy}"
+    );
+}
+
 /// `emit_card_advisories` with the no-key warning in `verb`'s wording (cc1205 md#1): `md descriptor
 /// --template` and `md address --template` take a template plus `--key`, not a card, so they use
 /// `md encode`'s wording.
@@ -256,6 +292,7 @@ pub(crate) fn emit_card_advisories_as(
     w: &mut impl std::io::Write,
 ) {
     use crate::output_advisory::{OutputClass, emit_output_class_advisory};
+    emit_partly_keyed_warning(descriptor, verb, w);
     let wallet = descriptor.is_wallet_policy();
     let warnings = card_warnings(descriptor, verb);
     for line in &warnings {
@@ -279,6 +316,7 @@ pub(crate) fn emit_mint_class_note(
     w: &mut impl std::io::Write,
 ) {
     use crate::output_advisory::{OutputClass, emit_output_class_advisory};
+    emit_partly_keyed_warning(descriptor, Verb::Encode, w);
     let wallet = descriptor.is_wallet_policy();
     if wallet && !card_warnings(descriptor, Verb::Encode).is_empty() {
         return;

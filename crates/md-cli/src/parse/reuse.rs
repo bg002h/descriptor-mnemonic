@@ -317,7 +317,7 @@ impl Finding {
                  placeholder; md1 deliberately cannot express it, because an md1 card carries \
                  ONE path per key slot and that narrowness is a design decision the wire \
                  format will not widen (F-417). md declines to mint or compose this shape. \
-                 Keep this wallet as a descriptor instead: {ESCAPE}"
+                 {ESCAPE}"
             ),
             Finding::OriginDiffers { i, a, b } => format!(
                 "@{i} appears at use sites declaring DIFFERENT key origins — {a} and {b}. One \
@@ -345,26 +345,25 @@ impl Finding {
                  describes. The wallet — one key at two disjoint path sets — is a legal \
                  descriptor, and BIP 388 writes it with ONE placeholder carrying both sets; \
                  md1 cannot write that spelling either, because an md1 card carries one path \
-                 per key slot (F-417). md declines to mint or compose this shape. Keep this \
-                 wallet as a descriptor: {ESCAPE}",
+                 per key slot (F-417). md declines to mint or compose this shape. {ESCAPE}",
                 rule = crate::bip388::PAIRWISE_DISTINCT_RULE,
             ),
         }
     }
 }
 
-/// The RUNNABLE escape, quoted identically by R-N1c and R-N1d.
+/// What the holder of such a wallet can do, quoted identically by R-N1c and R-N1d.
 ///
-/// `me sysw pack` is the real surface (`me-cli/src/main.rs:723`), not an
-/// invented one: a refusal that names no way forward leaves an operator
-/// holding a legal wallet and no tool, which is the outcome these two rows
-/// exist to avoid.
+/// It named `me sysw pack --as descriptor` until the pre-release review ran it:
+/// `me` takes single-sig and one `sortedmulti` only, so it refuses the ordinary
+/// wallet of this kind too, and sent the holder back to `md encode`.
 ///
 /// `pub(crate)` (review r1 I5) so `decompose`'s D-row disjoint-multipath
 /// refusal — the SAME wallet R-N1c refuses, reached from a concrete
 /// descriptor instead of a template — can name the identical escape rather
 /// than its own vaguer wording drifting from this one.
-pub(crate) const ESCAPE: &str = "me sysw pack --as descriptor --in <your export file>";
+pub(crate) const ESCAPE: &str = "Keep the descriptor text itself, whole and with its `#` \
+     checksum: no card of this release can hold such a wallet.";
 
 /// Classify, then apply the caller's disposition.
 ///

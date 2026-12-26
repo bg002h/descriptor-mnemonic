@@ -80,6 +80,77 @@ pub fn gate_invalid_miniscript(
     Ok(())
 }
 
+/// `wpkh(@0/84'/0'/0'/0/*)` with the account key: Bitcoin Core and Sparrow read
+/// the `/0` as a derivation step, md reads it as part of the key's origin and
+/// derives nothing through it, so the address is of another wallet. `md encode`
+/// notes it on the card (`emit_unhardened_origin_note`, F-411); here the result
+/// is paid to or handed to a signer, so it is a warning with the right spelling.
+/// The key's own depth proves it: a key of depth 3 does not stand at 4 steps.
+fn warn_of_steps_below_the_key<W: std::io::Write>(
+    template: &str,
+    keys: &[ParsedKey],
+    stderr: &mut W,
+) {
+    let Ok(occs) = lex_placeholders(template) else {
+        return; // the template has parsed already
+    };
+    let mut said = BTreeSet::new();
+    for occ in &occs {
+        let (Some(path), Some(key)) =
+            (occ.origin_path.as_ref(), keys.iter().find(|k| k.i == occ.i))
+        else {
+            continue;
+        };
+        let steps: &[bitcoin::bip32::ChildNumber] = path.as_ref();
+        let depth = usize::from(key.depth);
+        // A hardened step below the key is refused elsewhere: no xpub derives it.
+        if steps.len() <= depth
+            || steps[depth..]
+                .iter()
+                .any(bitcoin::bip32::ChildNumber::is_hardened)
+            || !said.insert(occ.i)
+        {
+            continue;
+        }
+        let i = occ.i;
+        let text = |s: &[bitcoin::bip32::ChildNumber]| {
+            s.iter()
+                .fold(String::new(), |acc, c| acc + "/" + &c.to_string())
+        };
+        let excess = text(&steps[depth..]);
+        let mut remedy = String::new();
+        // Only `/0/*` and `/1/*` are what `/<0;1>/*` stands for.
+        if occ.multipath_alts.is_empty() && (excess == "/0" || excess == "/1") {
+            remedy += &format!(
+                " If `{excess}` is meant as a derivation step, write \
+                 `@{i}{}/<0;1>/*` instead (receive 0, change 1).",
+                text(&steps[..depth])
+            );
+        }
+        // `parse_key` takes no key below depth 4.
+        if steps.len() <= 4 {
+            remedy += &format!(
+                " If the key is meant to stand at `m{}`, give that key.",
+                text(steps)
+            );
+        }
+        if remedy.is_empty() {
+            remedy += " md cannot write a wallet with such a step after the key: keep its \
+                       descriptor, and open it in the program that made it.";
+        }
+        let _ = writeln!(
+            stderr,
+            "warning: @{i}'s path runs DEEPER than the key given for it: `{}` is {} steps, but \
+             the key's header says it stands {depth} steps below its master. md derives nothing \
+             through `{excess}`: it takes the whole path before the `/*` or `<...>` as the place \
+             the key comes from. What is printed is NOT the wallet that a descriptor with \
+             `{excess}` after this key describes: do not send coins to it.{remedy}",
+            text(steps),
+            steps.len(),
+        );
+    }
+}
+
 pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliError> {
     // Defense in depth — clap's ArgGroup::required(true) is the primary guard;
     // this catches the case where it ever fails (clap regression, a custom
@@ -123,6 +194,7 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
             &bracket_sourced,
         )?;
         refuse_key_reuse_across_slots(&descriptor, args.cmd)?;
+        warn_of_steps_below_the_key(template, &parsed_keys, &mut std::io::stderr());
         // `md descriptor` prints `[fp/path]` for a key with a fingerprint. With no
         // path that reads as "this key is the master key" (BIP-380), so the
         // standard path is filled in as `md encode` does, and a key whose own

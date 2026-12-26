@@ -157,6 +157,7 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
             );
         }
     }
+    refuse_bip48_name_on_nested(&descriptor.tree, args.path, args.network)?;
     for line in apply_path_override(&mut descriptor, args.path, args.network)? {
         eprintln!("{line}");
     }
@@ -354,6 +355,28 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     // template — branch the advisory on the Pubkeys TLV.
     crate::keyless_advisory::emit_mint_class_note(&descriptor, &mut std::io::stderr());
     Ok(0)
+}
+
+/// `--path bip48` is `m/48'/COIN'/0'/2'`, BIP-48's path for `wsh(...)`. For
+/// `sh(wsh(...))` BIP-48 has script type `1'`, so the name would put a path on
+/// the card at which the wallet's keys do not stand. Mint only: `md verify` and
+/// a literal path still take a card made with the old `2'`.
+fn refuse_bip48_name_on_nested(
+    tree: &Node,
+    path: Option<&str>,
+    network: bitcoin::Network,
+) -> Result<(), CliError> {
+    let nested = tree.tag == Tag::Sh
+        && matches!(&tree.body, Body::Children(c) if c.first().is_some_and(|n| n.tag == Tag::Wsh));
+    if !nested || path != Some("bip48") {
+        return Ok(());
+    }
+    let coin = u32::from(network != bitcoin::Network::Bitcoin);
+    Err(CliError::Input(format!(
+        "--path bip48 is m/48'/{coin}'/0'/2', the BIP-48 path for wsh(...). For sh(wsh(...)) \
+         BIP-48 has 1' as the last step: run the same command with --path m/48h/{coin}h/0h/1h, \
+         or give the path at which your wallet shows its keys."
+    )))
 }
 
 /// Bug hunt 2026-11-25 md#2: refuse to mint a keyed card whose `--key` xpub

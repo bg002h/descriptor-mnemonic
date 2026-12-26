@@ -219,10 +219,9 @@ fn parse_descriptor(s: &str) -> Result<Descriptor<DescriptorPublicKey>, CliError
             return Err(CliError::Decompose(format!(
                 "the descriptor's BIP-380 checksum does not match its text: the string ends \
                  `#{supplied}`, but this descriptor's checksum is `{expected}`. Something \
-                 altered one or the other in transit — re-copy the descriptor from the wallet \
-                 that produced it, or drop the `#…` suffix entirely and pass the bare \
-                 descriptor: md accepts it and recomputes the checksum itself. (md is NOT \
-                 telling you the descriptor is malformed; only that the two disagree.)"
+                 altered one or the other on the way. Copy the descriptor again from the wallet \
+                 that made it. Do not take the `#…` off to get past this: a changed threshold, \
+                 waiting time or path can be seen nowhere else, and it makes another wallet."
             )));
         }
         body
@@ -392,8 +391,7 @@ fn check_no_repeated_key(
              ({sets}). BIP 388 permits that shape — this is not a BIP violation — but md's \
              template surface is narrower: it refuses one placeholder at two use sites \
              outright (R-N1c), so decompose would be handing you a template md itself \
-             cannot ingest. UNSUPPORTED here. Keep this wallet as a descriptor instead: \
-             {escape}",
+             cannot ingest. UNSUPPORTED here. {escape}",
             occ[idxs[0]].record,
             idxs.len(),
             escape = crate::parse::reuse::ESCAPE,

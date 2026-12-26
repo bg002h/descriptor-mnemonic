@@ -109,6 +109,11 @@ pub fn run(
     {
         eprintln!("{line}");
     }
+    crate::keyless_advisory::emit_partly_keyed_warning(
+        &descriptor,
+        crate::keyless_advisory::Verb::Decode,
+        &mut std::io::stderr(),
+    );
     // THE ORIGINS, ON STDERR (F-219).
     //
     // The rendered template writes `@0/<0;1>/*` — the per-key origin lives in
