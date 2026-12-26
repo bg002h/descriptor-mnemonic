@@ -262,6 +262,9 @@ fn c1_an_older_card_with_a_step_below_its_key_is_read_with_a_warning() {
             let o = ok(&[&args[..], json].concat());
             assert_eq!(o.stderr.matches(says).count(), 1, "{verb}: {}", o.stderr);
             assert!(!o.stdout.contains(says), "{verb}");
+            // 0.28.0 was released without the refusal, so it is one of them.
+            let who = "md-cli 0.28.0 and earlier could also put a key here";
+            assert!(o.stderr.contains(who), "{verb}: {}", o.stderr);
         }
     }
     // A card at an account draws no such word.
@@ -523,6 +526,9 @@ fn i5_path_bip48_does_not_write_the_wsh_path_on_a_nested_wallet() {
         assert_eq!(o.code, 1, "{}", o.stderr);
         let way = format!("--path \"{old}\"");
         assert!(o.stderr.contains(&way), "{}", o.stderr);
+        // 0.28.0 still wrote 2', so it is one of the releases named.
+        let who = "as BIP-48 has it. A card made by md-cli 0.28.0 or earlier with --path bip48";
+        assert!(o.stderr.contains(who), "{}", o.stderr);
         ok(&[&verify[..], &[old.as_str()]].concat());
     }
     let o = ok(&[

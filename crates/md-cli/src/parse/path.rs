@@ -234,7 +234,7 @@ pub fn parse_path(
 
 /// The verify hint for a card that an earlier md made with a named `--path`:
 /// the names follow the network since md-cli 0.24.0, and `bip48` follows the
-/// script since 0.28.0 (it wrote `2'` on `sh(wsh(...))`). `Some(text)` when the
+/// script after 0.28.0 (it wrote `2'` on `sh(wsh(...))`). `Some(text)` when the
 /// name stands for another path today. Explicit and hex paths never changed, so
 /// they get no hint.
 /// `template_states`: a placeholder of the template states a path, so the
@@ -268,8 +268,8 @@ pub fn named_path_note(
             .map(|p| format!(" (before md-cli 0.24.0 m/{p})"))
             .unwrap_or_default();
         return Some(format!(
-            "note: --path {arg} is m/{current} for sh(wsh(...)) on {on}, as BIP-48 has it, since \
-             md-cli 0.28.0. A card made by an earlier md with --path {arg} records \
+            "note: --path {arg} is m/{current} for sh(wsh(...)) on {on}, as BIP-48 has it. A card \
+             made by md-cli 0.28.0 or earlier with --path {arg} records \
              m/{old}{older}: if this card is that old, {remedy}. Then look in your wallet where \
              its keys stand: the path on that card may be wrong."
         ));

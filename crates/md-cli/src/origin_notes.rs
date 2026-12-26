@@ -272,9 +272,9 @@ pub fn composed_line(paths: &[(u8, String)], legacy_p2sh: bool) -> Option<String
     ))
 }
 
-/// A card with keys whose path ends in steps without a hardening mark. An md
-/// before 0.28.0 made one of a key that stands above those steps too, from a
-/// template in which they were meant as derivation, and the card cannot tell:
+/// A card with keys whose path ends in steps without a hardening mark. md-cli
+/// 0.28.0 and earlier made one of a key that stands above those steps too, from
+/// a template in which they were meant as derivation, and the card cannot tell:
 /// it does not hold the key's depth.
 pub fn carried_steps_line(d: &Descriptor) -> Option<String> {
     let keyed = d.tlv.pubkeys.as_deref().unwrap_or_default();
@@ -291,8 +291,8 @@ pub fn carried_steps_line(d: &Descriptor) -> Option<String> {
     }
     Some(format!(
         "warning: a path on this card ends in a step without a hardening mark: {}. md derives \
-         nothing along a path: it takes the key on the card as the one at the END of it. An md \
-         before 0.28.0 could also put a key here that stands higher, and this card is then \
+         nothing along a path: it takes the key on the card as the one at the END of it. md-cli \
+         0.28.0 and earlier could also put a key here that stands higher, and this card is then \
          another wallet than its template described. Compare the first address with one that \
          your wallet has shown.",
         list.join(", ")
