@@ -80,7 +80,7 @@ Next release: 0.29.0
 
 ### Fixed
 
-- The printed steps for taking a typed secret out of the shell history work with the `sed` of macOS and FreeBSD as well as GNU's, and take out a command that was typed on several lines. On macOS the steps removed nothing.  They also keep a history file that is a symbolic link, and clean the file that it leads to.
+- The printed steps for taking a typed secret out of the shell history no longer run a script that rewrites the history. They tell you to close every terminal and to take the line out in an editor; in fish, to delete the entry that you choose. They say what to do on macOS Terminal, for an alias of `history`, for a history file that is a link, and when the search finds nothing.
 - `md decompose` reads md's own default taproot wallet: the unspendable internal key gets no slot.
 - `md compose` says which listed path each slot belongs to when the script puts them in another order.
 - A wrong checksum is answered with the advice to compare the text with its source, not to leave the checksum out; a wallet that uses one key at two places is no longer sent to a command that refuses it.

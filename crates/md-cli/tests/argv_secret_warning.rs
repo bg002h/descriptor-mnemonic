@@ -23,22 +23,12 @@ const VERBS: [&str; 15] = [
     "repair",
     "gen-man",
 ];
+/// The first words of the printed history steps.
+const HEAD: &str = "YOUR SHELL MAY KEEP THIS COMMAND";
 
-/// What the printed pattern takes between the tool and its verb: no letter, digit, `_`, `.`, `/`
-/// or `-`, so `md-inspect` is another command.
-const BETWEEN: &str = "[^[:alnum:]_./-]+";
-
-/// The printed pattern for `words`: a word's border as POSIX extended expressions write it.
-fn bounded(words: &str) -> String {
-    format!("(^|[^[:alnum:]_]){words}([^[:alnum:]_]|$)")
-}
-
-/// The end of the printed `sed` for `words`, the same in the zsh and in the bash steps.
-fn delete(words: &str) -> String {
-    format!(
-        "-e '/{}/d' \"$HISTFILE\" >| \"$HISTFILE.clean\"",
-        bounded(words)
-    )
+/// What the steps tell a person to search for.
+fn search(words: &str) -> String {
+    format!("find each line with `{words}` (Ctrl+W)")
 }
 
 /// The seed card and a share of the published all-`abandon` entropy.
@@ -86,12 +76,12 @@ fn warned(args: &[&str], position: usize, token: &str, warning: &str) -> String 
     );
     assert!(e.starts_with(&head), "{what}: {e}");
     assert!(
-        e.contains(&delete(&format!("{TOOL}{BETWEEN}{}", args[0]))),
+        e.contains(&search(&format!("{TOOL} {}", args[0]))),
         "{what}: {e}"
     );
-    assert_eq!(e.matches("TO PURGE").count(), 1, "{what}: {e}");
+    assert_eq!(e.matches(HEAD).count(), 1, "{what}: {e}");
     assert_eq!(e.matches(&seen()).count(), 1, "{what}: {e}");
-    assert!(e.find(&seen()) < e.find("TO PURGE"), "{what}: {e}");
+    assert!(e.find(&seen()) < e.find(HEAD), "{what}: {e}");
     let all = format!("{}{e}", String::from_utf8_lossy(&o.stdout));
     for s in [CARD, S1] {
         for w in s.as_bytes().windows(8).skip(4) {
@@ -159,20 +149,11 @@ fn a_phrase_in_one_argument_is_warned() {
     }
 }
 
-/// The steps take a command on several lines, so no other way is printed for one.
+/// A verb that is not one of the tool's is never put into the text.
 #[test]
-fn a_line_break_needs_no_other_way() {
-    let token = format!("first line\n{CARD}");
-    let e = warned(&["inspect", &token], 2, &token, MS1_WARNING);
-    assert!(!e.contains("line break"), "{e}");
-    assert!(!e.contains("in an editor"), "{e}");
-}
-
-/// A verb that is not one of the tool's is never typed into the pattern.
-#[test]
-fn an_unknown_verb_gets_the_bare_pattern() {
+fn an_unknown_verb_gets_the_tool_alone() {
     let e = err(&run(&[CARD]));
-    assert!(e.contains(&delete(TOOL)), "{e}");
+    assert!(e.contains(&search(TOOL)), "{e}");
     assert!(!e.contains(CARD), "{e}");
 }
 
@@ -198,7 +179,7 @@ fn public_values_are_not_warned() {
         for verb in ["inspect", "decode", "encode"] {
             let e = err(&run(&[verb, t]));
             assert!(!e.contains("warning: argument"), "{t:?}: {e}");
-            assert!(!e.contains("TO PURGE"), "{t:?}: {e}");
+            assert!(!e.contains(HEAD), "{t:?}: {e}");
         }
     }
 }
@@ -233,11 +214,8 @@ fn a_secret_typed_unquoted_is_warned_by_its_range() {
         );
         assert!(e.starts_with(&head), "{e}");
         assert_eq!(e.matches("warning: argument").count(), 1, "{e}");
-        assert_eq!(e.matches("TO PURGE").count(), 1, "{e}");
-        assert!(
-            e.contains(&delete(&format!("{TOOL}{BETWEEN}inspect"))),
-            "{e}"
-        );
+        assert_eq!(e.matches(HEAD).count(), 1, "{e}");
+        assert!(e.contains(&search(&format!("{TOOL} inspect"))), "{e}");
         for piece in ["abandon abandon", "sqqq", "SQQQ", "v34v", "V34V"] {
             assert!(!e.contains(piece), "{e}");
         }
@@ -272,92 +250,9 @@ fn a_run_that_is_no_secret_stays_silent() {
             args.extend(words);
             let e = err(&run(&args));
             assert!(!e.contains("warning: argument"), "{args:?}: {e}");
-            assert!(!e.contains("TO PURGE"), "{args:?}: {e}");
+            assert!(!e.contains(HEAD), "{args:?}: {e}");
         }
     }
-}
-
-/// The part of each printed line that writes the file, run as printed over the ways the command can stand in a
-/// history file.
-#[cfg(unix)]
-#[test]
-fn the_pattern_reaches_other_spellings_and_the_text_says_to_look() {
-    let e = err(&run(&["inspect", CARD]));
-    let words = format!("{TOOL}{BETWEEN}inspect");
-    let seds: Vec<&str> = e
-        .lines()
-        .filter_map(|l| {
-            let from = l.find("(umask 077; ")?;
-            let to = from + l[from..].find("fi)")? + "fi)".len();
-            Some(&l[from..to])
-        })
-        .collect();
-    assert_eq!(seds.len(), 2, "{e}");
-    let gone = [
-        format!("{TOOL} inspect X"),
-        format!("{TOOL}  inspect X"),
-        format!("{TOOL}\tinspect X"),
-        format!("\"{TOOL}\" inspect X"),
-        format!("{TOOL} 'inspect' X"),
-        format!("/usr/bin/{TOOL} inspect X"),
-        format!("\"/opt/bin/{TOOL}\"  \"inspect\" X"),
-    ];
-    let kept = [
-        format!("{TOOL} decode X"),
-        format!("echo {TOOL}inspect"),
-        format!("{TOOL}-inspect X"),
-        format!("{TOOL}_inspect X"),
-        format!("cat {TOOL}/inspect.txt {TOOL}.inspect"),
-        "grep inspect notes.txt".to_string(),
-    ];
-    for sed in seds {
-        // The recipe's own line, which holds the pattern, stays too.
-        let own = sed.to_string();
-        let mut input = String::new();
-        for (n, line) in gone.iter().chain(&kept).chain([&own]).enumerate() {
-            // bash marks each command with its time; zsh needs no mark.
-            if sed.contains("^#") {
-                input.push_str(&format!("#{}\n", 1_700_000_000 + n));
-            }
-            input.push_str(line);
-            input.push('\n');
-        }
-        let dir = tempfile::tempdir().unwrap();
-        let history = dir.path().join("history");
-        std::fs::write(&history, input).unwrap();
-        let status = Command::new("sh")
-            .args(["-c", sed])
-            .env("HISTFILE", &history)
-            .status()
-            .unwrap();
-        assert!(status.success(), "{sed}");
-        let left: Vec<String> = std::fs::read_to_string(&history)
-            .unwrap()
-            .lines()
-            .filter(|l| !l.starts_with('#'))
-            .map(str::to_string)
-            .collect();
-        let mut wanted = kept.to_vec();
-        wanted.push(own);
-        assert_eq!(left, wanted, "{sed}");
-        assert!(!dir.path().join("history.clean").exists(), "{sed}");
-    }
-    let look = format!(
-        "  Then look at your history and see that the entry is gone; do not type the secret to \
-         search for it. If it is still there, run the steps again with `{TOOL}` in \
-         place of `{words}`: that removes every line that names `{TOOL}`. If it stands in a \
-         line without `{TOOL}` (an alias or a variable), run the steps again with a word of that \
-         line that is not secret in place of `{words}`.\n"
-    );
-    assert!(e.contains(&look), "{e}");
-    let also = format!(
-        "(The zsh and bash steps take out EVERY command with `{TOOL} inspect` in it, not just \
-         the leaked one. They write the cleaned history to \"$HISTFILE.clean\" and copy it \
-         back. If `sed` reports an error, nothing was changed and the secret is still there. If \
-         `cat` reports an error, keep \"$HISTFILE.clean\", your history without the secret: \
-         make room, close this shell, then copy that file over the history file.)\n"
-    );
-    assert!(e.contains(&also), "{e}");
 }
 
 /// A string cut where it suits the person, not in groups of one size.
@@ -368,7 +263,7 @@ fn uneven_pieces_of_a_string_are_warned() {
         e.contains("warning: arguments 2 through 4 look like a secret (an ms1 share)"),
         "{e}"
     );
-    assert_eq!(e.matches("TO PURGE").count(), 1, "{e}");
+    assert_eq!(e.matches(HEAD).count(), 1, "{e}");
 }
 
 /// One wrong character does not make a card public.
@@ -392,7 +287,7 @@ fn a_damaged_string_is_warned() {
             e.contains("warning: arguments 2 through 14 look like a secret (an ms1 share)"),
             "{e}"
         );
-        assert_eq!(e.matches("TO PURGE").count(), 1, "{e}");
+        assert_eq!(e.matches(HEAD).count(), 1, "{e}");
     }
     let long_name = format!("ms1-{}", "notes-about-the-old-wallet-".repeat(3));
     let five_wrong = CARD.replace("qqqqq", "bqqqq");
