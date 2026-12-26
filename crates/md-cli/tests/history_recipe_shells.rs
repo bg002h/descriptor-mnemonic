@@ -445,10 +445,14 @@ fn file_settings() -> Vec<Setting> {
     settings()
         .into_iter()
         .filter(|s| !s.posix)
-        .filter_map(|s| match (s.shell, s.opts) {
-            (Shell::Bash, "shopt -s histappend; PROMPT_COMMAND='history -a'") => Some(s),
-            (Shell::Zsh, "setopt inc_append_history share_history") => Some(s),
-            _ => None,
+        .filter(|s| {
+            matches!(
+                (s.shell, s.opts),
+                (
+                    Shell::Bash,
+                    "shopt -s histappend; PROMPT_COMMAND='history -a'"
+                ) | (Shell::Zsh, "setopt inc_append_history share_history")
+            )
         })
         .collect()
 }
