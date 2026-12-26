@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-codec [Unreleased]
 
+## md-codec [0.55.0] — 2026-12-26
+
+### Changed
+
+- The encoder refuses a policy card that holds keys and has a hardened step after a key, by the wildcard (`/*h`) or by a multipath alternative (`Error::HardenedPublicDerivation`): its addresses cannot be derived from public keys. A template without keys may still have one.
+
+### Fixed
+
+- A bit count larger than the bytes given is an error (`BitStreamTruncated`), before anything is read.
+- An `and` with a bare `0` as a direct child is no longer shown as a way to spend.
+
 ## md-codec [0.54.0] — 2026-12-24
 
 ### Added
@@ -24,7 +35,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
-Next release: 0.28.0
+## md-cli [0.28.0] — 2026-12-26
 
 ### Added
 
@@ -46,7 +57,7 @@ Next release: 0.28.0
 - `--path` (encode, verify): a path with no hardening mark on a step that has one in the BIP of its purpose (purposes 44, 45, 48, 49, 84, 86, 87) is refused. A path that is meant so goes in the template, after each placeholder.
 - `md decompose --emit commands` writes `keys.txt` with `printf` in place of a here-document, so that the printed commands run in fish too.
 - `md compile` refuses `older(n)` that waits for no blocks, with the texts of `md encode`, and warns when the wait differs from the number.
-- `md compile` takes only `@N` placeholders as keys, and as hashes only hex of the right length.
+- `md compile` takes only `@N` placeholders as keys, and as hashes only hex of the right length. A malformed one, such as `@0abc`, is refused (exit 2, `invalid key placeholder`); no template comes out with a piece of it left over.
 
 ### Removed
 
