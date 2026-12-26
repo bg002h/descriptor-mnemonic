@@ -27,3 +27,5 @@
 - ^design/SPEC_v0_15_cli\.md$
 # read by crates/md-cli/tests/stdio_contract.rs (include_str!: each test runs its row's command from this file)
 - ^design/FIX_stdio_contract\.rows\.tsv$
+# read by crates/md-cli/tests/json_doc.rs (include_str!: the documented --json shapes are checked against md's output)
+- ^docs/json-schema-v1\.md$
