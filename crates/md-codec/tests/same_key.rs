@@ -17,7 +17,17 @@ use md_codec::tree::{Body, Node};
 use md_codec::use_site_path::{Alternative, UseSitePath};
 use std::str::FromStr;
 
-const CORPUS: &str = include_str!("fixtures/same_key/same_key_core.tsv");
+/// The rows that Bitcoin Core judged, and whether they are the file of this test:
+/// SAME_KEY_CORE names another one (scripts/gen-same-key.py makes it).
+fn corpus() -> (String, bool) {
+    match std::env::var_os("SAME_KEY_CORE") {
+        Some(path) => (std::fs::read_to_string(path).expect("SAME_KEY_CORE"), false),
+        None => (
+            include_str!("fixtures/same_key/same_key_core.tsv").to_string(),
+            true,
+        ),
+    }
+}
 
 /// The account key m/48'/1'/0'/2' of the published words "abandon ... about".
 const X: &str = "tpubDFH9dgzveyD8zTbPUFuLrGmCydNvxehyNdUXKJAQN8x4aZ4j6UZqGfnqFrD4NqyaTVGKbvEW54tsvPTK2UoSbCC1PJY8iCNiwTL3RWZEheQ";
@@ -31,7 +41,8 @@ struct Row {
 }
 
 fn rows() -> Vec<Row> {
-    CORPUS
+    corpus()
+        .0
         .lines()
         .filter(|l| !l.starts_with('#'))
         .map(|line| {
@@ -159,8 +170,9 @@ fn the_mint_check_and_bitcoin_core_agree_on_every_card() {
             wrong.push(format!("row {n}: got {got:?}, Core says {:?}", row.pair));
         }
     }
-    assert_eq!(seen, [109, 131], "cards without and with such a pair");
+    println!("cards without and with such a pair: {seen:?}");
     assert!(wrong.is_empty(), "{}: {wrong:#?}", wrong.len());
+    assert!(!corpus().1 || seen == [109, 131], "{seen:?}");
 }
 
 #[test]
@@ -180,7 +192,8 @@ fn the_rule_and_bitcoin_core_agree_on_every_wallet() {
             }
         }
     }
-    assert_eq!(seen, [171, 229], "wallets without and with such a pair");
+    println!("wallets without and with such a pair: {seen:?}");
+    assert!(!corpus().1 || seen == [171, 229], "{seen:?}");
 }
 
 fn at(key: &Xpub, steps: &str) -> KeyAtSteps {

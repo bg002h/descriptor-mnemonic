@@ -346,3 +346,90 @@ fn one_person_with_several_keys_gets_a_wallet_and_no_word() {
         }
     }
 }
+
+/// 120 ordinary wallets, half of them with several keys of one person
+/// (scripts/ordinary-wallets-core.py): none is refused because two keys meet, and the
+/// first two addresses of both chains are Bitcoin Core's. Two older rules refuse some:
+/// one key at two pairs of steps, and a key below an account.
+#[test]
+fn ordinary_wallets_are_taken_with_bitcoin_cores_addresses() {
+    let mut seen = std::collections::BTreeMap::<&str, usize>::new();
+    for row in include_str!("fixtures/ordinary_wallets.tsv")
+        .lines()
+        .skip(1)
+    {
+        let col: Vec<&str> = row.split('\t').collect();
+        let (how, wallet, want) = (col[1], col[2], col[4]);
+        let mut answer = |what| *seen.entry(what).or_default() += 1;
+        if col[3].is_empty() {
+            if wallet.starts_with('#') {
+                continue;
+            }
+            let json = serde_json::from_str::<serde_json::Value>(wallet).ok();
+            let bare = match &json {
+                Some(doc) => doc["descriptor"].as_str().unwrap(),
+                None => wallet,
+            };
+            let out = md(&[
+                "decompose",
+                bare,
+                "--network",
+                "signet",
+                "--emit",
+                "descriptor",
+            ]);
+            let said = text(&out.stderr);
+            assert!(!said.to_lowercase().contains("same key"), "{row}: {said}");
+            assert!(!said.contains("same public key"), "{row}: {said}");
+            match out.status.code() {
+                Some(0) => answer("decomposed"),
+                _ if how == "branches" && said.contains("DISJOINT") => answer("one key twice"),
+                _ => panic!("{row}: {said}"),
+            }
+            continue;
+        }
+        let keys: Vec<String> = col[3].split(' ').map(str::to_string).collect();
+        let out = md(&with_keys(&["encode", wallet], &keys));
+        let said = text(&out.stderr);
+        assert!(!said.contains("same key"), "{row}: {said}");
+        if out.status.code() != Some(0) {
+            match how {
+                "branches" if said.contains("at DIFFERENT use sites") => answer("one key twice"),
+                "child" if said.contains("account-level xpub") => answer("below an account"),
+                _ => panic!("{row}: {said}"),
+            }
+            continue;
+        }
+        let cards = text(&out.stdout);
+        let cards: Vec<&str> = cards
+            .split_whitespace()
+            .filter(|w| w.starts_with("md1"))
+            .collect();
+        let want: Vec<&str> = want.split(' ').collect();
+        for (chain, want) in want.chunks(2).enumerate() {
+            let mut args = vec!["address"];
+            args.extend(&cards);
+            let chain = chain.to_string();
+            args.extend(["--network", "signet", "--count", "2", "--chain", &chain]);
+            let out = md(&args);
+            let said = text(&out.stderr);
+            assert!(
+                out.status.success() && !said.contains("same key"),
+                "{row}: {said}"
+            );
+            let shown = text(&out.stdout);
+            assert!(want.iter().all(|a| shown.contains(a)), "{row}: {shown}");
+        }
+        answer("made, with the addresses");
+    }
+    let seen: Vec<(&str, usize)> = seen.into_iter().collect();
+    assert_eq!(
+        seen,
+        [
+            ("below an account", 5),
+            ("decomposed", 48),
+            ("made, with the addresses", 46),
+            ("one key twice", 14),
+        ]
+    );
+}
