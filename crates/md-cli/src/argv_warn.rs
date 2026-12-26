@@ -308,6 +308,20 @@ fn block(argv: &[String], verbs: &[String]) -> Option<String> {
     Some(out)
 }
 
+/// Print the warning, if this call needs one. A stderr that cannot be written adds nothing.
+pub fn announce(command: &clap::Command) {
+    let argv: Vec<String> = std::env::args_os()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    let verbs: Vec<String> = command
+        .get_subcommands()
+        .map(|s| s.get_name().to_string())
+        .collect();
+    if let Some(b) = block(&argv, &verbs) {
+        let _ = std::io::stderr().write_all(b.as_bytes());
+    }
+}
+
 #[cfg(test)]
 #[path = "../tests/history_text/mod.rs"]
 mod history_text;
@@ -325,19 +339,5 @@ mod history_text_tests {
                 "{system}"
             );
         }
-    }
-}
-
-/// Print the warning, if this call needs one. A stderr that cannot be written adds nothing.
-pub fn announce(command: &clap::Command) {
-    let argv: Vec<String> = std::env::args_os()
-        .map(|a| a.to_string_lossy().into_owned())
-        .collect();
-    let verbs: Vec<String> = command
-        .get_subcommands()
-        .map(|s| s.get_name().to_string())
-        .collect();
-    if let Some(b) = block(&argv, &verbs) {
-        let _ = std::io::stderr().write_all(b.as_bytes());
     }
 }
