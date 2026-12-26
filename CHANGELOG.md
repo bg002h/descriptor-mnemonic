@@ -44,6 +44,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+Next release: 0.29.0
+
 ### Security
 
 - A private key (`xprv` and its kin, or wallet import format) given to any verb is named as one, is not repeated, and gets the warning about the shell's history with the steps to purge it. Before, it was refused as a fault of format.
