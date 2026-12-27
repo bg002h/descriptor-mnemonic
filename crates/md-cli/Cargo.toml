@@ -62,13 +62,14 @@ miniscript = { workspace = true }
 # so an unqualified path is an E0425.
 mnemonic-io-lib = "0.1.7"
 # The wallet-form converter's mk1 decoding (D1,
-# `design/IMPLEMENTATION_PLAN_wallet_form_converter.md` §2). A git pin to the
-# commit that brings mk1 version 1 (SPEC_mk1_optional_wallet_tie_v0_4.md) until
-# that release is on crates.io. The pin is by commit, not `tag =`, because the
+# `design/IMPLEMENTATION_PLAN_wallet_form_converter.md` §2). A git pin to
+# mk-codec at the merge of the short path form (mnemonic-key PR 74), which reads
+# mk1 version 1 (SPEC_mk1_optional_wallet_tie_v0_4.md), until such a release is
+# on crates.io. The pin is by commit, not `tag =`, because the
 # reproducible-build checks accept only a 40-hex rev. It moves with
 # `ci/repro/vendor-git-sources.txt`, `docs/verify-reproducibility.md` §4 and
 # `.github/workflows/man-pages.yml`.
-mk-codec = { version = "0.9.0", git = "https://github.com/bg002h/mnemonic-key", rev = "f91f77ecbe674a1fd39ccdc295d49d49d0559682" }
+mk-codec = { version = "0.9.0", git = "https://github.com/bg002h/mnemonic-key", rev = "217ee0b108cad9901618431ca3567bd086fb13cf" }
 
 [dev-dependencies]
 assert_cmd = "2.0"
