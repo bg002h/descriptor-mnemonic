@@ -12,7 +12,9 @@ const MAKES_52560: &str = "warning: after(52560) is block height 52560, not a da
 const SHOWS_52560: &str = "note: after(52560) is block height 52560, not a date and not 52560 blocks from now. Bitcoin mainnet has passed it, by this computer's clock: on mainnet this lock is open.";
 const TEST_52560: &str = "note: after(52560) is block height 52560, not a date and not 52560 blocks from now. Each test network counts its own blocks: ask a node of that network for its height (getblockcount).";
 const FAR_20270101: &str = "warning: after(20270101) is block height 20270101, not a date and not 20270101 blocks from now. Bitcoin mainnet reaches it about the year 2393. Until then nobody can use a spend path that needs it; if every path needs it, the coins are frozen. Check the number before you pay to this wallet.";
+// This row holds until May 2046, when the chain is due at the height.
 const AHEAD_2000000: &str = "note: after(2000000) is block height 2000000, not a date and not 2000000 blocks from now. Bitcoin mainnet reaches it about May 2046.";
+// This row holds until 18 May 2033, when the lock opens.
 const AHEAD_TIME: &str =
     "note: after(2000000000) is the Unix time 2000000000: 18 May 2033, 03:33 UTC.";
 const MAKES_PAST_TIME: &str = "warning: after(1700000000) is the Unix time 1700000000: 14 November 2023, 22:13 UTC. That is already past, by this computer's clock: it holds nobody back. Where a spend path has no other wait, its keys can spend from the first coin on. If it should wait, use a Unix time that is still ahead. But a wallet that already holds coins keeps its number: with another number it is another wallet, with other addresses.";
@@ -253,6 +255,17 @@ fn two_hashes_get_one_line_after_the_locks() {
         "wsh(or_i(and_v(v:pkh(@0/48'/0'/0'/2'/<0;1>/*),sha256({H32})),and_v(v:pkh(@1/48'/0'/1'/2'/<0;1>/*),hash160({H20}))))"
     );
     says(&["encode", &template], &[HASH_MAKES]);
+}
+
+#[test]
+fn a_branch_of_a_thresh_is_read_too() {
+    says(
+        &[
+            "encode",
+            "wsh(thresh(2,pk(@0/48'/0'/0'/2'/<0;1>/*),s:pk(@1/48'/0'/1'/2'/<0;1>/*),snl:after(52560)))",
+        ],
+        &[MAKES_52560],
+    );
 }
 
 #[test]
