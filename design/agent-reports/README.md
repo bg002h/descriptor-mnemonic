@@ -1,5 +1,8 @@
 # Agent reports archive
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 Verbatim final reports from subagent dispatches that produced commits, parallel-batch buckets, or other multi-step work. Persisted to disk so the audit trail of WHAT each agent reported (decisions, observations, follow-up items, deviations from spec) survives beyond the controller's conversation context.
 
 ## Why
