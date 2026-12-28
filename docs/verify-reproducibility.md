@@ -286,9 +286,9 @@ effective* — when the two real paths differ.
 **The repro gate is runnable WITHOUT a release tag.** This repo's
 `man-pages.yml` has a `workflow_dispatch` trigger; a bare "Run workflow" click
 runs the `repro` caller job (the toolkit gate) against the current branch — the
-man-pages build + the release-upload steps are `if:`-guarded off for a manual
-dispatch, so only the gate runs. Since F-678 the `musl-binaries` legs also
-build on a dispatch (they upload nothing). That proves `md`'s offline
+man-pages build and every release-upload step are `if:`-guarded off for a manual
+dispatch. The `musl-binaries` legs build and `musl-publish` compares their
+tarballs with the gate's; nothing is uploaded to a release. That proves `md`'s offline
 four-block reproducibility BEFORE any release tag relies on it.
 
 To reproduce the two-distinct-path proof yourself, inside the container (the
@@ -331,7 +331,7 @@ image = "ghcr.io/cross-rs/aarch64-unknown-linux-musl@sha256:702154f52b2d8091671a
 
 (Resolved at adoption time, 2026-06-24, via the GHCR registry manifest API:
 `ghcr.io/cross-rs/aarch64-unknown-linux-musl` tag `0.2.5` == `latest` — the
-version `cargo install --locked cross` resolves to.)
+version `cargo install cross --locked --version 0.2.5` resolves to.)
 
 `cross` does **not** forward host env into its container automatically, so the
 determinism-bearing vars are listed under `Cross.toml [build.env] passthrough`
