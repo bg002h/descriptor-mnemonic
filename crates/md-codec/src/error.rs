@@ -586,10 +586,12 @@ pub enum Error {
     /// Refused at encode because the artifact is engraved in metal: a plate
     /// asserting a four-year lock the chain will release in three months is
     /// a funds-safety defect, not a rendering one. A relative lock simply
-    /// cannot express a delay above 65535 blocks (or 65535 x 512s ~ 388 days);
-    /// use an absolute `after()` height instead.
+    /// cannot express a delay above 65535 blocks (or 65535 x 512s ~ 388 days).
+    /// For a longer wait use `after()`, which takes the block height or the
+    /// Unix time at which the lock opens, not a number of blocks to wait. It
+    /// then opens for every coin at once, however new.
     #[error(
-        "older({written}) is not what consensus enforces: BIP-68 reads only the low 16 bits (and bit 22 for units), so this locks for {enforced} {units}, not {written}. A relative timelock cannot exceed 65535 {units} -- use an absolute after() height for longer delays"
+        "older({written}) is not what consensus enforces: BIP-68 reads only the low 16 bits (and bit 22 for units), so this locks for {enforced} {units}, not {written}. A relative timelock cannot exceed 65535 {units}. For a longer wait use after(), which takes the block height or the Unix time at which the lock opens, not a number of blocks to wait. It then opens for every coin at once, however new"
     )]
     RelativeTimelockTruncated {
         /// The value written in the descriptor.

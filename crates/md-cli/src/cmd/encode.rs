@@ -265,6 +265,12 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         if let Some(line) = crate::origin_notes::open_steps_line(&descriptor) {
             eprintln!("{line}");
         }
+        crate::output_advisory::emit_wallet_notes(
+            &descriptor.tree,
+            args.network != bitcoin::Network::Bitcoin,
+            crate::wallet_notes::Verb::Makes,
+            &mut std::io::stderr(),
+        );
         // L19 (cycle-9): a keyed (wallet-policy) md1 is watch-only, not a
         // keyless template — branch the advisory on the Pubkeys TLV.
         crate::keyless_advisory::emit_mint_class_note(&descriptor, &mut std::io::stderr());
@@ -353,6 +359,12 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
     if let Some(line) = crate::origin_notes::open_steps_line(&descriptor) {
         eprintln!("{line}");
     }
+    crate::output_advisory::emit_wallet_notes(
+        &descriptor.tree,
+        args.network != bitcoin::Network::Bitcoin,
+        crate::wallet_notes::Verb::Makes,
+        &mut std::io::stderr(),
+    );
     // L19 (cycle-9): a keyed (wallet-policy) md1 is watch-only, not a keyless
     // template — branch the advisory on the Pubkeys TLV.
     crate::keyless_advisory::emit_mint_class_note(&descriptor, &mut std::io::stderr());

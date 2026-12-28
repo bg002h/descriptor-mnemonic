@@ -272,10 +272,17 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
             args.out_file,
             args.group_size,
             args.separator,
+            args.network,
         )?;
         return Ok(verify_exit.unwrap_or(code));
     }
     crate::output_advisory::emit_short_wait_warning(&descriptor, &mut std::io::stderr());
+    crate::output_advisory::emit_wallet_notes(
+        &descriptor.tree,
+        args.network != bitcoin::Network::Bitcoin,
+        crate::wallet_notes::Verb::Shows,
+        &mut std::io::stderr(),
+    );
     // md#1 (bug hunt 2026-11-25): a keyed CARD with no origin path is
     // rendered without guessing one, and said so loudly. (`--template` input
     // is not a card; its origin is whatever the template and --path give.)
@@ -662,6 +669,7 @@ fn emit_md1_card(
     out_file: Option<&std::path::Path>,
     group_size: usize,
     separator: char,
+    network: bitcoin::Network,
 ) -> Result<u8, CliError> {
     // THE AUTHORING GATE, for the same reason `md encode` runs it before it
     // mints (`cmd/encode.rs`): BIP-68 reads only bits 31, 22 and 0-15 of a
@@ -699,6 +707,12 @@ fn emit_md1_card(
     // cannot arise, and F-410 reads `args.template`, which this path never
     // has.
     crate::cmd::encode::emit_pathless_advisory(descriptor, &mut std::io::stderr());
+    crate::output_advisory::emit_wallet_notes(
+        &descriptor.tree,
+        network != bitcoin::Network::Bitcoin,
+        crate::wallet_notes::Verb::Makes,
+        &mut std::io::stderr(),
+    );
     // A keyed card is watch-only material: public keys only, no spend.
     crate::keyless_advisory::emit_card_advisories(descriptor, &mut std::io::stderr());
     Ok(0)

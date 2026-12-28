@@ -43,6 +43,7 @@ pub fn run(
     {
         eprintln!("warning: {text} `md encode` refuses to make a card with it.");
     }
+    crate::output_advisory::emit_wallet_notes_of_text(&template, &mut std::io::stderr());
 
     if let Ok(d) = crate::parse::template::parse_template(&template, &[], &[]) {
         if super::encode::check_over_non_key(&d.tree) {

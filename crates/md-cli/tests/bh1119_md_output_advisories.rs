@@ -36,6 +36,10 @@ const LOCK_OLDER_512S: &str = " older(4194305) is 512 seconds after each coin co
 const HEAD_E: &str =
     "warning: --experimental relaxed the signature rule. This descriptor can be spent with NO key";
 const HEAD_D: &str = "warning: this card can be spent with NO key";
+/// The line `md` prints about `after(100)`: a card made on signet, a card shown.
+const NOTE_AFTER_TEST: &str = "note: after(100) is block height 100, not a date and not 100 blocks from now. Each test network counts its own blocks: ask a node of that network for its height (getblockcount).";
+const NOTE_AFTER_SHOWN: &str = "note: after(100) is block height 100, not a date and not 100 blocks from now. Bitcoin mainnet has passed it, by this computer's clock: on mainnet this lock is open.";
+const NOTE_HASH_SHOWN: &str = "note: a hash path opens only with a secret of exactly 32 bytes (64 hex characters). md sees only the hash, so it cannot check that.";
 const Z_BODY: &str = ": anyone who has this policy and its public keys can spend it now.";
 
 fn md(args: &[&str]) -> (String, String, i32) {
@@ -223,7 +227,8 @@ fn i8_r1_encode_absolute_timelock_path_names_the_lock() {
         l[0],
         e_line("after(100)", &format!("{S_T}{LOCK_AFTER_100}"))
     );
-    assert_eq!(l[1], TMPL);
+    assert_eq!(l[1], NOTE_AFTER_TEST);
+    assert_eq!(l[2], TMPL);
     assert!(!e.contains("preimage") && !e.contains("BEARER"), "{e}");
 }
 
@@ -297,12 +302,13 @@ fn i8_r7_decode_text_timelock_card_names_the_lock() {
     assert_eq!(c, 0, "{e}");
     assert_eq!(o, "wsh(or_i(pk(@0/<0;1>/*),after(100)))\n");
     let l = lines(&e);
+    assert_eq!(l[0], NOTE_AFTER_SHOWN);
     assert_eq!(
-        l[0],
+        l[1],
         "warning: this card can be spent with NO key when: after(100). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. after(100) is block height 100, not 100 blocks from now; md cannot see the chain, so if the chain is already past height 100, this lock is open today. The card carries no record of how it was made; this is read from the policy itself."
     );
     assert_eq!(
-        l[0],
+        l[1],
         d_line("after(100)", &format!("{S_T}{LOCK_AFTER_100}"))
     );
     assert_eq!(*l.last().unwrap(), TMPL);
@@ -318,7 +324,7 @@ fn i8_r8_decode_json_timelock_card_warns() {
     assert_eq!(
         e,
         format!(
-            "{}\n{TMPL}\n",
+            "{NOTE_AFTER_SHOWN}\n{}\n{TMPL}\n",
             d_line("after(100)", &format!("{S_T}{LOCK_AFTER_100}"))
         )
     );
@@ -331,7 +337,10 @@ fn i8_r9_decode_json_hashlock_card_warns() {
     assert_eq!(c, 0, "{e}");
     assert_eq!(
         e,
-        format!("{}\n{TMPL}\n", d_line(&format!("sha256({H})"), S_H))
+        format!(
+            "{NOTE_HASH_SHOWN}\n{}\n{TMPL}\n",
+            d_line(&format!("sha256({H})"), S_H)
+        )
     );
 }
 
