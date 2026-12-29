@@ -74,6 +74,7 @@ Next release: 0.29.0
 - `md compose` warns about the example hash of the SeedHammer's hashlock template (every byte `a8`): nobody has its preimage. It says which of its paths BIP 48 does not name.
 - `md decode`, `md inspect` and `md bytecode` warn about a card whose policy is not valid miniscript, where they said nothing. The exit code is unchanged.
 - `md verify` warns, after `OK`, about a path whose coin type disagrees with its key.
+- `md verify` warns, beside its `OK`, when the card can be spent with no key, or by nobody, as `md decode` does. The help of its `--experimental` says that only `tr` templates need the flag.
 - Notes: `md encode` when the card numbers the keys otherwise than the template, `--group-size` with `--json` and `--chain` with `--emit md1`, which change nothing, and the place where `md vectors` writes.
 - `docs/json-schema-v1.md` holds every member of the JSON outputs, and a test compares the two.
 - 1500 random wallets are compared with the addresses of Bitcoin Core 31.1 (`crates/md-cli/tests/core_addresses.rs`, `scripts/core-addresses.py`).

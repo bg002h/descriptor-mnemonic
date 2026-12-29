@@ -280,12 +280,13 @@ enum Command {
         /// Network for xpub validation.
         #[arg(long, value_enum, default_value_t = CliNetwork::Mainnet)]
         network: CliNetwork,
-        /// Accept a template with a spend path that requires no signature,
-        /// mirroring `md encode --experimental`.
+        /// Accept a `tr` template with a spend path that requires no
+        /// signature, mirroring `md encode --experimental`.
         ///
-        /// Without this, a card authored with `--experimental` cannot be
-        /// verified at all — the operator would hold a plate and have no way to
-        /// check it, which is worse than not authoring it.
+        /// Without this, such a `tr` template is refused, and a card made
+        /// from it cannot be checked. A template in `wsh`, `sh(wsh)` or `sh`
+        /// needs no flag here. When the card matches, `md verify` warns if it
+        /// can be spent with no key.
         #[arg(long)]
         experimental: bool,
     },
