@@ -198,7 +198,7 @@ sha256sum -c SHA256SUMS.x86_64 --ignore-missing
 `sha256sum` is usually absent, use `shasum -a 256 -c <file> --ignore-missing`.) A signature
 proves who published the checksums; the checksum alone proves only that the
 download is intact. Releases from before signing began have no `.minisig`.
-The toolkit's `scripts/install.sh` runs this check for you when `minisign` is
+The toolkit's `scripts/install.sh` runs these two commands for you when `minisign` is
 installed.
 
 **Provenance** (was it really built from this source — no hidden changes?):
