@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 17 test vectors with keys (`keyed_wpkh`, `keyed_tr_keyonly`, 13 `keyed_compose_*` and the two `keyed_tr_liana_*` with recoveries) hold the account keys that stand at their paths, so that `md encode` makes every keyed vector. `keyed_wpkh` and `keyed_tr_keyonly` are now the wallets of BIP 84 and BIP 86, with their paths. A program that vendors these files takes them anew.
 - The format text says that a card does not name its network.
 - The refusal of an `older()` above 65535 says what `after()` takes.
+- `policy_shape` no longer gives a summary (`complete` is false) when a path needs a `0` inside a wrapper, such as `and_v(v:0,pk(@1))` or `and_v(v:pk(@1),l:0)`: nobody can use that path. A bare `0` was refused already.
 
 ## md-codec [0.55.0] — 2026-12-26
 
@@ -83,6 +84,7 @@ Next release: 0.29.0
 - `<0;0>`, one number twice in a `<...>`, is refused where a card is made (exit 2). Existing cards are read.
 - The slot number of `--key` and `--fingerprint` is digits alone (`@0`, not `@+0` or `@00`), and so is a hex `--path`.
 - `--wrapper` and `--context` are read in any case.
+- `md descriptor` gives no coordinator verdict, and `md shape-key` no shape key, for a policy with a spend path that needs a `0` inside a wrapper. Both name this cause.
 
 ### Fixed
 

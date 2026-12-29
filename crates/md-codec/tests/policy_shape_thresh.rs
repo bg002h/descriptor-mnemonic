@@ -549,9 +549,9 @@ fn the_incomplete_shape_refusal_names_every_cause() {
     assert_eq!(
         SkeletonError::IncompleteShape.to_string(),
         "md cannot break this policy into spend paths: it has a threshold or an or that md \
-         does not summarise, a fragment md does not know, or a spend path with no key, lock \
-         or hashlock (a `0` or `1` alternative); no key can be computed from a partial \
-         decomposition"
+         does not summarise, a fragment md does not know, a spend path with no key, lock \
+         or hashlock (a `0` or `1` alternative), or a spend path that nobody can use because \
+         it needs a `0`; no key can be computed from a partial decomposition"
     );
 }
 
