@@ -66,8 +66,9 @@ pub fn apply_path_override(
 /// A path typed without quotes loses its `'` marks to the shell, and what is
 /// left (`m/48/0/0/2`) reads as a good path of keys that no wallet has. The
 /// same rule as `mk encode` (mk-cli `cmd/path_mark.rs`): under a known purpose
-/// the steps down to the account (for 48 the script type) are hardened. A path
-/// written in the template is in quotes already and stays allowed.
+/// the steps down to the account (for 48 the script type, for 352 the step
+/// after the account) are hardened. A path written in the template is in quotes
+/// already and stays allowed.
 fn refuse_lost_marks(path: &DerivationPath) -> Result<(), CliError> {
     use bitcoin::bip32::ChildNumber::{self, Hardened, Normal};
     let steps: &[ChildNumber] = path.as_ref();
@@ -76,8 +77,8 @@ fn refuse_lost_marks(path: &DerivationPath) -> Result<(), CliError> {
     };
     let hardened = match purpose {
         45 => 1,
-        48 => 4,
-        44 | 49 | 84 | 86 | 87 => 3,
+        48 | 352 => 4,
+        44 | 49 | 84 | 86 | 87 | 270028 => 3,
         _ => return Ok(()),
     };
     if !steps
@@ -109,8 +110,12 @@ fn refuse_lost_marks(path: &DerivationPath) -> Result<(), CliError> {
     } else {
         ""
     };
+    let whose = match purpose {
+        270028 => "a Refugium path".to_string(),
+        bip => format!("BIP-{bip}"),
+    };
     Err(CliError::Input(format!(
-        "the path m{read} has no hardening mark on a step that has one in BIP-{purpose}, so md did \
+        "the path m{read} has no hardening mark on a step that has one in {whose}, so md did \
          not use it. A shell takes a ' away when the path is not in quotes. The path is probably \
          m{meant}: run the same command with --path \"m{quoted}\" in quotes, or with --path \
          m{meant}, which needs none.{later} If m{read} is right as it stands, leave --path out and \

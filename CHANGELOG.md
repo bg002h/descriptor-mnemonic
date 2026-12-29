@@ -87,6 +87,7 @@ Next release: 0.29.0
 - The slot number of `--key` and `--fingerprint` is digits alone (`@0`, not `@+0` or `@00`), and so is a hex `--path`.
 - `--wrapper` and `--context` are read in any case.
 - `md descriptor` gives no coordinator verdict, and `md shape-key` no shape key, for a policy with a spend path that needs a `0` inside a wrapper. Both name this cause.
+- `--path` (encode, verify): a path with no hardening mark on one of its first steps is refused under the purposes 352 (four steps) and 270028 (three steps) too.
 
 ### Fixed
 
