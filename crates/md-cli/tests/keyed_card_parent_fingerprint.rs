@@ -209,3 +209,35 @@ fn decompose_knows_one_key_with_two_parents() {
     assert!(same.1.contains("appears at 2 positions"), "{}", same.1);
     assert_eq!(run(&unknown.to_string()), same);
 }
+
+/// The refusal of one xpub in two slots does not depend on the parent.
+#[test]
+fn address_knows_one_key_with_two_parents() {
+    let mut unknown: bitcoin::bip32::Xpub = KEYS[0].0.parse().unwrap();
+    unknown.parent_fingerprint = Default::default();
+    md().args(["address", "--network", "testnet", "--template"])
+        .arg("wsh(sortedmulti(2,@0/48'/1'/0'/2'/<0;1>/*,@1/48'/1'/0'/2'/<0;1>/*))")
+        .args(["--key", &format!("@0={}", KEYS[0].0)])
+        .args(["--key", &format!("@1={unknown}")])
+        .assert()
+        .code(2)
+        .stderr(contains(
+            "@0 and @1 were given the SAME extended public key at the same use-site",
+        ));
+}
+
+/// Slots with different paths: the note names the slots without a fingerprint.
+#[test]
+fn keyless_card_with_different_paths_gets_a_note_only() {
+    md().args([
+        "encode",
+        "wsh(sortedmulti(2,@0/48'/1'/0'/2'/<0;1>/*,@1/48'/1'/1'/2'/<0;1>/*))",
+    ])
+    .assert()
+    .success()
+    .stderr(contains("warning:").not())
+    .stderr(contains(
+        "note: this keyless card states no master fingerprint for @0, @1, so it does not say \
+         which seed goes with those keys.",
+    ));
+}
