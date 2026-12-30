@@ -3,7 +3,8 @@
 //! what Core said (`scripts/core-addresses.py`, which uses no part of md); here
 //! `md address`, `md descriptor` and `md encode` followed by `md address` must
 //! give the same addresses, or refuse with a reason. Another address is never
-//! right.
+//! right. The card is also read back with `md descriptor`: it must hold the very
+//! xpubs that went in, and the addresses of that descriptor must be Core's.
 
 use std::collections::HashMap;
 use std::process::Command;
@@ -116,6 +117,15 @@ fn compare(part: usize) {
                 let card: Vec<&str> = card.iter().map(String::as_str).collect();
                 let o = md(&[&["address"][..], &card, &on, &pick].concat());
                 answers.push(("encode, address", answer(&o, lines)));
+                let back = md(&[&["descriptor"][..], &card, &on, one].concat());
+                // A card holds each key's parent fingerprint, so the xpub
+                // text comes back character for character.
+                for name in names.split(',') {
+                    if !back.stdout.contains(keys[name]) {
+                        wrong.push(format!("{template}\n  the card lost {}", keys[name]));
+                    }
+                }
+                answers.push(("encode, descriptor", answer(&back, |t| derived(t, start))));
             }
             Err(reason) => answers.push(("encode", Err(reason))),
         }
