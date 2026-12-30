@@ -93,6 +93,7 @@ Next release: 0.29.0
 
 - The text about a secret in the shell history no longer runs a script that rewrites the history, and no longer promises that the secret is gone. It says that the shell may have kept the command and the secret; that for a secret that guards real money the safe way is a new one, since copies can stay behind that nobody finds; one line for bash and zsh and one for fish, to take the command out (in fish the answer is the number typed twice with two dots, as in `1..1`); on macOS, to take it out of the main history file (`~/.zsh_history` or `~/.bash_history`) too and to delete the copies that Terminal keeps for each window; and that your editor, your shell or a backup can hold a copy.
 - `md decompose` reads md's own default taproot wallet: the unspendable internal key gets no slot.
+- `md decompose --emit commands` adds `--path-exact` to its `mk encode` line when a path of the descriptor has a step without its hardening mark where `mk` asks for one. Without it `mk` refused the printed line.
 - `md compose` says which listed path each slot belongs to when the script puts them in another order.
 - A wrong checksum is answered with the advice to compare the text with its source, not to leave the checksum out; a wallet that uses one key at two places is no longer sent to a command that refuses it.
 - `--out /dev/stdout` with standard output closed exits 32 and says so. The card was lost with exit 0.

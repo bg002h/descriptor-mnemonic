@@ -304,7 +304,15 @@ pub(crate) fn commands(
     // only from a card that holds every key or from `--tie`. All keys are here,
     // so the line carries the tie.
     let p2 = crate::decompose::prove::prove_route2(d, &fp_args, experimental, network).map(|tie| {
-        route2.push(format!("mk encode --keys keys.txt --tie {tie}"));
+        // `mk encode` refuses a path with a step that lost its mark. The descriptor states the
+        // path, so the line carries `mk`'s own way out.
+        let exact = d
+            .occurrences
+            .iter()
+            .filter_map(|o| o.origin.as_ref())
+            .any(|(_, path)| crate::parse::path::mk_needs_path_exact(path));
+        let exact = if exact { " --path-exact" } else { "" };
+        route2.push(format!("mk encode --keys keys.txt --tie {tie}{exact}"));
     });
     let withheld = |n: u8, reason: &str| {
         format!("# ── route {n} withheld: {reason}; see `md decompose --emit template` ──")
