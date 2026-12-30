@@ -16,13 +16,13 @@
 #   the PUBLISHED aarch64 artifact reproducible.
 #
 # ── 1. PIN THE CROSS RUNTIME IMAGE BY DIGEST (NOT a floating tag) ────────────
-# `cargo install --locked cross` pins only the cross CLI; the runtime IMAGE it
+# `cargo install cross --locked --version 0.2.5` pins only the cross CLI; the runtime IMAGE it
 # pulls (ghcr.io/cross-rs/aarch64-unknown-linux-musl:<cross-version>) is a
 # floating tag. To make the bundled C toolchain itself reproducible we pin the
 # IMAGE by sha256 — the same digest the toolkit resolved at adoption time
 # (2026-06-24) via the GHCR registry manifest API:
 #   ghcr.io/cross-rs/aarch64-unknown-linux-musl  tag 0.2.5 (== `latest`; the
-#   version `cargo install --locked cross` resolves to) — OCI image INDEX digest:
+#   version `cargo install cross --locked --version 0.2.5` resolves to) — OCI image INDEX digest:
 #     sha256:702154f52b2d8091671aa2c84d5582d849f949977228c735ff8462f93cc0e1e4
 #   (its linux/amd64 sub-manifest — the platform the QEMU build host runs the
 #    cross container on — is
@@ -31,6 +31,12 @@
 # sub-manifest from the index automatically.
 [target.aarch64-unknown-linux-musl]
 image = "ghcr.io/cross-rs/aarch64-unknown-linux-musl@sha256:702154f52b2d8091671aa2c84d5582d849f949977228c735ff8462f93cc0e1e4"
+
+# The image of the aarch64 glibc build in release.yml, by digest for the same
+# reason (tag 0.2.5). Keep it AFTER the musl one: man-pages.yml writes the first
+# `image =` line of this file into PROVENANCE.aarch64.txt.
+[target.aarch64-unknown-linux-gnu]
+image = "ghcr.io/cross-rs/aarch64-unknown-linux-gnu@sha256:7f8308a8734d9fcd2ebbe9a3e4bdea74af293f0799d80c3cc341e340cda49a4c"
 
 # ── 2. ENV PASSTHROUGH (REQUIRED, not optional) ─────────────────────────────
 # `cross` does NOT forward arbitrary host env into the container; any var the
