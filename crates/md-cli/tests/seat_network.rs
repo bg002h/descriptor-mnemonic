@@ -19,10 +19,11 @@ const MAIN: &[&str] = &[
     "mk1ppvacppp9snlhuctudr5y66qhkuf27granw7r5vp9plqehm88gr537y0t6xx44ksmgnrccnuf49rvsvyfpmkwuqhru8c989mq66mf6rcj",
 ];
 const KEYED_MD1: &[&str] = &[
-    "md1phvarqcqypfds3cf2qqvzrss59uyw0za5zkux3r03zhqj2w4sc2uysufdg9tvw6s0ylesur0zv5snwdvvl3",
-    "md1phvarqcx0uwwg90l7jvzl23hy55vlnytduqwdsummvz90nc0pp0zs7mpynddkep9keyfvg5p852294x4mn9",
-    "md1phvarqc2wmqxlkpmtkauyg5vdtrmskkgl72tuxgghd0478kzfey9upvylalxzlrgapxks92g0pcqn4vg2xq",
-    "md1phvarqc0kuf27granw7r5vp9plqehm88gr537y0t6xx44ksmgnrccnuf49rvsvyfpmsvyhr35d4t34k2",
+    "md1p520x3qqypfds3cf2qqvzrss59uyw0za5zkux3r03xhzjqqqqqqzn4vxzhpyqrsvumzuca7nyc",
+    "md1p520x3q8394q4d3m2punlxrj0uwwg90l7jvzl23hy55vlnytduqwdsummvz9gyuwx3e25jw4a2",
+    "md1p520x3qteu8ssh3g0dsjfkkmvsjmvjykyfmvqm7c8dwmhs3z33sqqqqqptrmslgpxgwjr9zffy",
+    "md1p520x3qvtty0l997ryytkh6lrmpyujz7qkz07lnp035wsntgz7m39teq0kdmc7kqchqulgxrez",
+    "md1p520x3qs8gcz2r7pn0kwws8frug7h5vdttdpk3x8338cn22xeqcgjrhq36qumvree9cmk",
 ];
 
 #[derive(Clone, Copy, Debug)]

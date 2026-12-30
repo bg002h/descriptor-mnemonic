@@ -12,6 +12,7 @@ expression: body
     "tlv": {
       "fingerprints": null,
       "origin_path_overrides": null,
+      "parent_fingerprints": null,
       "pubkeys": null,
       "unknown": [],
       "use_site_path_overrides": null

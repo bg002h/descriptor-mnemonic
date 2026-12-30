@@ -394,8 +394,9 @@ fn verify_mismatch_says_nothing_of_a_path_without_a_key() {
 fn verify_warns_of_a_card_nobody_can_spend() {
     let (code, out, err) = run_md(&[
         "verify",
-        "md1ps9v3qgqyq80tgggqpsx5e54zz4q329g4z52329g4z52329g4z52329g4z52329g4z52329g7zyr300ctm6mf",
-        "md1ps9v3qgy4z52329gqfx5kmx3xcgr9j5m62htnkgq4fx5tk02mq9vjs3nwnz9rfe9f5rkvqegejsxlkn3kn6",
+        "md1plyarssqyq80tgggqpsx5e54zx4zsqqqqqq2329g4z52329g4z52sgz2muhmhlz6k4",
+        "md1plyarssy4z52329g4z52329g4z52329g4z52329g4qpy6jmv6ympqxaulk9y2373s8",
+        "md1plyarssgxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vcqrh6aw0urh3ggf",
         "--template",
         "tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,and_v(v:pk(@0/<0;1>/*),0))",
         "--key",

@@ -23,23 +23,25 @@ fn run(args: &[&str]) -> (i32, String, String) {
 
 /// Hand-built (the parser refuses the text): `tr(NUMS,v:pk(@0))` with a
 /// pubkey. Its only leaf leaves an empty stack.
-const NON_B_LEAF: [&str; 2] = [
-    "md1pcjn6sgq9q8rj5hqqxq6d9p2sg4z52329g4z52329g4z52329g4z52329g4z52329g4z52vevrhppegvyww",
-    "md1pcjn6sgx9g4z52sqjdfdkdzdssxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vcqj6zgmrmuhpard",
+const NON_B_LEAF: [&str; 3] = [
+    "md1p34c2qsq9q8rj5hqqxq6d9r23gqqqqqq9g4z52329g4z52329g54rg6dppnekj90",
+    "md1p34c2qsx9g4z52329g4z52329g4z52329g4z5232qzf49ke5fkzzr7s70x7wje8s",
+    "md1p34c2qsgpje2da9t4emyq25n29m84dszkfggehf3z35uj56pmxq32tk4mhfjjdm5",
 ];
 /// Minted by the md before the r4 fold (`md encode
 /// 'tr(NUMS,and_v(v:pk(@0/<0;1>/*),0))' --key @0=… --path bip86`): no one
 /// can spend it.
-const DEAD_LEAF: [&str; 2] = [
-    "md1ps9v3qgqyq80tgggqpsx5e54zz4q329g4z52329g4z52329g4z52329g4z52329g4z52329g7zyr300ctm6mf",
-    "md1ps9v3qgy4z52329gqfx5kmx3xcgr9j5m62htnkgq4fx5tk02mq9vjs3nwnz9rfe9f5rkvqegejsxlkn3kn6",
+const DEAD_LEAF: [&str; 3] = [
+    "md1plyarssqyq80tgggqpsx5e54zx4zsqqqqqq2329g4z52329g4z52sgz2muhmhlz6k4",
+    "md1plyarssy4z52329g4z52329g4z52329g4z52329g4qpy6jmv6ympqxaulk9y2373s8",
+    "md1plyarssgxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vcqrh6aw0urh3ggf",
 ];
 /// Also pre-r4 (`--experimental`): a dead leaf beside `older(10)`, which
 /// anyone can spend 10 blocks after each coin confirms.
 const DEAD_LEAF_AND_NO_KEY: [&str; 3] = [
-    "md1phyulssqyq80tgggqpsx32v6238qqqqqq592pz52329g4z52329gse8kgkk75kadqa",
-    "md1phyulssx329g4z52329g4z52329g4z52329g4z52329gqfx5kmx3qdn0qgyljj5qtu",
-    "md1phyulsstvypje2da9t4emyq25n29m84dszkfggehf3z35uj56pmxqvpks8exwvz93u",
+    "md1p788qssqyq80tgggqpsx32v6238qqqqqq5d29qqqqqqq4z52329g4z5g30s98crtz2r90",
+    "md1p788qssx329g4z52329g4z52329g4z52329g4z52329g4z5qyn2tdngs624x23mthm4cc",
+    "md1p788qsstvypje2da9t4emyq25n29m84dszkfggehf3z35uj56pmxqrkf3am76yvqna",
 ];
 const FLAG: &str = "--allow-invalid-miniscript";
 const NOBODY: &str = "md: NOBODY can ever spend from this card";
@@ -128,16 +130,18 @@ fn the_flag_is_advised_only_where_it_works() {
     // wsh(and_v(v:pk(@0),wsh(pk(@1)))) and wsh(or_b(pk(@0),pk(@1))).
     for card in [
         [
-            "md1pkwqtscqypfdsssj5qqcynxjsy2shs3eutks2ms6yd7y2uzfwaqcl9pvz58pmltjs9tjrg63pe7fqu0umym",
-            "md1pkwqtsc9apgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vk7f2rrx9y44c6a",
-            "md1pkwqtsc2e20ur0anz7jwkzae8efejcxy50llpx82qfmryv7l68w6hzragnj3g5qrl85zea4pu50qxeklj2e",
-            "md1pkwqtscv8yacpa3hqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwxqmwmchj4psl4fc",
+            "md1phx4fpqqypfdsssj5qqcynxjsy2shs3eutks2ms6yd7y6u2gqqqqqqthgx8egv7y7hhylshnku",
+            "md1phx4fpqy9s2su80aw2q4wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4lgq5r7vhaxr9jkw",
+            "md1phx4fpqtaeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9xqqqqqqfsvetuxtw9kft4k",
+            "md1phx4fpqdvrz28llsnr4qya3jx00arhdt3p75feg52qpln6pv7sunhq8kxupysww053sjgn5vcz",
+            "md1phx4fpq3p99zcyrd98kjcu8vgdtu6gt04upy3z0n8ek4aj5kk9satjt7uvqtpc7swc2dygsu",
         ],
         [
-            "md1pku5wscqypfdsssj5qqcyk9p2z7z883w6ptwrg3hc3tsf9m5rru59s2su80aw2q4wgdpapekkncksxzzd6p",
-            "md1pku5wsc9p875x67p5s3wem7sgluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e2xtkgx54676ke3",
-            "md1pku5wscflsdlkvt6f6cthyl98xtqcj3lluycagp8vv3nmlgam2ug04zw29zsq0u7st858y467n3k87pwtz7",
-            "md1pku5wsc0hq8kxupyjz229sgx620d93cwcs6he5skltczfzylx0ndtm9fdvtp6hyhaccwwf97wfnlcdxl",
+            "md1pc0hx3qqypfdsssj5qqcyk9p2z7z883w6ptwrg3hcnt3fqqqqqqpwaqcl9pvqrx2tzuya69nxu",
+            "md1pc0hx3q92rsal4egz4ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halwg5tq0967c9zxgg",
+            "md1pc0hx3q2lg0x6vnl4rdcjgnpya7k5edv487ph7e30f8tpwunu5cqqqqqpxtqcxh8vzq2fsuz8s",
+            "md1pc0hx3qvfgll7zvw5qnkxgeal5wa4wy86389z3gq870g9n6rjwuq7cmsyjgfghpqslxqhh5msk",
+            "md1pc0hx3qs5tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m3sa3yklxcg5uq00",
         ],
     ] {
         for verb in ["address", "descriptor"] {

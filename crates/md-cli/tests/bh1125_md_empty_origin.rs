@@ -377,8 +377,8 @@ fn bip84_agrees_across_mint_verify_render_and_address_on_each_network() {
 /// `--network signet --key @0=<TPUB> --path bip84` records `m/84'/0'/0'`. Fixture bytes below
 /// were produced by that binary.
 const OLD_SIGNET_BIP84: [&str; 2] = [
-    "md1psze8sgqyq802gggqpsq25z995kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kjchhgwdcjva3n9g",
-    "md1psze8sg995kj62qs60ftfaywm7czcz5yu0ly5d5gq8dsv0hhg22v48rdkx56n34v4ws5m7hznv3ejrkk",
+    "md1p5u53qgqyq802gggqpsq652qqqqqqpfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfvy27pt7zqn8nd3",
+    "md1p5u53qg995kj6tfd9qgd85457j8dlvpvp2zw8lj2x6yqrkcx8mm599x2n3kmr2dfc6k2hgw6fd60pk9wz0l",
 ];
 
 #[test]

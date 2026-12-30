@@ -185,10 +185,10 @@ fn w2_no_command_is_printed_where_none_would_run() {
     // made it, of `wsh(sortedmulti(2,@0/48'/0'/0'/2'/0/<0;1>/*,@1/48'/0'/0'/2'/0/<0;1>/*))`
     // with K48A and K48B.
     let five = [
-        "md1p73ykqcqyptdsssjsyqqcy8ppg4cyja6p372zc9gwrh7h9q2hyxs7s5yl6smtcxjzqxenqz5kvpdzwr",
-        "md1p73ykqc9wem7sgluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anqyggjw8f9ykc0x",
-        "md1p73ykqcgh5n4shwf72w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2atslhvj6kt76c6p2",
-        "md1p73ykqcdt4w4sxxuyc4t8kynygzv460k442aq2ewhrcvrgczgr8lec9l4a82a6pu0qrp9s40ysqyx36",
+        "md1pj2vhqcqyptdsssjsyqqcy8ppf4c5sqqqqqqhwsv0jskp2rsal4egz4ep5859p875x67qmhgqm8npkvyd9",
+        "md1pj2vhqcy6gghvalgy07r0ck4wcczrgalt7lhxlg0x6vnl4rdcjgnpya7k5edv487ph7eslwc3epv6h3aws",
+        "md1pj2vhqcgh5n4shwf72vqqqqqq4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w4czvqxxnkn8zv0v",
+        "md1pj2vhqcdt4w46h2crrwzv24nmzfjypx2a8m264ws9vht3uxp5vpypnluuzl67n4waq78sc8u8hlajgmx52",
     ]
     .join("\n");
     // A card from before md filled the path: it records none.

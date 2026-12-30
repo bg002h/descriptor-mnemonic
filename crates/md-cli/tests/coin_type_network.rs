@@ -21,11 +21,12 @@ const MK_X_C1: [&str; 2] = [
 ];
 
 /// R8d.12's keyed md1: two keys at coin type 1h.
-const KEYED_MD1: [&str; 4] = [
-    "md1p7jevscqypfds3cf2qqvzrqs59uyw0za5zk4thnxazhqjthgx8egtq4pcwl6u5p2us6r6z60rmh08edqknh",
-    "md1p7jevscxz0agd4urfpzanhaq3lcdlz64mrqgdrha0m7umapumfj075dhzfzvynh66n94j5vwgzhytysyvy6",
-    "md1p7jevsctlqmlvch5n4shwf72wvkp39rllcf36szwcer8h73mk4csl2yu529qqleaqk0gwf9h02c9vwzk8s5",
-    "md1p7jevsc0wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m3swujkjv9r7y8ge",
+const KEYED_MD1: [&str; 5] = [
+    "md1pnj4spqqypfds3cf2qqvzrqs59uyw0za5zk4thnxaxhzjqqqqqqza6p372zcq7v4ge62985c0w",
+    "md1pnj4spqx58pmltjs9tjrg0g2z0agd4urfpzanhaq3lcdlz64mrqgdrha0m7uctpms54h0enwgz",
+    "md1pnj4spqf7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8efsqqqqqzvkpsdrzezreyu7f3n",
+    "md1pnj4spqvj3lluycagp8vv3nmlgam2ug04zw29zsq0u7st858yacpa3hqfysjsg8lv68gkr8ys3",
+    "md1pnj4spq3gkpqmffa5k8pmzr2lxjzma0qfygnue7d40v4943v82ujlhrqa7d2e323nl8qq",
 ];
 
 const FLAG: &str = "--accept-coin-type-mismatch";

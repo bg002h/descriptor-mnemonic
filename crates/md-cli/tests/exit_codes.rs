@@ -38,9 +38,9 @@ fn decode_bad_string_returns_2() {
 // `design/SPEC_constellation_exit_codes.md`, §3 and §7a) ─────────────────────
 
 /// The three chunks of `md address --help`'s example card.
-const C1: &str = "md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r";
-const C2: &str = "md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg";
-const C3: &str = "md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj";
+const C1: &str = "md1paxjrssqyqfdsssj5qqcqz6qu79mg9r23gqqqqqq9m5rru59s2su80l8mz3vym5gynl";
+const C2: &str = "md1paxjrss84egz4ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halmt5tn6dm6njnn";
+const C3: &str = "md1paxjrssfeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yq7w6895ffdvcm7";
 /// `C2` with one substitution (`md repair --help`'s example).
 const C2_BAD: &str = "md1paxjrss84eg24ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halmt5tn6dm6njnn";
 /// A keyless single-string card (`md decode --help`).

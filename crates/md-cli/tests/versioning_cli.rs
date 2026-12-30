@@ -10,12 +10,13 @@ const UNKNOWN: &str = "md1pqpm6j8pqqxqz9sg2vsrdu5ptfqxpqw8";
 /// The same template with a public key and the same field, two chunks.
 /// The same keyed wallet with no unknown field.
 const KEYED: [&str; 2] = [
-    "md1pud2ksgqyq802guyqqcq92pq7gcgphaexpvgw6p56gmdg3vdcf5c3dp55r3h0xmpqec5g8jav59yw0j75d",
-    "md1pud2ksg8mrq8rzqwugura78ajxxdldjw7qcremsslu7lf938j7ezz82nnyqgp84zgtgadc45le7u6uxr",
+    "md1pu0y3qgqyq802guyqqcqd29qqqqqqq8jxzqdlwfstzrksdxjxm2ytrwzdxytgd9qudmekcgyqzydaf9k5xzle",
+    "md1pu0y3qgxw9ra3sr33q8wywp7lr7errxlke80qvpuacg07005jcne0v3pr4fejqyqn63y95kv3wxr9ujetdg",
 ];
-const KEYED_UNKNOWN: [&str; 2] = [
-    "md1pe8v2sgqyq802guyqqcq92pq7gcgphaexpvgw6p56gmdg3vdcf5c3dp55r3h0xmpqec50kxqnnaa0ydrt6f5l",
-    "md1pe8v2sgywxyqac3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysks3vzznymddwr6pj03e28",
+const KEYED_UNKNOWN: [&str; 3] = [
+    "md1pccm3qsqyq802guyqqcqgkppfjd29qqqqqqq8jxzqdlwfstzrksdqsfhutz0cz58wl",
+    "md1pccm3qs8frd4z93hpxnz95xjswxaumvyr8z37ccpccsrhz8ql03lgtjfg92pkwf9pw",
+    "md1pccm3qs2gcehakfmcrq08wzrlnmayky7tmygga2wvspqy75fpdqvukzfeskey8x3",
 ];
 
 const LINE: &str = "unknown field 0x04: 16 bits, 4299";
@@ -193,7 +194,11 @@ fn versioning_md_repair_unread() {
 fn versioning_md_repair_unknown_field() {
     assert_corrected_but(&[&damage(UNKNOWN)], &[UNKNOWN], T3);
     assert_corrected_but(
-        &[&damage(KEYED_UNKNOWN[0]), KEYED_UNKNOWN[1]],
+        &[
+            &damage(KEYED_UNKNOWN[0]),
+            KEYED_UNKNOWN[1],
+            KEYED_UNKNOWN[2],
+        ],
         &KEYED_UNKNOWN,
         T3,
     );
@@ -255,7 +260,7 @@ fn versioning_md_bip_text() {
 #[test]
 fn versioning_repair_complete_group_still_checked() {
     const WRONG: &str =
-        "md1pud2ksg8mrq8rzqwugura78ajxxdld3w7qcremsslu7lf938j7ezz82nnyqgp84zgtg36ez8unkm9juu";
+        "md1pu0y3qgxw9ra3sr33q8wywp7lr7errxlke80qapuacg07005jcne0v3pr4fejqyqn63y95w9pzu6qnmhktf";
     let (unread, fixed) = (vector("md1-repair-6", 3), vector("md1-repair-6", 5));
     let misfit = "md: repair: invalid xpub bytes for @0: pubkey field is not a \
                   valid secp256k1 point";
@@ -272,7 +277,7 @@ fn versioning_repair_complete_group_still_checked() {
 
     // The same with the wrong symbol in the chunk header (the set id).
     const WRONG_ID: &str =
-        "md1pudtksg8mrq8rzqwugura78ajxxdldjw7qcremsslu7lf938j7ezz82nnyqgp84zgtgd87eh5n9eh5lj";
+        "md1pu093qgxw9ra3sr33q8wywp7lr7errxlke80qvpuacg07005jcne0v3pr4fejqyqn63y95jjh5tev96uw90";
     let out = md(&["repair", &unread, KEYED[0], &damage(WRONG_ID)]);
     assert_eq!(out.status.code(), Some(2), "{}", text(&out.stderr));
     assert!(out.stdout.is_empty());

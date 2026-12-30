@@ -872,8 +872,9 @@ fn a_card_that_is_no_valid_miniscript_is_read_with_a_warning() {
         // tr(NUMS,and_v(v:pk(@0),0)): nothing was said of it.
         (
             "NOBODY can ever spend from this card",
-            "md1ps9v3qgqyq80tgggqpsx5e54zz4q329g4z52329g4z52329g4z52329g4z52329g4z52329g7zyr300ctm6mf \
-             md1ps9v3qgy4z52329gqfx5kmx3xcgr9j5m62htnkgq4fx5tk02mq9vjs3nwnz9rfe9f5rkvqegejsxlkn3kn6",
+            "md1plyarssqyq80tgggqpsx5e54zx4zsqqqqqq2329g4z52329g4z52sgz2muhmhlz6k4 \
+             md1plyarssy4z52329g4z52329g4z52329g4z52329g4qpy6jmv6ympqxaulk9y2373s8 \
+             md1plyarssgxt9fh54wh8vsp2jdghv74kq2e9prxaxy2xnj2ng8vcqrh6aw0urh3ggf",
         ),
         // wsh(or_b(pk(@0),pk(@1))) and tr(NUMS,v:pk(@0)).
         (

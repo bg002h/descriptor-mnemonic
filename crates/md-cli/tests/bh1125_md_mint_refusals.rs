@@ -317,9 +317,9 @@ fn r4_satisfiable_tap_leaves_still_mint() {
 
 const DEAD_LEAF_KEYLESS: &str = "md1pqztvyyy4qqxq69fnf2yuqqqqqzs93e8ar0j8up4k";
 const DEAD_LEAF_WALLET: [&str; 3] = [
-    "md1phyulssqyq80tgggqpsx32v6238qqqqqq592pz52329g4z52329gse8kgkk75kadqa",
-    "md1phyulssx329g4z52329g4z52329g4z52329g4z52329gqfx5kmx3qdn0qgyljj5qtu",
-    "md1phyulsstvypje2da9t4emyq25n29m84dszkfggehf3z35uj56pmxqvpks8exwvz93u",
+    "md1p788qssqyq80tgggqpsx32v6238qqqqqq5d29qqqqqqq4z52329g4z5g30s98crtz2r90",
+    "md1p788qssx329g4z52329g4z52329g4z52329g4z52329g4z5qyn2tdngs624x23mthm4cc",
+    "md1p788qsstvypje2da9t4emyq25n29m84dszkfggehf3z35uj56pmxqrkf3am76yvqna",
 ];
 const NO_KEY: &str = "warning: this card can be spent with NO key when: older(10)";
 
