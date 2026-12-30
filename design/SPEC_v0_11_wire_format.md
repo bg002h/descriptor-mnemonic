@@ -207,7 +207,7 @@ Encoders MUST omit empty TLVs (zero-length payload) per §3.7.2 / §3.7.3; decod
 | 0x02 | RESERVED for v0.12 Xpubs TLV (superseded — see note below) | — | (see note below) |
 | 0x03..0x1F | RESERVED for future TLVs | — | per-tag classification at the time it is specified |
 
-**Note on tag 0x02:** v0.11 reserved this tag for a v0.12 `Xpubs` TLV. The v0.12 Xpubs design did not ship; the tag was reallocated in v0.13 to `Pubkeys` (sparse `(idx, 65-byte xpub)` list — see `design/SPEC_v0_13_wallet_policy.md` §3.2). v0.11 decoders treat tag 0x02 as an unknown TLV (forward-compat skip via length-prefix advancement). The constant `TLV_XPUBS_RESERVED_V0_12` was renamed/retired by v0.13's `Pubkeys` allocation.
+**Note on tag 0x02:** v0.11 reserved this tag for a v0.12 `Xpubs` TLV. The v0.12 Xpubs design did not ship; the tag was reallocated in v0.13 to `Pubkeys` (sparse `(idx, 65-byte xpub)` list — see `design/SPEC_v0_13_wallet_policy.md` §3.2). v0.11 decoders treat tag 0x02 as an unknown TLV (forward-compat skip via length-prefix advancement). The constant `TLV_XPUBS_RESERVED_V0_12` was renamed/retired by v0.13's `Pubkeys` allocation. **Superseded:** tag 0x02 is retired and never allocated again; `Pubkeys` is tag 0x06, 69 bytes a key (`design/SPEC_v0_13_wallet_policy.md` §3.2).
 
 Each future TLV tag is explicitly classified at the time of its specification as either *included in* or *excluded from* the `WalletDescriptorTemplateId` hash domain (§8.1). The default classification for advisory metadata (e.g., user-facing labels, signing-time hints) is *excluded*; the default for content that affects wallet identity / restoration semantics is *included*. There is no fixed tag-value range that determines classification — the classification is per-TLV-tag.
 
@@ -543,7 +543,7 @@ Each identity hash in §8 is computed over a different subset of the wire. To ma
 |---|---|---|---|---|
 | `UseSitePathOverrides` | 0x00 | **yes** (only TLV included) | yes (full payload) | yes (canonical-expanded use-site axis) |
 | `Fingerprints` | 0x01 | no (advisory metadata) | yes (full payload) | yes (presence-significant fp axis) |
-| `Pubkeys` (v0.13) | 0x02 | no | yes (full payload) | yes (presence-significant xpub axis) |
+| `Pubkeys` (v0.13; tag 0x02 before) | 0x06 | no | yes (full payload) | yes (presence-significant xpub axis; the parent fingerprint does not enter) |
 | `OriginPathOverrides` (v0.13) | 0x03 | no | yes (full payload) | yes (canonical-expanded path axis) |
 
 In short:
@@ -640,7 +640,7 @@ Phrase = BIP-39 mnemonic from 128-bit ID input
 |---|---|---|
 | `WalletDescriptorTemplateIdPhrase` | WalletDescriptorTemplateId | always |
 | `Md1EncodingIdPhrase` | Md1EncodingId | always |
-| `WalletPolicyIdPhrase` | WalletPolicyId | only when keys are present; canonical definition in v0.13 (`Pubkeys` TLV 0x02 — see `design/SPEC_v0_13_wallet_policy.md` §5.3) |
+| `WalletPolicyIdPhrase` | WalletPolicyId | only when keys are present; canonical definition in v0.13 (`Pubkeys` TLV 0x06 — see `design/SPEC_v0_13_wallet_policy.md` §5.3) |
 
 The default user-facing phrase is `WalletDescriptorTemplateIdPhrase` (shape-identifying, BIP-388-aligned semantic).
 
@@ -808,7 +808,7 @@ The following are purely additive and do not require a version bump:
 | Header bit 3 | freed; reserved for future use |
 | Primary tag 0x1F | extension prefix (locked) |
 | Extension tag 0x05–0x1F | reserved for future fragments |
-| TLV tag 0x02 | originally reserved for v0.12 Xpubs; reallocated by v0.13 to `Pubkeys` (see `design/SPEC_v0_13_wallet_policy.md` §3.2) |
+| TLV tag 0x02 | originally reserved for v0.12 Xpubs; reallocated by v0.13 to `Pubkeys` (see `design/SPEC_v0_13_wallet_policy.md` §3.2); now retired, `Pubkeys` is 0x06 |
 | TLV tag 0x03 | allocated by v0.13 to `OriginPathOverrides` |
 | TLV tag 0x04–0x0F | reserved structural TLVs |
 | TLV tag 0x10–0x1F | reserved metadata TLVs |

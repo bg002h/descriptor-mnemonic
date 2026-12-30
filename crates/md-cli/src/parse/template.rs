@@ -916,6 +916,7 @@ mod lex_tests {
 }
 
 use bitcoin::bip32::ChildNumber;
+use md_codec::AccountKey;
 use md_codec::origin_path::{OriginPath, PathComponent, PathDecl, PathDeclPaths};
 use md_codec::use_site_path::{Alternative, UseSitePath};
 
@@ -3199,7 +3200,16 @@ pub fn parse_template_ext(
     let pubkeys = if keys.is_empty() {
         None
     } else {
-        let mut v: Vec<_> = keys.iter().map(|k| (k.i, k.payload)).collect();
+        let mut v: Vec<_> = keys
+            .iter()
+            .map(|k| {
+                let entry = AccountKey {
+                    parent_fingerprint: k.parent_fingerprint,
+                    key: k.payload,
+                };
+                (k.i, entry)
+            })
+            .collect();
         v.sort_by_key(|(i, _)| *i);
         Some(v)
     };

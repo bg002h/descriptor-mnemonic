@@ -592,6 +592,7 @@ fn keyed(tree: Node, n: u8) -> Descriptor {
                 p[32..].copy_from_slice(&x.public_key.serialize());
                 (i, p)
             })
+            .map(|(i, k)| (i, md_codec::AccountKey::with_unknown_parent(k)))
             .collect(),
     );
     d

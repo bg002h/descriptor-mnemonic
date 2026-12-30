@@ -945,7 +945,10 @@ fn card(tree: &Node, keys: u8, xpubs: Option<&[Xpub]>) -> Vec<String> {
             out[32..].copy_from_slice(&x.public_key.serialize());
             out
         };
-        (0..keys).map(|i| (i, bytes(&x[usize::from(i)]))).collect()
+        (0..keys)
+            .map(|i| (i, bytes(&x[usize::from(i)])))
+            .map(|(i, k)| (i, md_codec::AccountKey::with_unknown_parent(k)))
+            .collect()
     });
     let paths = if keys == 1 {
         PathDeclPaths::Shared(origin(0))

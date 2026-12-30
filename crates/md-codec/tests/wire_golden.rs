@@ -147,12 +147,14 @@ fn wsh_sortedmulti_2of8() -> Node {
 // ─── (b) wallet-policy / embedded-pubkey ──────────────────────────────────
 
 /// `wpkh(@0/<0;1>/*)` with BIP-84 origin + a populated `Pubkeys` TLV on
-/// `@0` — the minimal shape that emits `TLV_PUBKEYS = 0x02`
-/// (`tlv.rs:149-172`) and nothing else (no fingerprints TLV, isolating the
+/// `@0` — the minimal shape that emits `TLV_PUBKEYS = 0x06` and nothing else (no fingerprints TLV, isolating the
 /// pubkeys-tag emission).
 fn wallet_policy_wpkh_golden() -> Descriptor {
     let mut tlv = TlvSection::new_empty();
-    tlv.pubkeys = Some(vec![(0u8, make_xpub(0x11))]);
+    tlv.pubkeys = Some(vec![(
+        0u8,
+        md_codec::AccountKey::with_unknown_parent(make_xpub(0x11)),
+    )]);
     Descriptor {
         n: 1,
         path_decl: PathDecl {

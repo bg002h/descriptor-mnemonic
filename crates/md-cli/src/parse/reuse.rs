@@ -531,8 +531,8 @@ fn card_occurrences(d: &Descriptor) -> Vec<PlaceholderOccurrence> {
 /// Rebuild the per-`@i` key bindings from the card's `Pubkeys` TLV.
 ///
 /// `depth` is `0` because the wire carries no depth field — a keyed card's
-/// `Pubkeys` entry is 65 bytes, chain code ‖ compressed point, and nothing
-/// else. That is safe here and only here: `classify` reads `i` and
+/// `Pubkeys` entry is the parent fingerprint, the chain code and the public
+/// key. That is safe here and only here: `classify` reads `i` and
 /// `payload`, these values never leave this module, and the advisories that
 /// DO read `depth` (F-411's `refuse_typed_steps_below_a_key`) are on the
 /// template path and build their own `ParsedKey`s from a real xpub.
@@ -542,11 +542,12 @@ fn card_key_bindings(d: &Descriptor) -> Vec<ParsedKey> {
         .as_deref()
         .unwrap_or_default()
         .iter()
-        .map(|(i, payload)| ParsedKey {
+        .map(|(i, entry)| ParsedKey {
             i: *i,
             depth: 0,
             child_number: 0,
-            payload: *payload,
+            parent_fingerprint: entry.parent_fingerprint,
+            payload: entry.key,
         })
         .collect()
 }
@@ -606,6 +607,7 @@ mod tests {
 
     fn key(i: u8, seed: u8) -> ParsedKey {
         ParsedKey {
+            parent_fingerprint: [0; 4],
             i,
             depth: 4,
             child_number: 0,

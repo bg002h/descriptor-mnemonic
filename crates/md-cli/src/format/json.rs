@@ -366,6 +366,7 @@ pub struct JsonTlv {
     pub use_site_path_overrides: Option<Vec<(u8, JsonUseSitePath)>>,
     pub fingerprints: Option<Vec<(u8, String)>>,
     pub pubkeys: Option<Vec<(u8, String)>>,
+    pub parent_fingerprints: Option<Vec<(u8, String)>>,
     pub origin_path_overrides: Option<Vec<(u8, String)>>,
     pub unknown: Vec<(u8, String, usize)>, // (tag, hex(payload), bit_len)
 }
@@ -383,7 +384,12 @@ impl From<&TlvSection> for JsonTlv {
             pubkeys: t
                 .pubkeys
                 .as_ref()
-                .map(|v| v.iter().map(|(i, p)| (*i, hex(p))).collect()),
+                .map(|v| v.iter().map(|(i, k)| (*i, hex(&k.key))).collect()),
+            parent_fingerprints: t.pubkeys.as_ref().map(|v| {
+                v.iter()
+                    .map(|(i, k)| (*i, hex(&k.parent_fingerprint)))
+                    .collect()
+            }),
             origin_path_overrides: t.origin_path_overrides.as_ref().map(|v| {
                 v.iter()
                     .map(|(i, op)| (*i, format_origin_path(op)))

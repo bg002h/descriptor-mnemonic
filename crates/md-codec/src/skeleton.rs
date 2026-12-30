@@ -284,7 +284,7 @@ fn leaf_keys_ascending(d: &Descriptor) -> Option<bool> {
     for index in occurrences {
         let (_, entry) = pubkeys.iter().find(|(i, _)| *i == index)?;
         let mut pk = [0u8; 33];
-        pk.copy_from_slice(&entry[32..]);
+        pk.copy_from_slice(&entry.key[32..]);
         if prev.is_some_and(|p| pk <= p) {
             return Some(false);
         }

@@ -32,8 +32,8 @@ use md_codec::encode::Descriptor;
 /// route through `md encode --key` -- that bridge admits an account-level
 /// xpub at depth 3 or 4, and a card composes depth-0 keys, which is what left
 /// this cell ✗ for the whole converter cycle. Minting from the seating result
-/// loses nothing: a keyed card's `Pubkeys` TLV is 65 bytes (chain code ‖
-/// compressed point) with no depth field, so the depth the bridge wanted is
+/// loses nothing: a keyed card's `Pubkeys` entry (parent fingerprint,
+/// chain code, public key) has no depth field, so the depth the bridge wanted is
 /// not part of what gets engraved.
 ///
 /// **The flag-name reuse with `md decompose --emit` is deliberate** (SPEC N2):
@@ -441,7 +441,9 @@ fn origin_command(d: &Descriptor, rendered: &str, args: &DescriptorArgs<'_>) -> 
         let path = crate::origin_notes::path_text(path).replace('\'', "h");
         let path = path.strip_prefix('m')?;
         let payload = slot.xpub?;
-        let (xpub, _) = printed.iter().find(|(_, bytes)| bytes[13..] == payload)?;
+        let (xpub, _) = printed
+            .iter()
+            .find(|(_, bytes)| bytes[13..] == payload.key)?;
         let fp = slot
             .fingerprint
             .map(|f| format!("{:08x}", u32::from_be_bytes(f)));
@@ -689,6 +691,11 @@ fn emit_md1_card(
     // `md encode --out`'s exact contract: FILE when given (created 0600, a
     // shell redirect cannot do that -- F-244), stdout otherwise.
     crate::output_advisory::emit_fingerprint_privacy_note(descriptor, true, &mut std::io::stderr());
+    crate::output_advisory::emit_no_fingerprint_warning(
+        descriptor,
+        "Before you engrave, use key cards that state it.",
+        &mut std::io::stderr(),
+    );
     match out_file {
         Some(p) => crate::cmd::write_artifact(p, &body)?,
         None => print!("{body}"),

@@ -68,28 +68,18 @@
 use crate::error::CliError;
 use crate::seat::input::DecodedCard;
 use bitcoin::bip32::Xpub;
+use md_codec::AccountKey;
 use md_codec::canonicalize::expand_per_at_n;
 use md_codec::encode::Descriptor;
 use md_codec::tag::Tag;
 use md_codec::tree::{Body, Node};
 use std::collections::BTreeMap;
 
-/// The 65-byte `Pubkeys` TLV payload for an xpub: 32-byte chain code
-/// followed by the 33-byte compressed point, the layout
-/// `md_codec::derive::xpub_from_tlv_bytes` reads back.
-///
-/// The xpub's depth, PARENT FINGERPRINT and child number are not part of this
-/// payload. Depth and child number are nonetheless recovered on the way back
-/// out — `to_miniscript::assemble_origin_and_xkey` reads them off the key
-/// origin the card carries — so only the parent fingerprint is genuinely lost,
-/// and a rendered key no longer contradicts the origin printed beside it. That
-/// residue is the known limitation r1 C3 records for the DECOMPOSE side; on the
-/// compose side nothing reads any of them.
-pub fn payload_of(xpub: &Xpub) -> [u8; 65] {
-    let mut out = [0u8; 65];
-    out[..32].copy_from_slice(xpub.chain_code.as_ref());
-    out[32..].copy_from_slice(&xpub.public_key.serialize());
-    out
+/// The `Pubkeys` entry for an xpub. Its depth and child number are not in it:
+/// `to_miniscript::assemble_origin_and_xkey` reads them off the key origin
+/// that the card carries.
+pub fn payload_of(xpub: &Xpub) -> AccountKey {
+    AccountKey::from_xpub(xpub)
 }
 
 /// Seat `assignment[slot] = card index` into a copy of the keyless policy.
@@ -102,7 +92,7 @@ pub fn compose(
     assignment: &[usize],
 ) -> Result<Descriptor, CliError> {
     let mut seated = policy.clone();
-    let mut pubkeys: Vec<(u8, [u8; 65])> = assignment
+    let mut pubkeys: Vec<(u8, AccountKey)> = assignment
         .iter()
         .enumerate()
         .map(|(slot, card_idx)| (slot as u8, payload_of(&cards[*card_idx].card.xpub)))
@@ -163,9 +153,13 @@ pub fn comparison_form(seated: &Descriptor) -> Result<Vec<u8>, CliError> {
         .tlv
         .pubkeys
         .as_ref()
-        .map(|v| v.iter().copied().collect())
+        .map(|v| v.iter().map(|(i, k)| (*i, k.key)).collect())
         .unwrap_or_default();
     sort_sorted_group_instances(&mut d.tree, &keys);
+    // One key is one key, whether a side knows its parent fingerprint or not.
+    for (_, k) in d.tlv.pubkeys.iter_mut().flatten() {
+        k.parent_fingerprint = [0; 4];
+    }
     // Comparing existing cards must not reapply the rules for minting new ones.
     let (bytes, total_bits) = md_codec::encode::encode_payload_unadmitted(&d)?;
     // `total_bits` is load-bearing: the final byte may carry up to 7 pad
@@ -265,7 +259,7 @@ fn spend_equal_verdict_as_given(
     let eb = expand_per_at_n(b)?;
     if ea.len() == eb.len() {
         for (x, y) in ea.iter().zip(eb.iter()) {
-            if x.xpub != y.xpub {
+            if x.xpub.map(|k| k.key) != y.xpub.map(|k| k.key) {
                 return Ok(SpendEqualVerdict::Values);
             }
             if x.use_site_path != y.use_site_path {

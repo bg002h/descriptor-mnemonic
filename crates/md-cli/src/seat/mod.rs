@@ -56,7 +56,7 @@
 //! this cycle owned did NOT close, and was left ✗ at that close carrying its
 //! measured reason: **S → keyed card**. `md encode --key` admits only a
 //! depth-3/4 xpub, and a descriptor composed from mk1 cards carries depth-0
-//! keys (md rebuilds them from the 65-byte TLV, which has no depth), so the
+//! keys (md rebuilds them from the TLV entry, which has no depth), so the
 //! bridge refuses — filed as `md-cannot-mint-a-keyed-card-from-a-split-set`.
 //! Byte-identity of the four copies is machine-checked by
 //! `scripts/matrix-identity-check.sh`.
@@ -65,8 +65,8 @@
 //! cell the converter cycle left ✗. The bridge is not what closed it and its
 //! admission rule is unchanged: `md descriptor … --from-mk1 --emit md1` never
 //! calls `md encode --key`, it mints straight from the seating result, and a
-//! keyed card's `Pubkeys` TLV is 65 bytes (chain code ‖ compressed point)
-//! with no depth field, so depth-0 seated keys lose nothing. The minted card
+//! keyed card's `Pubkeys` entry (parent fingerprint, chain code, public key)
+//! has no depth field, so depth-0 seated keys lose nothing. The minted card
 //! is byte-identical to the `md encode` mint of the same wallet, measured in
 //! `crates/md-cli/tests/n2_emit_md1.rs`. Closes
 //! `md-cannot-mint-a-keyed-card-from-a-split-set`.

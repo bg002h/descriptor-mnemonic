@@ -397,8 +397,7 @@ enum Command {
         #[arg(num_args = 0.., conflicts_with = "descriptor")]
         phrases: Vec<String>,
         /// A multipath (`<0;1>`) BIP-380 descriptor instead of a card: a
-        /// wallet's own export or `md descriptor`'s output. Xpub parent
-        /// fingerprints are not compared (a card cannot carry one, F-611).
+        /// wallet's own export or `md descriptor`'s output.
         #[arg(long, value_name = "DESCRIPTOR")]
         descriptor: Option<String>,
     },
@@ -410,14 +409,10 @@ enum Command {
     /// Multipath (<0;1>) by default, which is the form a coordinator wants;
     /// --chain collapses it.
     ///
-    /// EMITTED XPUBS CARRY A ZERO PARENT FINGERPRINT (F-611). A card stores a
-    /// key as chain code + point, with no BIP-32 metadata. Depth and child
-    /// number are recovered from the key origin the card DOES carry, so they
-    /// are correct; the parent fingerprint is hash160 of the PARENT point,
-    /// which is not on the wire, and is emitted as 00000000. Only chain code
-    /// and point participate in CKDpub, so addresses are correct either way --
-    /// but the xpub STRING still will not match a signer's own export
-    /// byte-for-byte. Match on the key origin, not the xpub text.
+    /// The xpubs printed are the signers' own, character for character, when the
+    /// card was made from them. A card made from a key whose parent fingerprint
+    /// was not known states 00000000 there, and so does the xpub: the keys and
+    /// the addresses are right, the xpub text is not the signer's.
     // R9 (`design/SPEC_mdcli_mini.md`): `from_mk1` joins this group, with
     // `.multiple(true)`, so `--from-mk1`'s mere presence satisfies
     // `required(true)` even when a swallowed positional leaves `phrases`
@@ -427,7 +422,7 @@ enum Command {
     // the two are meant to be supplied TOGETHER on the S row. `template`
     // stays mutually exclusive with both via its own `conflicts_with`
     // attributes, unaffected by this group's `multiple` setting.
-    #[command(after_long_help = "EXAMPLES:\n  $ md descriptor md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj\n  wpkh([73c5da0a/48'/0'/0'/2']xpub6DXuQW1Q2JpZxsEnFKrPvDuiRMmQgU4fzHU1wsvM5EqgGAWRJ3cmwbtS8u1HQjrEHg3YFb7XGnFovPydJ8qpaGNNd2hSEPoheWd27EABdGH/<0;1>/*)#78r8grf2",
+    #[command(after_long_help = "EXAMPLES:\n  $ md descriptor md1paxjrssqyqfdsssj5qqcqz6qu79mg9r23gqqqqqq9m5rru59s2su80l8mz3vym5gynl md1paxjrss84egz4ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halmt5tn6dm6njnn md1paxjrssfeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yq7w6895ffdvcm7\n  wpkh([73c5da0a/48'/0'/0'/2']xpub6DXuQW1Q2JpZxsEnFKrPvDuiRMmQgU4fzHU1wsvM5EqgGAWRJ3cmwbtS8u1HQjrEHg3YFb7XGnFovPydJ8qpaGNNd2hSEPoheWd27EABdGH/<0;1>/*)#78r8grf2",
               group = clap::ArgGroup::new("descriptor_input").required(true).multiple(true).args(["phrases", "template", "from_mk1"]))]
     Descriptor {
         /// One or more md1 phrases, or `-` to read them from stdin. Mutually exclusive with --template.
@@ -694,7 +689,7 @@ enum Command {
 
     /// Derive bitcoin addresses from a wallet-policy-mode descriptor.
     // R9 — see the identical comment on `descriptor_input` above.
-    #[command(after_long_help = "EXAMPLES:\n  $ md address md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj\n  bc1qtncy45g8qy8laah6jvxn6ppvj0s9rluxj5uxf6",
+    #[command(after_long_help = "EXAMPLES:\n  $ md address md1paxjrssqyqfdsssj5qqcqz6qu79mg9r23gqqqqqq9m5rru59s2su80l8mz3vym5gynl md1paxjrss84egz4ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halmt5tn6dm6njnn md1paxjrssfeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yq7w6895ffdvcm7\n  bc1qtncy45g8qy8laah6jvxn6ppvj0s9rluxj5uxf6",
               group = clap::ArgGroup::new("address_input").required(true).multiple(true).args(["phrases", "template", "from_mk1"]))]
     Address {
         /// One or more md1 phrases, or `-` to read them from stdin. Mutually exclusive with --template.
@@ -969,7 +964,7 @@ enum Command {
     ///   64 -- a bad command line
     #[command(
         hide = true,
-        after_long_help = "ATOMIC SEMANTICS (multi-chunk):\n  When more than one md1 chunk is supplied, the call is atomic per plan\n  §1 D28: if ANY chunk fails BCH error-correction capacity (> 4 errors),\n  the WHOLE call exits 2 with the failing chunk index named on stderr.\n  NO partial corrected chunks are emitted on stdout.\n  An INCOMPLETE set (or one chunk of a larger set) is corrected chunk\n  by chunk and printed: exit 16 if a correction was applied, 0 if every\n  chunk was clean.\n\nINPUT FORMAT:\n  Accepts BOTH chunked-form md1 strings (those bearing a chunk header, as\n  emitted by `md encode --force-chunked` or by automatic chunking when the\n  payload exceeds 320 bits) AND non-chunked single-string md1 (those\n  emitted by plain `md encode` for small payloads). Since md-codec v0.35.0,\n  single-string md1 are repaired directly — no need to fall back to\n  `md decode`.\n\nEXAMPLES:\n  $ md repair md1pqpm6jz2qqvqlqvrt6fr6t3wd\n  $ md repair md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdssyhwl43r md1psgcyqsxus6r2zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj\n  $ md repair --json md1pqpm6jz2qqvqlqvrt6fr6t3wd"
+        after_long_help = "ATOMIC SEMANTICS (multi-chunk):\n  When more than one md1 chunk is supplied, the call is atomic per plan\n  §1 D28: if ANY chunk fails BCH error-correction capacity (> 4 errors),\n  the WHOLE call exits 2 with the failing chunk index named on stderr.\n  NO partial corrected chunks are emitted on stdout.\n  An INCOMPLETE set (or one chunk of a larger set) is corrected chunk\n  by chunk and printed: exit 16 if a correction was applied, 0 if every\n  chunk was clean.\n\nINPUT FORMAT:\n  Accepts BOTH chunked-form md1 strings (those bearing a chunk header, as\n  emitted by `md encode --force-chunked` or by automatic chunking when the\n  payload exceeds 320 bits) AND non-chunked single-string md1 (those\n  emitted by plain `md encode` for small payloads). Since md-codec v0.35.0,\n  single-string md1 are repaired directly — no need to fall back to\n  `md decode`.\n\nEXAMPLES:\n  $ md repair md1pqpm6jz2qqvqlqvrt6fr6t3wd\n  $ md repair md1paxjrssqyqfdsssj5qqcqz6qu79mg9r23gqqqqqq9m5rru59s2su80l8mz3vym5gynl md1paxjrss84eg24ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halmt5tn6dm6njnn md1paxjrssfeh6reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yq7w6895ffdvcm7\n  $ md repair --json md1pqpm6jz2qqvqlqvrt6fr6t3wd"
     )]
     Repair(cmd::repair::RepairArgs),
     /// Generate roff man pages for the whole `md` CLI tree into a directory.

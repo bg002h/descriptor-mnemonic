@@ -47,6 +47,9 @@ pub struct ParsedKey {
     /// whose header contradicts the origin the card declares for its slot
     /// (bug hunt 2026-11-25 md#2). `0` where no real xpub is at hand.
     pub child_number: u32,
+    /// The first 4 bytes of the HASH160 of the parent public key, bytes 5..9 of
+    /// the serialization. `00000000`: not known.
+    pub parent_fingerprint: [u8; 4],
     /// chain code (32) ‖ compressed pubkey (33).
     pub payload: [u8; 65],
 }
@@ -216,6 +219,7 @@ pub fn parse_key(
         i,
         depth,
         child_number,
+        parent_fingerprint: [bytes[5], bytes[6], bytes[7], bytes[8]],
         payload,
     })
 }

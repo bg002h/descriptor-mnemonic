@@ -108,7 +108,12 @@ fn card(tree: &Node, keys: u8) -> Vec<String> {
         (i, out)
     };
     let mut tlv = TlvSection::new_empty();
-    tlv.pubkeys = Some((0..keys).map(bytes).collect());
+    tlv.pubkeys = Some(
+        (0..keys)
+            .map(bytes)
+            .map(|(i, k)| (i, md_codec::AccountKey::with_unknown_parent(k)))
+            .collect(),
+    );
     let paths = if keys == 1 {
         PathDeclPaths::Shared(origin(0))
     } else {

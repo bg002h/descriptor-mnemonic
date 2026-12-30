@@ -680,7 +680,7 @@ fn slots_are_equal(d: &Descriptor, a: u8, b: u8) -> bool {
         own.find(|(i, _)| *i == slot)
             .map_or(&d.use_site_path, |(_, path)| path)
     };
-    key(a).map(|(_, k)| k) == key(b).map(|(_, k)| k) && path(a) == path(b)
+    key(a).map(|(_, k)| k.key) == key(b).map(|(_, k)| k.key) && path(a) == path(b)
 }
 
 fn fp_hex(fp: [u8; 4]) -> String {

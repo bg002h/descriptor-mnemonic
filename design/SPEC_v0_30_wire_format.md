@@ -49,7 +49,7 @@ Nine concrete changes, each addressing one or more numbered items from the `v2-d
 | TLV section primary tag width | **5-bit** (Q13 split: bytecode tags grow to 6-bit; TLV tags retained at v0.x width) |
 | TLV 0x00 use-site overrides | unchanged |
 | TLV 0x01 fingerprints | per-entry `idx(kiw) + 32 bits` |
-| TLV 0x02 xpubs | per-entry `idx(kiw) + 65 × 8 = 520 bits` (chain-code 32B + compressed-pubkey 33B) |
+| TLV 0x06 account keys (0x02 is retired) | per-entry `idx(kiw) + 69 × 8 = 552 bits` (parent fingerprint 4B + chain-code 32B + compressed-pubkey 33B) |
 | TLV 0x03 origin-path overrides | unchanged |
 | TLV section framing | implicit end + rollback-as-padding (≤7 bits) |
 | Origin-path divergence flag | header bit 4 + per-`@N` inline block (Q11 wont-fix) |
@@ -149,7 +149,7 @@ Drivers: Q4, Q7, Q13.
 ### 3.1 Tag space (Q13 split)
 
 - **Bytecode tags:** 6-bit primary (0x00–0x3F = 64 slots) + 4-bit extension subspace (0x0–0xF = 16 slots). Extension prefix = `0x3F`. Total capacity: 63 primary + 16 extension = 79 operator slots.
-- **TLV section tags:** SEPARATE 5-bit primary tag space (matching v0.x). TLV tag values 0x00 (use-site overrides), 0x01 (fingerprints), 0x02 (xpubs), 0x03 (origin-path overrides) keep their v0.x widths. Reserved range and extension semantics in TLV space inherit v0.x design.
+- **TLV section tags:** SEPARATE 5-bit primary tag space (matching v0.x). TLV tag values 0x00 (use-site overrides), 0x01 (fingerprints), 0x03 (origin-path overrides), 0x06 (account keys; 0x02 is retired) keep their v0.x widths. Reserved range and extension semantics in TLV space inherit v0.x design.
 
 Decoder dispatches tag-width based on context: bytecode tree position → 6-bit; TLV section → 5-bit. The split eliminates Q13's +1/TLV-tag cost (the dominant Mode B/C overhead per Phase 3.5b empirical comparison) while preserving the 6-bit headroom in the bytecode space.
 

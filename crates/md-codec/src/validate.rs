@@ -395,7 +395,7 @@ pub fn validate_explicit_origin_required(d: &Descriptor) -> Result<(), Error> {
 }
 
 /// Validate that every `Pubkeys` TLV entry's 33-byte compressed pubkey
-/// field (bytes 32..65 of the 65-byte payload) parses as a valid
+/// field (bytes 32..65 of `AccountKey::key`) parses as a valid
 /// secp256k1 point. The 32-byte chain code prefix is unvalidated (any
 /// 32 bytes are a structurally valid BIP 32 chain code).
 ///
@@ -406,7 +406,7 @@ pub fn validate_xpub_bytes(d: &Descriptor) -> Result<(), Error> {
         return Ok(());
     };
     for (idx, xpub) in entries {
-        if bitcoin::secp256k1::PublicKey::from_slice(&xpub[32..65]).is_err() {
+        if bitcoin::secp256k1::PublicKey::from_slice(&xpub.key[32..]).is_err() {
             return Err(Error::InvalidXpubBytes { idx: *idx });
         }
     }
@@ -516,7 +516,7 @@ pub fn validate_origin_key_consistency(d: &Descriptor) -> Result<(), Error> {
             if fp_b == ABSENT_FINGERPRINT {
                 continue;
             }
-            if fp_a != fp_b || a.origin_path != b.origin_path || x_a == x_b {
+            if fp_a != fp_b || a.origin_path != b.origin_path || x_a.key == x_b.key {
                 continue;
             }
             return Err(Error::OriginKeyContradiction {
@@ -1621,7 +1621,11 @@ mod xpub_bytes_tests {
             },
             tlv: TlvSection::new_empty(),
         };
-        d.tlv.pubkeys = pks;
+        d.tlv.pubkeys = pks.map(|v| {
+            v.into_iter()
+                .map(|(i, k)| (i, crate::AccountKey::with_unknown_parent(k)))
+                .collect()
+        });
         d
     }
 
@@ -1668,7 +1672,7 @@ mod xpub_bytes_tests {
         }
         // Sanity: confirm bitcoin's parser actually rejects this, so the
         // test exercises the failure path in our validator.
-        assert!(bitcoin::secp256k1::PublicKey::from_slice(&xpub[32..65]).is_err());
+        assert!(bitcoin::secp256k1::PublicKey::from_slice(&xpub[32..]).is_err());
         let d = descriptor_with_pubkeys(Some(vec![(0u8, xpub)]));
         let err = validate_xpub_bytes(&d).unwrap_err();
         assert!(matches!(err, Error::InvalidXpubBytes { idx: 0 }));

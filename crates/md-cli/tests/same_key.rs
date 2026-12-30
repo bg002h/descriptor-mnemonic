@@ -114,7 +114,16 @@ fn card_by_hand(seats: [(&Xpub, &str, &[u32]); 2]) -> Vec<String> {
         out[32..].copy_from_slice(&k.public_key.serialize());
         out
     };
-    tlv.pubkeys = Some(vec![(0, payload(seats[0].0)), (1, payload(seats[1].0))]);
+    tlv.pubkeys = Some(vec![
+        (
+            0,
+            md_codec::AccountKey::with_unknown_parent(payload(seats[0].0)),
+        ),
+        (
+            1,
+            md_codec::AccountKey::with_unknown_parent(payload(seats[1].0)),
+        ),
+    ]);
     let (first, second) = (use_site(seats[0].2), use_site(seats[1].2));
     tlv.use_site_path_overrides = (first != second).then(|| vec![(1, second)]);
     let d = Descriptor {

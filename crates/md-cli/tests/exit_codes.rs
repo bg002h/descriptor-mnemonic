@@ -42,7 +42,7 @@ const C1: &str = "md1psgcyqsqyqfdsssj5qqcqz6qu79mg9p2sghwsv0jskp2rsal4egzsuprdss
 const C2: &str = "md1psgcyqsxus6r6zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg";
 const C3: &str = "md1psgcyqsg8ndxfl63kufyfsjwlt2vkk2nlqmlvch5n4shwf72gqrlpypltrdlamj";
 /// `C2` with one substitution (`md repair --help`'s example).
-const C2_BAD: &str = "md1psgcyqsxus6r2zsnl2rd0q6gghvalgy07r0ck4wcczrgalt7lhxlgfata782d5dpqg";
+const C2_BAD: &str = "md1paxjrss84eg24ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halmt5tn6dm6njnn";
 /// A keyless single-string card (`md decode --help`).
 const OK: &str = "md1pqqgqpsqw3qj3kpgceney";
 

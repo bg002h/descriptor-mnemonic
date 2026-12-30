@@ -49,7 +49,10 @@ fn legacy_keyed_elided_card() -> Vec<String> {
     let mut payload = [0u8; 65];
     payload[..32].copy_from_slice(x.chain_code.as_bytes());
     payload[32..].copy_from_slice(&x.public_key.serialize());
-    d.tlv.pubkeys = Some(vec![(0, payload)]);
+    d.tlv.pubkeys = Some(vec![(
+        0,
+        md_codec::AccountKey::with_unknown_parent(payload),
+    )]);
     d.tlv.fingerprints = Some(vec![(0, [0xaa, 0xbb, 0xcc, 0xdd])]);
     md_codec::chunk::split(&d).expect("mints")
 }

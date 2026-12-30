@@ -197,7 +197,10 @@ fn w2_no_command_is_printed_where_none_would_run() {
     let mut payload = [0u8; 65];
     payload[..32].copy_from_slice(x.chain_code.as_bytes());
     payload[32..].copy_from_slice(&x.public_key.serialize());
-    old.tlv.pubkeys = Some(vec![(0, payload)]);
+    old.tlv.pubkeys = Some(vec![(
+        0,
+        md_codec::AccountKey::with_unknown_parent(payload),
+    )]);
     let old = md_codec::chunk::split(&old).unwrap().join("\n");
 
     for card in [five, old] {
@@ -477,7 +480,10 @@ fn w7_a_verb_that_shows_a_wallet_names_the_real_wait_and_goes_on() {
         let mut payload = [0u8; 65];
         payload[..32].copy_from_slice(x.chain_code.as_bytes());
         payload[32..].copy_from_slice(&x.public_key.serialize());
-        keyed.tlv.pubkeys = Some(vec![(0, payload)]);
+        keyed.tlv.pubkeys = Some(vec![(
+            0,
+            md_codec::AccountKey::with_unknown_parent(payload),
+        )]);
         let keyed = md_codec::chunk::split(&keyed).unwrap().join("\n");
         for verb in ["address", "descriptor"] {
             let o = md_card(&[verb], &keyed);
@@ -920,6 +926,7 @@ fn keyed_card(template: &str, keys: &[bitcoin::bip32::Xpub], fps: &[(u8, [u8; 4]
                 payload[32..].copy_from_slice(&x.public_key.serialize());
                 (u8::try_from(i).unwrap(), payload)
             })
+            .map(|(i, k)| (i, md_codec::AccountKey::with_unknown_parent(k)))
             .collect(),
     );
     d.tlv.fingerprints = (!fps.is_empty()).then(|| fps.to_vec());

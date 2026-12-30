@@ -15,7 +15,10 @@ fn bughunt_md_06_comparison_form_independent_of_mint_policy() {
     raw[..32].copy_from_slice(xpub.chain_code.as_bytes());
     raw[32..].copy_from_slice(&xpub.public_key.serialize());
     let mut tlv = TlvSection::new_empty();
-    tlv.pubkeys = Some(vec![(0, raw), (1, raw)]);
+    tlv.pubkeys = Some(vec![
+        (0, md_codec::AccountKey::with_unknown_parent(raw)),
+        (1, md_codec::AccountKey::with_unknown_parent(raw)),
+    ]);
     let d = Descriptor {
         n: 2,
         path_decl: PathDecl {

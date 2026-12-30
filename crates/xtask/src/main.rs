@@ -10,6 +10,8 @@
 //! THE GATE is `table_is_fresh` below, which runs the same `generate` inside
 //! `cargo test`; CI never calls `--check`, and no test exercises `main`.
 
+mod rekey;
+
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -139,6 +141,41 @@ fn describe(d: &Disagreement) -> String {
     }
 }
 
+/// `files`: the files to change, then `--whole` and files that are only read,
+/// for the whole cards in them.
+fn rekey_files(files: &[&str]) -> Result<ExitCode, String> {
+    let read = |path: &str| std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"));
+    let end = files.iter().position(|f| *f == "--whole");
+    let (files, only_read) = match end {
+        Some(at) => (&files[..at], &files[at + 1..]),
+        None => (files, &[][..]),
+    };
+    let mut whole = rekey::Whole::default();
+    for path in files.iter().chain(only_read) {
+        whole.add(&read(path)?);
+    }
+    let mut left = false;
+    for path in files {
+        let text = read(path)?;
+        let (new, done, by_hand) = rekey::rekey(&text, &whole);
+        if new != text {
+            std::fs::write(path, new).map_err(|e| format!("{path}: {e}"))?;
+        }
+        if done > 0 || !by_hand.is_empty() {
+            println!("{path}: {done} made again, {} by hand", by_hand.len());
+        }
+        for line in &by_hand {
+            println!("  {line}");
+        }
+        left |= !by_hand.is_empty();
+    }
+    Ok(if left {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    })
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let check = match args
@@ -149,8 +186,16 @@ fn main() -> ExitCode {
     {
         ["verdicts"] => false,
         ["verdicts", "--check"] => true,
+        ["rekey-md1", files @ ..] if !files.is_empty() => {
+            return rekey_files(files).unwrap_or_else(|e| {
+                eprintln!("xtask rekey-md1: {e}");
+                ExitCode::FAILURE
+            });
+        }
         _ => {
-            eprintln!("usage: cargo xtask verdicts [--check]");
+            eprintln!(
+                "usage: cargo xtask verdicts [--check] | rekey-md1 FILE... [--whole FILE...]"
+            );
             return ExitCode::from(2);
         }
     };

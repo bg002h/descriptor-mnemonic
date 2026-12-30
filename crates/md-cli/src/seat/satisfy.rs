@@ -31,7 +31,7 @@
 
 use crate::error::CliError;
 use crate::seat::input::DecodedCard;
-use bitcoin::bip32::{ChildNumber, DerivationPath, Fingerprint};
+use bitcoin::bip32::{ChildNumber, DerivationPath, Fingerprint, Xpub};
 use md_codec::canonicalize::expand_per_at_n;
 use md_codec::encode::Descriptor;
 use md_codec::origin_path::OriginPath;
@@ -207,6 +207,11 @@ pub fn check_no_identical_fp_bearing_declarations(decls: &[SlotDecl]) -> Result<
     Ok(())
 }
 
+/// One key is one key, whether or not a card knows its parent fingerprint.
+fn same_key(a: &Xpub, b: &Xpub) -> bool {
+    (a.chain_code, a.public_key) == (b.chain_code, b.public_key)
+}
+
 /// **Card-set check 1 — two cards claiming the identical
 /// `(fingerprint, path)` with DIFFERENT xpubs.**
 ///
@@ -227,7 +232,7 @@ pub fn check_no_impossible_card_pair(cards: &[DecodedCard]) -> Result<(), CliErr
         for second in cards.iter().skip(a + 1) {
             if second.card.origin_fingerprint == Some(fp)
                 && second.card.origin_path == first.card.origin_path
-                && second.card.xpub != first.card.xpub
+                && !same_key(&second.card.xpub, &first.card.xpub)
             {
                 return Err(CliError::Seat(format!(
                     "cards {} and {} both declare origin [{}/{}] yet carry DIFFERENT xpubs. \
@@ -573,6 +578,20 @@ mod tests {
             msg.contains(" (names 5b48af35)"),
             "cards are named by set id and the wallet they name: {msg}"
         );
+    }
+
+    /// One key on two cards, one of which does not know the parent fingerprint:
+    /// both are genuine, and the refusal is that of one key given twice.
+    #[test]
+    fn v_imposs_one_key_with_two_parents_is_the_same_key() {
+        let mut cards = cards(V_BOUND_REF);
+        cards[1].card.origin_fingerprint = cards[0].card.origin_fingerprint;
+        cards[1].card.origin_path = cards[0].card.origin_path.clone();
+        cards[1].card.xpub.parent_fingerprint = Fingerprint::default();
+        assert_ne!(cards[0].card.xpub, cards[1].card.xpub, "fixture");
+        assert!(check_no_impossible_card_pair(&cards).is_ok());
+        let msg = check_no_repeated_xpub(&cards).unwrap_err().to_string();
+        assert!(msg.contains("SAME extended public key"), "{msg}");
     }
 
     #[test]
