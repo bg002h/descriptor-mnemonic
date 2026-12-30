@@ -23,8 +23,11 @@
 # placement constraint and Acceptance 5 exist for exactly these bytes.
 # Regenerating it would require checking out b8a64938. Frozen, by design.
 #
-# chunk-set-id: 0x00ee4 (4 chunks)
-md1pjma6qcqypfdsssj5qqcyxppgz6vpgtrt3fqqqqqqpwaqcl9pvz58pmltjs9tjrg0g2z0alvg8yvmfw9ldm
-md1pjma6qc9pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmx3q4ue2fgkgdu
-md1pjma6qctanz7jwkzae8efsqqqqqza6p372zc9gwrh7h9q2hyxs7s5yl6smtcxjz9m806prekt75f2tudkfp
-md1pjma6qc07r0ck4wcczrgalt7lhxlg0x6vnl4rdcjgnpya7k5edv487ph7e30f8tpwunu5stec8lhyj5z39p
+# Made again for TLV field 0x06: the keys carry their real parent fingerprints,
+# set through md-codec, because `md` mints this shape no more.
+#
+# chunk-set-id: 0x04111 (4 chunks)
+md1psgygscqypfdsssj5qqcyxppgz6vpgtrt3fqu72t3dwaqcl9pvz58pmltjs9tjrg0g2z0a43dpsk5wn8xp8
+md1psgygsc9pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn058ndxfl63kufyfsjwlt2vkk2nlqmf2s4sdqhnltlz
+md1psgygsctanz7jwkzae8ef3eu5hz6a6p372zc9gwrh7h9q2hyxs7s5yl6smtcxjz9m806pr680ep0pdlyayd
+md1psgygsc07r0ck4wcczrgalt7lhxlg0x6vnl4rdcjgnpya7k5edv487ph7e30f8tpwunu5syzg8nrwv0tjhl

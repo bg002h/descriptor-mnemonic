@@ -297,7 +297,7 @@ fn r_n1_hardening_reachability_probe_single_site_still_composes() {
 // SPELLING is not, so the message may not reuse the floor's sentences: "at
 // the same use-site" is false for the delta, and "a card minted from it could
 // never be read back" is false AND contradicts Acceptance 5 — a delta card
-// exists (tests/fixtures/n1/r-n1d-delta.txt, chunk-set-id 0x00ee4) and the
+// exists (tests/fixtures/n1/r-n1d-delta.txt, chunk-set-id 0x04111) and the
 // reading verbs must keep reading it.
 
 const T_N1D: &str = "wsh(multi(2,@0/<0;1>/*,@1/<2;3>/*))";
@@ -461,7 +461,7 @@ fn control_a_single_use_site_per_placeholder_still_composes() {
 fn verify_template_warns_and_completes_on_a_refused_shape() {
     let fixture = include_str!("fixtures/n1/r-n1a-keyed.txt");
     let chunks: Vec<&str> = fixture.lines().filter(|l| l.starts_with("md1")).collect();
-    assert_eq!(chunks.len(), 2, "the R-N1a fixture is a 2-chunk card");
+    assert_eq!(chunks.len(), 3, "the R-N1a fixture is a 3-chunk card");
 
     let mut c = md();
     c.arg("verify");

@@ -89,7 +89,7 @@ fn bughunt_md_03_json_encode_chunks_large_policy() {
     // R-3: the `--force-chunked` JSON shape, chunks identical to the text path.
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     let expected = serde_json::json!({
-        "chunk_set_id": "0x74825",
+        "chunk_set_id": "0x0a98a",
         "chunks": keyed_cards(),
         "network": "mainnet",
         "schema": "md-cli/2",

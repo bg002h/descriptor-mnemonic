@@ -22,6 +22,7 @@
 #     --fingerprint '@0=73c5da0a' \
 #     --fingerprint '@1=73c5da0a' \
 #     --fingerprint '@2=73c5da0a'
+# The keyed-card lines were made again for TLV field 0x06, by route 1.
 # Route 2 (split set):
 #   md encode 'wsh(sortedmulti(2,@0/48'\''/0'\''/0'\''/2'\''/<0;1>/*,@1/48'\''/0'\''/1'\''/2'\''/<0;1>/*,@2/48'\''/0'\''/2'\''/2'\''/<0;1>/*))' \
 #     --fingerprint '@0=73c5da0a' \
@@ -46,13 +47,13 @@ wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/2'/<0;1>/*,@2/48'/0'/2'/2
 [73c5da0a/48'/0'/1'/2']xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqnQCPbTj3fGKTuKFLHzzwpJkp5Dtc3UtLKZKaVZe1yqMBXd6Vk
 [73c5da0a/48'/0'/2'/2']xpub6EGx8sPr9FxPPE1rbZazhqWwpMXA3Hf5DYKtZbL7c4BSddzmQktp96UaTvecEkoCZysuaj79GMCFZYT1KKk7Ph2M3Kf5g8B82KZ8TZ9SKQR
 # @@ keyed-card
-md1psnf0psq9zfdsssjjtvyyw2fdssj54qqxppcgsc97v883w6pfw0za5z5u79mg9rgcsl4d3jgud5vk
-md1psnf0ps8elqqqqqqqhwsv0jskp2rsal4egz4ep5859p875x67p5s3wem7sgluxls4a9na26f2h806
-md1psnf0psfd2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8cupk5ezhxlszfp
-md1psnf0psdfgqqqqqpxtqcj3lluycagp8vv3nmlgam2ug04zw29zsq0u7st858yacqz09y2j6c7ug3t
-md1psnf0ps3a3hqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwydpy9efqkurfn6
-md1psnf0pshqqqqqqz7alfflq9qktungaqxyq6vgdsq9z7e0r7gg06glvcyl6qlepeyq5jgqpk2h24an
-md1psnf0psc22qjq7wgst9lj2573tkfjsmeynsul328vme3ent5fcakske788nfhccqzqemfe3cry9d9
+md1pjdv6psq9zfdsssjjtvyyw2fdssj54qqxppcgsc97v883w6pfw0za5z5u79mg9rge70dwwjtckr40
+md1pjdv6ps8elqw099ckhwsv0jskp2rsal4egz4ep5859p875x67p5s3wem7sgluxlss6xwrnyzev45y
+md1pjdv6psfd2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anz7jwkzae8ca0xv6ah9mt4sc
+md1pjdv6psdff7mul40xtqcj3lluycagp8vv3nmlgam2ug04zw29zsq0u7st858yacqgzfnpuegw7gah
+md1pjdv6ps3a3hqfysjj3vzpkjnmfvwrkyx47dy9h67qjg38enum27e2ttzcw4e9lwyv05a6kq4cc72r
+md1pjdv6pshxf7wn9z7alfflq9qktungaqxyq6vgdsq9z7e0r7gg06glvcyl6qlepeyxdhzrxl2mynsj
+md1pjdv6psc22qjq7wgst9lj2573tkfjsmeynsul328vme3ent5fcakske788nfhccqrwfr2x3m8lj5u
 # @@ policy-card
 md1pgjtvyyy5jmpprjjtvyy49gqpsgwzyxp0npeutks2tnchdq4883w6pgv09ju28g24wdr
 # @@ mk1-cards

@@ -15,9 +15,9 @@ use std::process::Command;
 const TPUB: &str = "tpubDC9Go1KDateW3gS8VXZ6DD1Xu7PgoTdPcf1MX9Z6qVLiHbaeDJ78swPyuQ8YQY19QjtrzkfkZSXwqCcb7XArtid1iLq8Vy55Ydfm4giZh6X";
 const WATCH_NOTE: &str = "note: stdout is watch-only \u{2014} public keys only, cannot spend\n";
 const TEMPLATE_NOTE: &str = "note: this card has no keys and states no path for @0. The standard path of this script type is m/84'/0'/0' (on a test network m/84'/1'/0'). If a key was derived elsewhere, write that key's own path after its placeholder in the template (@N/PATH/<0;1>/*, with ' and not h) and encode again without --path, which puts one path on every key.\nnote: stdout is a keyless descriptor template (no keys)\n";
-const CSID: &str = "chunk-set-id: 0x13f51\n";
+const CSID: &str = "chunk-set-id: 0x23438\n";
 /// md#6 (bug hunt 2026-11-25): `encode()` below passes `--fingerprint`.
-const FP_WARN: &str = "warning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\n";
+const FP_WARN: &str = "warning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Keep them on a card that holds the keys: a signing device finds its own key by its fingerprint.\n";
 const V_B1_WALLET: &str = include_str!("fixtures/seating/v-b1-wallet.txt");
 
 fn md() -> Command {

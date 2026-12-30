@@ -7,7 +7,7 @@
 //!
 //! * **the SPLIT set** — `fixtures/pathological/backup-strings.txt`, 6 md1
 //!   chunks of a KEYLESS policy card + 30 mk1 chunks forming 11 key cards;
-//! * **the KEYED card** — `fixtures/pathological/keyed-card.txt`, 22 md1
+//! * **the KEYED card** — `fixtures/pathological/keyed-card.txt`, 23 md1
 //!   chunks carrying the same eleven keys in md's `Pubkeys` TLV.
 //!
 //! ## The three legs, and where each is discharged
@@ -16,7 +16,7 @@
 //! set, and address 0 of the composition is the journey's own
 //! `bc1qkuknuy6dsm0fq44cyyhzqy9wl3ex2n6ed39zxhx867l9wlh4yhlsejms64`.
 //!
-//! **(b) — HERE.** The 22-string keyed card composes SPEND-EQUAL to (a).
+//! **(b) — HERE.** The 23-string keyed card composes SPEND-EQUAL to (a).
 //!
 //! **(c) — NOT HERE, and nothing new is asserted for it.** SPEC Acceptance
 //! 1(c) (decompose∘compose round-trips ROUND-TRIP-EQUAL through
@@ -56,7 +56,7 @@
 //!
 //! SPEC Acceptance 4 pins **1,648 characters (1,649 bytes with the trailing
 //! newline)** to "the composed KEYED-CARD descriptor", and the keyed card to
-//! 22 strings = 21×86 + one 59-char tail. Both are asserted below, exactly.
+//! 23 strings = 22×86 + one 67-char tail. Both are asserted below, exactly.
 //!
 //! The SPLIT set composes to **1,901** characters, not 1,648 — measured, and
 //! not a defect: the split composition carries each slot's
@@ -129,28 +129,28 @@ fn split_set() -> (Vec<String>, Vec<String>) {
     (md1, mk1)
 }
 
-/// The 22-string keyed card, with the **W-PIN shape asserted before it is
+/// The 23-string keyed card, with the **W-PIN shape asserted before it is
 /// handed to any walk** (plan §3 C4 item 1: "a failed shape assertion is a
 /// failed extraction, not a skipped test").
 ///
-/// The fixture is DERIVED — `fixtures/pathological/extract-keyed-card.sh`
-/// pulls it out of the journey page, where the card is rendered twice (44
-/// tokens) — so this is the second of the two shape gates, the first being in
-/// the extractor itself.
+/// The fixture was first pulled out of the journey page by
+/// `fixtures/pathological/extract-keyed-card.sh` and was made again for TLV
+/// field 0x06 (the header of the file says how); the page holds the card of
+/// the old form.
 fn keyed_card() -> Vec<String> {
     let card = payload_lines("pathological/keyed-card.txt");
     assert_eq!(
         card.len(),
-        22,
-        "W-PIN: the keyed card is 22 strings; the extraction deduped wrong"
+        23,
+        "W-PIN: the keyed card is 23 strings; the extraction deduped wrong"
     );
     let lens: Vec<usize> = card.iter().map(|s| s.chars().count()).collect();
     assert_eq!(
-        &lens[..21],
-        &[86usize; 21],
-        "W-PIN: the first 21 strings must each be 86 chars"
+        &lens[..22],
+        &[86usize; 22],
+        "W-PIN: the first 22 strings must each be 86 chars"
     );
-    assert_eq!(lens[21], 59, "W-PIN: the 22nd string is the 59-char tail");
+    assert_eq!(lens[22], 67, "W-PIN: the 23rd string is the 67-char tail");
     assert!(
         card.iter().all(|s| s.starts_with("md1")),
         "the keyed card must be md1 strings"
@@ -185,7 +185,7 @@ fn split_args(verb: &str) -> Vec<String> {
     args
 }
 
-/// `md descriptor <22 keyed md1 strings>` — the operator's leg-(b) command.
+/// `md descriptor <23 keyed md1 strings>` — the operator's leg-(b) command.
 fn keyed_args(verb: &str) -> Vec<String> {
     let mut args = vec![verb.to_string()];
     args.extend(keyed_card());
@@ -226,15 +226,15 @@ fn address_zero_of(desc: &str) -> String {
 // ─── W-PIN: the reproduction pins (SPEC Acceptance 4) ───────────────────────
 
 #[test]
-fn walk_pin_the_keyed_card_is_22_strings_21x86_plus_a_59_char_tail() {
+fn walk_pin_the_keyed_card_is_23_strings_22x86_plus_a_67_char_tail() {
     // The gate on the DERIVED fixture. `keyed_card()` asserts the shape; this
     // row exists so the assertion is reported as itself rather than only as a
     // walk that happened to read a bad file.
     let card = keyed_card();
-    assert_eq!(card.len(), 22);
+    assert_eq!(card.len(), 23);
     assert_eq!(
         card.iter().map(|s| s.chars().count()).sum::<usize>(),
-        21 * 86 + 59
+        22 * 86 + 67
     );
 }
 
@@ -337,7 +337,7 @@ fn walk_a_the_split_composition_is_the_keyed_form_plus_eleven_origins() {
     );
 }
 
-// ─── W-B: the 22-string keyed card (SPEC Acceptance 1(b)) ───────────────────
+// ─── W-B: the 23-string keyed card (SPEC Acceptance 1(b)) ───────────────────
 
 #[test]
 fn walk_b_the_keyed_card_composes_spend_equal_to_the_split_set() {

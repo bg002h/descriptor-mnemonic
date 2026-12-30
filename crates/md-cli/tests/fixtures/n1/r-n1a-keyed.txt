@@ -19,7 +19,10 @@
 # `decode`/`inspect`/`bytecode`/`verify` must still complete at exit 0 on it).
 # Regenerating it would require checking out b8a64938. Frozen.
 #
-# chunk-set-id: 0xed813 (2 chunks)
-md1p39ynssqyqfdsssj5qqcy8ppx4zsqqqqqqthgx8egtq4pcwl6u5pgav8y9wdhu37wc
-md1p39ynss9wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn0s9rrxe27fkx2a0
-md1p39ynss2reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yqldkj7tvqmtk70
+# Made again for TLV field 0x06: the keys carry their real parent fingerprints,
+# set through md-codec, because `md` mints this shape no more.
+#
+# chunk-set-id: 0x5da8f (3 chunks)
+md1p4m28ssqyqfdsssj5qqcy8ppx4zs88jjutthgx8egtq4pcwl6u5pgdpt335p8up0h9
+md1p4m28ss9wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mn0s9k0sj2z5pclx7
+md1p4m28ss2reknylagmwyjycf8044xtt9flsdlkvt6f6cthyl9yqmrgtyye2q5953

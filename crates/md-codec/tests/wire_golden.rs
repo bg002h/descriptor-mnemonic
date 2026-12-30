@@ -176,11 +176,11 @@ fn wallet_policy_wpkh_golden() -> Descriptor {
 /// (descriptor-mnemonic `main`), captured via
 /// `encode_payload(&wallet_policy_wpkh_golden())` → `hex::encode(&bytes)`.
 const WALLET_POLICY_WPKH_BYTES_HEX: &str = concat!(
-    "0803bd48420018015410222222222222222222222222222222222222222222222222222222",
-    "222222222204f37cccfdf3b97758ab40c52b9d0e160e0537f9b65b9c51b2b3e502b62df02f",
-    "30",
+    "0803bd484200180354500000000022222222222222222222222222222222222222222222",
+    "2222222222222222222204f37cccfdf3b97758ab40c52b9d0e160e0537f9b65b9c51b2b3",
+    "e502b62df02f30",
 );
-const WALLET_POLICY_WPKH_TOTAL_BITS: usize = 599;
+const WALLET_POLICY_WPKH_TOTAL_BITS: usize = 631;
 
 // ─── (c) use-site path override ───────────────────────────────────────────
 

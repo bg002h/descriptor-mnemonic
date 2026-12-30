@@ -253,7 +253,7 @@ fn v_sflag_the_file_channel_refuses_identically() {
 /// NOT the `# @@ policy-card` line that shares the file. Keyed cards carry the
 /// `md1f0v5` prefix; the keyless policy card is `md15`.
 fn v_d_rt_keyed_card() -> Vec<String> {
-    lines(V_D_RT_KEYED, "md1p4xkf")
+    lines(V_D_RT_KEYED, "md1pjdv6")
 }
 
 /// THE PRE-EXISTING HALF, closed by the same declaration. A KEYED md1 card
@@ -265,7 +265,7 @@ fn v_d_rt_keyed_card() -> Vec<String> {
 #[test]
 fn v_sflag_the_phrase_route_refuses_the_template_flags_too() {
     let keyed = v_d_rt_keyed_card();
-    assert_eq!(keyed.len(), 6, "fixture: the v-d-rt keyed card");
+    assert_eq!(keyed.len(), 7, "fixture: the v-d-rt keyed card");
     for (flag, value) in [
         (
             "--key",

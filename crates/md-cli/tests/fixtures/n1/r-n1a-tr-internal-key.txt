@@ -26,7 +26,7 @@
 # sites..."), so no shipped binary can mint it again. Regenerating it would
 # require checking out b8a64938. Frozen.
 #
-# chunk-set-id: 0x380f5 (2 chunks)
+# chunk-set-id: 0x48df7 (3 chunks)
 md1p53hmssqyqfdsssj5qqczj34g5qqqqqqza6p372zc9gwrh7h9q2eke3z77gt4k6a
 md1p53hmss9wgdpapgfl4pkhsdyytkwl5z8lphut2hvvpp5wl4l0mj64nr0ngq2hltr
 md1p53hmss2lg0x6vnl4rdcjgnpya7k5edv487ph7e30f8tpwunu5s6h86mzy34eje0
