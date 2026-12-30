@@ -366,6 +366,18 @@ fn lost_marks_under_352_and_270028_are_refused() {
             "md: the path m/270028/1/0 has no hardening mark on a step that has one in a Refugium path, so md did not use it.",
             "The path is probably m/270028h/1h/0h:",
         ),
+        // The own path of `ms derive --origin-path bg002h-tr` and `bg002h-wsh` has four
+        // hardened steps: m/270028'/coin'/account'/0' or 1'.
+        (
+            "m/270028/1/0/0",
+            "md: the path m/270028/1/0/0 has no hardening mark on a step that has one in a Refugium path, so md did not use it.",
+            "The path is probably m/270028h/1h/0h/0h:",
+        ),
+        (
+            "m/270028/1/0/1",
+            "md: the path m/270028/1/0/1 has no hardening mark on a step that has one in a Refugium path, so md did not use it.",
+            "The path is probably m/270028h/1h/0h/1h:",
+        ),
         (
             "m/352/0/0/1/0",
             "md: the path m/352/0/0/1/0 has no hardening mark on a step that has one in BIP-352, so md did not use it.",
@@ -384,6 +396,8 @@ fn lost_marks_under_352_and_270028_are_refused() {
     for path in [
         "m/270028h/1h/0h",
         "m/270028h/1h/0h/0/0",
+        "m/270028h/1h/0h/0h",
+        "m/270028h/1h/0h/1h",
         "m/352h/0h/0h/1h/0",
     ] {
         let o = encode(path);

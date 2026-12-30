@@ -64,10 +64,10 @@ pub fn apply_path_override(
 }
 
 /// A path typed without quotes loses its `'` marks to the shell, and what is
-/// left (`m/48/0/0/2`) reads as a good path of keys that no wallet has. The
-/// same rule as `mk encode` (mk-cli `cmd/path_mark.rs`): under a known purpose
-/// the steps down to the account (for 48 the script type, for 352 the step
-/// after the account) are hardened. A path written in the template is in quotes
+/// left (`m/48/0/0/2`) reads as a good path of keys that no wallet has. Under a
+/// known purpose the steps down to the account (for 48 the script type, for 352
+/// the step after the account, for the four-step 270028 path of `ms derive` the
+/// fourth step) are hardened. A path written in the template is in quotes
 /// already and stays allowed.
 fn refuse_lost_marks(path: &DerivationPath) -> Result<(), CliError> {
     use bitcoin::bip32::ChildNumber::{self, Hardened, Normal};
@@ -78,7 +78,11 @@ fn refuse_lost_marks(path: &DerivationPath) -> Result<(), CliError> {
     let hardened = match purpose {
         45 => 1,
         48 | 352 => 4,
-        44 | 49 | 84 | 86 | 87 | 270028 => 3,
+        44 | 49 | 84 | 86 | 87 => 3,
+        // A seat has three steps; the keys of `ms derive --origin-path bg002h-tr` and
+        // `bg002h-wsh` four: m/270028'/coin'/account'/0' or 1'.
+        270028 if steps.len() == 4 => 4,
+        270028 => 3,
         _ => return Ok(()),
     };
     if !steps
