@@ -252,7 +252,7 @@ sha256sum -c SHA256SUMS.x86_64 --ignore-missing
 `sha256sum` is usually absent, use `shasum -a 256 -c <file> --ignore-missing`.) A signature
 proves who published the checksums; the checksum alone proves only that the
 download is intact. Releases from before signing began have no `.minisig`.
-The toolkit's `scripts/install.sh` runs this check for you when `minisign` is
+The toolkit's `scripts/install.sh` runs these two commands for you when `minisign` is
 installed.
 
 
@@ -289,7 +289,10 @@ runs the `repro` caller job (the toolkit gate) against the current branch — th
 man-pages build and every release-upload step are `if:`-guarded off for a manual
 dispatch. The `musl-binaries` legs build and `musl-publish` compares their
 tarballs with the gate's; nothing is uploaded to a release. That proves `md`'s offline
-four-block reproducibility BEFORE any release tag relies on it.
+four-block reproducibility BEFORE any release tag relies on it. Where the signing
+secret is set, `musl-publish` also signs a short note that names no program, and
+checks the signature. Start such a run from a branch: one started from a
+`descriptor-mnemonic-md-cli-v` tag signs the checksum files and uploads to that release.
 
 To reproduce the two-distinct-path proof yourself, inside the container (the
 scripts live in the toolkit's `ci/repro/`, not in this repo):
