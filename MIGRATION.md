@@ -7,7 +7,9 @@ Migration steps for upgrading between major releases of `md-codec` (formerly `wd
 - **Cards with keys have a new form.** The keys are in field `0x06`, 69 bytes
   each (parent fingerprint, chain code, public key), and no longer in field
   `0x02` (65 bytes). The two forms do not read each other: each program refuses
-  the other's card and names the field. Cards without keys do not change.
+  the other's card and names the field. Cards without keys do not change. A
+  card may have at most 64 strings, so some wallets of about 29 keys or more,
+  which fitted before, are refused.
 - `TlvSection::pubkeys` is `Option<Vec<(u8, AccountKey)>>` and
   `ExpandedKey::xpub` is `Option<AccountKey>`; both held `[u8; 65]`. The 65
   bytes are `AccountKey::key`. `authoring::pack_account_key` gives an

@@ -7,13 +7,12 @@
 //!
 //! The converter cycle left S → keyed card ✗ because the only route to a
 //! keyed card ran through `md encode --key`, which admits an account-level
-//! xpub at depth 3 or 4 — and a descriptor composed from mk1 cards carries
-//! DEPTH-0 keys, because md's `Pubkeys` TLV holds 65 bytes (chain code ‖
-//! compressed point) and no depth field. `--emit md1` does not use that
-//! bridge and does not relax its rule: it mints from the SEATING RESULT,
-//! whose 65 bytes are exactly what a keyed card needs. Nothing is lost in the
-//! trip, and the primary row below measures that as byte-identity rather than
-//! asserting it.
+//! xpub at depth 3 or 4 — and a descriptor composed from mk1 cards then
+//! carried DEPTH-0 keys. `--emit md1` does not use that bridge and does not
+//! relax its rule: it mints from the SEATING RESULT, whose keys (parent
+//! fingerprint, chain code, compressed point) are exactly what a keyed card
+//! needs. Nothing is lost in the trip, and the primary row below measures that
+//! as byte-identity rather than asserting it.
 //!
 //! ## The oracle (SPEC N2 "Oracle", r1 I4)
 //!

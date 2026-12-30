@@ -77,8 +77,8 @@ pub fn to_miniscript_descriptor(
 /// `network`'s BIP-32 version bytes (mainnet → `xpub`, anything else →
 /// `tpub`): each `@N` key, and a wire-kind-1 (Liana unspendable) internal
 /// key's derived xpub (SPEC §2 step 5). md1 carries no version bytes (a key
-/// is 65 bytes, `chain_code‖pubkey`), so the network is the caller's to
-/// supply. Before F-672 only the Liana internal key followed it, and a
+/// is `parent_fingerprint‖chain_code‖pubkey`), so the network is the caller's
+/// to supply. Before F-672 only the Liana internal key followed it, and a
 /// `--network regtest` descriptor mixed `tpub` and `xpub`, which Bitcoin Core
 /// refuses. Addresses never depended on it (CKDpub reads only the chain code
 /// and the public key).

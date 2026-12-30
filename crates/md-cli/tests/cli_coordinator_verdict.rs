@@ -275,11 +275,10 @@ fn shape_key_of_card(card: &[String]) -> String {
 }
 
 /// F-677: a wallet's export keys exactly like `md descriptor`'s rendering of
-/// the same wallet, and like the card minted from it. It was refused:
-/// "the reconstruction does not round-trip chain 0", because the self-check
-/// demanded the xpub's parent fingerprint byte-for-byte and a card cannot
-/// carry one (F-611). Mutation: compare `got != want` again in
-/// `descriptor_from_chains` -> the wallet exports exit 1 and this reds.
+/// the same wallet, and like the card minted from it. The card holds each
+/// xpub's parent fingerprint, which the self-check compares. Mutation: push
+/// each key with `AccountKey::with_unknown_parent` in `descriptor_from_chains`
+/// -> the wallet exports are refused and this reds.
 #[test]
 fn shape_key_keys_a_wallet_export_like_its_card() {
     for (md_form, wallet) in [
@@ -297,9 +296,9 @@ fn shape_key_keys_a_wallet_export_like_its_card() {
 
 /// F-677's round trip: card -> `md descriptor` -> `md shape-key --descriptor`
 /// is the key `md shape-key` prints for the card itself, over every keyable
-/// evidence descriptor and both wallet exports above. Mutation: compare
-/// `got != want` again in `descriptor_from_chains` -> `card_of` panics on the
-/// wallet exports and this reds.
+/// evidence descriptor and both wallet exports above. Mutation: push each key
+/// with `AccountKey::with_unknown_parent` in `descriptor_from_chains` ->
+/// `card_of` panics on a wallet export and this reds.
 #[test]
 fn md_descriptor_round_trips_through_shape_key() {
     let mut descriptors: BTreeSet<String> = evidence()
@@ -321,10 +320,10 @@ fn md_descriptor_round_trips_through_shape_key() {
     }
 }
 
-/// The relaxation is the parent fingerprint and nothing else: the SAME
-/// wallet export with one xpub's DEPTH changed (a field the origin
-/// determines, and which is still compared) is refused. Mutation: normalize
-/// the whole xpub metadata (depth and child number too) -> exit 0, red.
+/// The self-check compares every xpub whole: the SAME wallet export with one
+/// xpub's DEPTH changed (a field the origin determines) is refused. Mutation:
+/// compare only the lengths of `got` and `want` in `descriptor_from_chains`
+/// -> exit 0, red.
 #[test]
 fn shape_key_still_refuses_an_xpub_whose_depth_disagrees_with_its_origin() {
     use std::str::FromStr as _;
