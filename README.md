@@ -1,5 +1,12 @@
 # Mnemonic Descriptor (MD)
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Every version published so far is an early build, including
+> those that GitHub or this page calls a release. Backward compatibility is not
+> guaranteed: a later build may change commands, file formats and card formats,
+> and may not read what an earlier one made. Nor is it guaranteed that the
+> software and its downloads stay available.
+
 > **Note**: This crate was renamed from `wdm-codec` (HRP `wdm`) to `md-codec` (HRP `md`) in v0.3.0. See [`MIGRATION.md`](./MIGRATION.md#v02x--v030) for upgrade guidance and [`CHANGELOG.md`](./CHANGELOG.md) for the v0.3.0 entry. The repository URL is unchanged.
 
 > **Status: Pre-Draft, AI + reference implementation, awaiting human review.**

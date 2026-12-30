@@ -1,5 +1,8 @@
 # BIP draft
 
+> **Not version 1 yet.** This software has not reached v1 and has not been
+> formally released. Backward compatibility and availability are not guaranteed.
+
 This directory contains the formal specification for the Mnemonic Descriptor
 (MD) format in BIP MediaWiki format.
 
