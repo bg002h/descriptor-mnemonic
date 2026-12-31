@@ -143,7 +143,7 @@ fn bracketed_descriptor_origins_are_refused_with_the_correct_syntax_named() {
          tool bug rather than a rejected input:\n{stderr}"
     );
     assert!(
-        stderr.contains("@0/48h/0h/0h/2h") || stderr.contains("after the placeholder"),
+        stderr.contains("@0/48'/0'/0'/2'"),
         "the refusal does not name the correct syntax, so the reader cannot act \
          on it:\n{stderr}"
     );
