@@ -2,7 +2,7 @@
 
 Migration steps for upgrading between major releases of `md-codec` (formerly `wdm-codec`).
 
-## Unreleased: account keys with their parent fingerprint [BREAKING]
+## md-codec 0.55.0 -> 0.56.0 + md-cli 0.28.0 -> 0.29.0: account keys with their parent fingerprint [BREAKING]
 
 - **Cards with keys have a new form.** The keys are in field `0x06`, 69 bytes
   each (parent fingerprint, chain code, public key), and no longer in field

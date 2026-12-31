@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-codec [Unreleased]
 
+## md-codec [0.56.0] — 2026-12-31
+
 ### Added
 
 - `AccountKey`: one key of a card, its parent fingerprint and its 65 bytes of chain code and public key.
@@ -51,9 +53,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
-Next release: 0.29.0
+## md-cli [0.29.0] — 2026-12-31
 
-- **`md encode` with keys, and `md descriptor --emit md1`, put the parent fingerprint of each key on the card.** `md descriptor` then prints the xpubs of the signers character for character. Make the cards with keys again: this release does not read those of an earlier one.
+- **`md encode` with keys, and `md descriptor --emit md1`, put the parent fingerprint of each key on the card.** `md descriptor` then prints the xpubs of the signers character for character. **`md1` cards with keys made by md-cli 0.28.0 or earlier are not read any more.** `md address`, `md descriptor`, `md decode` and `md inspect` stop with exit 2 and `md: codec error: md1 field 0x02 is not one this release reads` (`decode` and `inspect` first print what they could read, a template without keys: it is not the card's content). Make the cards with keys again from the xpubs or the descriptor. Earlier programs do not read the new cards: they say the same of field `0x06`. Cards without keys do not change.
 - A new card with keys that states no master fingerprint for a key gets a warning: a signing device finds its own key by it. On a card with keys the warning about fingerprints says to keep them.
 - A new card without keys that states no master fingerprints gets a note and no warning: that is right for a template that is used for many wallets.
 - `md decode --json` and `md inspect --json`: `tlv.parent_fingerprints`. `tlv.pubkeys` holds the same 65 bytes as before.
