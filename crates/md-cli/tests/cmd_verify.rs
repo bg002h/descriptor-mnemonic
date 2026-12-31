@@ -292,3 +292,120 @@ fn verify_checks_a_mint_refused_card_instead_of_refusing_it() {
         "a mismatch, not a mint refusal: {err}"
     );
 }
+
+/// The origin of the cards that `md encode` makes for the tests below.
+const P48: &str = "m/48'/0'/0'/2'";
+
+/// `md` with `args`: exit code, stdout, stderr.
+fn run_md(args: &[&str]) -> (Option<i32>, String, String) {
+    let o = StdCommand::new(assert_cmd::cargo::cargo_bin("md"))
+        .args(args)
+        .output()
+        .unwrap();
+    (
+        o.status.code(),
+        String::from_utf8(o.stdout).unwrap(),
+        String::from_utf8(o.stderr).unwrap(),
+    )
+}
+
+/// The strings of the card that `md encode --experimental` makes of
+/// `template`, one on a line.
+fn experimental_card(template: &str) -> String {
+    let (code, out, err) = run_md(&[
+        "encode",
+        "--experimental",
+        "--group-size",
+        "0",
+        template,
+        "--path",
+        P48,
+    ]);
+    assert_eq!(code, Some(0), "{template}: {err}");
+    out
+}
+
+/// `md verify`, with `flags`, of the card that `md encode --experimental` makes
+/// of `template`, against the same template: exit code, stdout, stderr.
+fn verify_own_card(template: &str, flags: &[&str]) -> (Option<i32>, String, String) {
+    let made = experimental_card(template);
+    let mut args = vec!["verify"];
+    args.extend(made.lines());
+    args.extend(["--template", template, "--path", P48]);
+    args.extend(flags);
+    run_md(&args)
+}
+
+/// The `OK` says that card and template agree, so a card that can be spent with
+/// no key gets the warning of `md decode` beside it.
+#[test]
+fn verify_warns_of_a_path_without_a_key() {
+    const W1: &str = "warning: this card can be spent with NO key when: older(1). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(1) is 1 blocks after each coin confirms. The card carries no record of how it was made; this is read from the policy itself.";
+    const W2: &str = "warning: this card can be spent with NO key, NO secret and NO timelock: anyone who has this policy and its public keys can spend it now. The card carries no record of how it was made; this is read from the policy itself.";
+    let rows: [(&str, &[&str], &str); 5] = [
+        ("wsh(or_d(pk(@0/<0;1>/*),older(1)))", &[], W1),
+        ("sh(wsh(or_d(pk(@0/<0;1>/*),older(1))))", &[], W1),
+        ("sh(or_d(pk(@0/<0;1>/*),older(1)))", &[], W1),
+        ("tr(@0/<0;1>/*,older(1))", &["--experimental"], W1),
+        ("wsh(or_i(pk(@0/<0;1>/*),1))", &[], W2),
+    ];
+    for (template, flags, line) in rows {
+        assert_eq!(
+            verify_own_card(template, flags),
+            (Some(0), "OK\n".to_string(), format!("{line}\n")),
+            "{template}"
+        );
+    }
+}
+
+#[test]
+fn verify_of_tr_without_a_key_needs_the_flag() {
+    let (code, out, err) = verify_own_card("tr(@0/<0;1>/*,older(1))", &[]);
+    assert_eq!((code, out.as_str()), (Some(8), ""), "{err}");
+    assert!(
+        err.contains("All spend paths must require a signature"),
+        "{err}"
+    );
+}
+
+#[test]
+fn verify_says_nothing_of_a_card_that_needs_a_signature() {
+    assert_eq!(
+        verify_own_card("wsh(pk(@0/<0;1>/*))", &[]),
+        (Some(0), "OK\n".to_string(), String::new())
+    );
+}
+
+/// On a mismatch there is no `OK` to put right, so no warning is added.
+#[test]
+fn verify_mismatch_says_nothing_of_a_path_without_a_key() {
+    let made = experimental_card("wsh(or_d(pk(@0/<0;1>/*),older(1)))");
+    let mut args = vec!["verify"];
+    args.extend(made.lines());
+    args.extend(["--template", "wsh(pk(@0/<0;1>/*))", "--path", P48]);
+    let (code, out, err) = run_md(&args);
+    assert_eq!((code, out.as_str()), (Some(1), ""), "{err}");
+    assert!(!err.contains("NO key"), "{err}");
+}
+
+/// `md encode` makes no card that nobody can spend; an earlier md made this
+/// one, of `tr(NUMS,and_v(v:pk(@0),0))` at `--path bip86`.
+#[test]
+fn verify_warns_of_a_card_nobody_can_spend() {
+    let (code, out, err) = run_md(&[
+        "verify",
+        "md1ps9v3qgqyq80tgggqpsx5e54zz4q329g4z52329g4z52329g4z52329g4z52329g4z52329g7zyr300ctm6mf",
+        "md1ps9v3qgy4z52329gqfx5kmx3xcgr9j5m62htnkgq4fx5tk02mq9vjs3nwnz9rfe9f5rkvqegejsxlkn3kn6",
+        "--template",
+        "tr(50929b74c1a04954b78b4b6035e97a5e078a5a0f28ec96d547bfee9ace803ac0,and_v(v:pk(@0/<0;1>/*),0))",
+        "--key",
+        "@0=xpub6BemYiVNp19a1p13eQRjwa29QF36Yu4VuXfGrZeqFG9PWHNMeYjWCedBvyDyet38KGGXdcLCwk5TbzHnSm4poBauwaWT4koxymR2YmwST4f",
+        "--path",
+        "m/86'/0'/0'",
+    ]);
+    assert_eq!((code, out.as_str()), (Some(0), "OK\n"), "{err}");
+    assert!(
+        err.contains("warning: NOBODY can ever spend from this card"),
+        "{err}"
+    );
+}

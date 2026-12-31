@@ -15,7 +15,7 @@ use std::sync::Arc;
 pub enum Verb {
     /// `md encode --experimental`.
     Encode,
-    /// `md decode`, text and `--json`.
+    /// What is read from a card: `md decode`, `md verify` and the others.
     Decode,
 }
 

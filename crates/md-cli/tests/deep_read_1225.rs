@@ -352,6 +352,69 @@ fn w4_each_known_purpose_is_held_to_its_hardened_steps() {
     }
 }
 
+#[test]
+fn lost_marks_under_352_and_270028_are_refused() {
+    let encode = |path: &str| md(&["encode", "wsh(pk(@0/<0;1>/*))", "--path", path]);
+    let refused = |path: &str| {
+        let o = encode(path);
+        assert_eq!((o.code, o.stdout.as_str()), (2, ""), "{path}: {}", o.stderr);
+        o.stderr
+    };
+    for (path, start, probably) in [
+        (
+            "m/270028/1/0",
+            "md: the path m/270028/1/0 has no hardening mark on a step that has one in a Refugium path, so md did not use it.",
+            "The path is probably m/270028h/1h/0h:",
+        ),
+        // The own path of `ms derive --origin-path bg002h-tr` and `bg002h-wsh` has four
+        // hardened steps: m/270028'/coin'/account'/0' or 1'.
+        (
+            "m/270028/1/0/0",
+            "md: the path m/270028/1/0/0 has no hardening mark on a step that has one in a Refugium path, so md did not use it.",
+            "The path is probably m/270028h/1h/0h/0h:",
+        ),
+        (
+            "m/270028/1/0/1",
+            "md: the path m/270028/1/0/1 has no hardening mark on a step that has one in a Refugium path, so md did not use it.",
+            "The path is probably m/270028h/1h/0h/1h:",
+        ),
+        (
+            "m/352/0/0/1/0",
+            "md: the path m/352/0/0/1/0 has no hardening mark on a step that has one in BIP-352, so md did not use it.",
+            "The path is probably m/352h/0h/0h/1h/0:",
+        ),
+    ] {
+        let err = refused(path);
+        assert!(err.starts_with(start), "{path}: {err}");
+        assert!(err.contains(probably), "{path}: {err}");
+    }
+    let err = refused("m/352h/0h/0h/1/0");
+    assert!(
+        err.contains("The path is probably m/352h/0h/0h/1h/0:"),
+        "{err}"
+    );
+    for path in [
+        "m/270028h/1h/0h",
+        "m/270028h/1h/0h/0/0",
+        "m/270028h/1h/0h/0h",
+        "m/270028h/1h/0h/1h",
+        "m/352h/0h/0h/1h/0",
+    ] {
+        let o = encode(path);
+        assert_eq!(o.code, 0, "{path}: {}", o.stderr);
+        assert!(
+            o.stdout.lines().any(|l| l.starts_with("md1")),
+            "{path}: {}",
+            o.stdout
+        );
+        assert!(
+            !o.stderr.contains("has no hardening mark on a step"),
+            "{path}: {}",
+            o.stderr
+        );
+    }
+}
+
 // ── W7: a relative lock that waits less than its number says ─────────────
 
 const NONE: &str = "Zero delay. This relative timelock requires no waiting time.";

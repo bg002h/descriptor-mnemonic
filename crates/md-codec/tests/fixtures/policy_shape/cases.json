@@ -8391,6 +8391,1839 @@
     },
     {
       "md1": [
+        "md1pe3slqqqypfdsssj5qqcyc9zv62cs6yp5qgqgkewa8"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_v_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": {
+                                    "index": 1
+                                  },
+                                  "kind": "KeyArg"
+                                },
+                                "tag": "PkK"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1pm2t0qqqypfdsssj5qqcyc9zvmz9guf3tf5tmcje0a"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_v_verify_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1phkukqqqypfdsssj5qqcyc9zv6j3z5g6j5pw3uuxqs5"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_v_verify_n_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": [
+                                    {
+                                      "body": {
+                                        "kind": "Empty"
+                                      },
+                                      "tag": "False"
+                                    }
+                                  ],
+                                  "kind": "Children"
+                                },
+                                "tag": "ZeroNotEqual"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1p4pqcqqqypfdsssj5qqcyc9zv6255geg4lsf7enfdyu"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_v_n_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": {
+                                    "index": 1
+                                  },
+                                  "kind": "KeyArg"
+                                },
+                                "tag": "PkK"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "ZeroNotEqual"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1pur8hsqqypfdsssj5qqcyc9zv62kv2yqd8chvgrma4c7s"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_v_l_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": {
+                                    "index": 1
+                                  },
+                                  "kind": "KeyArg"
+                                },
+                                "tag": "PkK"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              },
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "OrI"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1p5v6qsqqypfdsssj5qqcyc9zv6e3g32qv8xvx3qkdw2lu"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_v_verify_l_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": [
+                                    {
+                                      "body": {
+                                        "kind": "Empty"
+                                      },
+                                      "tag": "False"
+                                    },
+                                    {
+                                      "body": {
+                                        "kind": "Empty"
+                                      },
+                                      "tag": "False"
+                                    }
+                                  ],
+                                  "kind": "Children"
+                                },
+                                "tag": "OrI"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1p706xsqqypfdsssj5qqcyc9zv62kvf9zqqcfuh6ey4g6gu9"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_v_l_n_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": {
+                                    "index": 1
+                                  },
+                                  "kind": "KeyArg"
+                                },
+                                "tag": "PkK"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              },
+                              {
+                                "body": {
+                                  "data": [
+                                    {
+                                      "body": {
+                                        "kind": "Empty"
+                                      },
+                                      "tag": "False"
+                                    }
+                                  ],
+                                  "kind": "Children"
+                                },
+                                "tag": "ZeroNotEqual"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "OrI"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1pjweesqqypfdsssj5qqcyc9zs48csjatzulm4pat0a"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_b_a_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Alt"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndB"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1pk49fsqqypfdsssj5qqcyc9zs48xv2yq7rd8r7js7myaa"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_b_s_l_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": [
+                                    {
+                                      "body": {
+                                        "kind": "Empty"
+                                      },
+                                      "tag": "False"
+                                    },
+                                    {
+                                      "body": {
+                                        "kind": "Empty"
+                                      },
+                                      "tag": "False"
+                                    }
+                                  ],
+                                  "kind": "Children"
+                                },
+                                "tag": "OrI"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Swap"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndB"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1p4wf6sqqypfdsssj5qqcyc9zs485pkyq7nv28mf4xskl2"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_b_a_d_v_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": [
+                                    {
+                                      "body": {
+                                        "data": [
+                                          {
+                                            "body": {
+                                              "kind": "Empty"
+                                            },
+                                            "tag": "False"
+                                          }
+                                        ],
+                                        "kind": "Children"
+                                      },
+                                      "tag": "Verify"
+                                    }
+                                  ],
+                                  "kind": "Children"
+                                },
+                                "tag": "DupIf"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Alt"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndB"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1p59a0sqqypfdsssj5qqcyc9zv6252qmzqqp08h0kklffkmn"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_v_j_d_v_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": {
+                                    "index": 1
+                                  },
+                                  "kind": "KeyArg"
+                                },
+                                "tag": "PkK"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": [
+                                    {
+                                      "body": {
+                                        "data": [
+                                          {
+                                            "body": {
+                                              "kind": "Empty"
+                                            },
+                                            "tag": "False"
+                                          }
+                                        ],
+                                        "kind": "Children"
+                                      },
+                                      "tag": "Verify"
+                                    }
+                                  ],
+                                  "kind": "Children"
+                                },
+                                "tag": "DupIf"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "NonZero"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1phsh3qqqypfdsssj5qqcy49rx9z9gs3ps50v0arc5s"
+      ],
+      "md1_absent": null,
+      "name": "dead_andor_y_l_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        },
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "OrI"
+                  },
+                  {
+                    "body": {
+                      "data": {
+                        "index": 1
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "AndOr"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1pe7xasqqypfdsssj5qqcy4vc5g59gz0pu6te4s9jav"
+      ],
+      "md1_absent": null,
+      "name": "dead_andor_x_l_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        },
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "OrI"
+                  },
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": {
+                        "index": 1
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "AndOr"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1p5pg4sqqypfdsssj5qqcyc9z543gsdsu9pjy9z8ncf"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_n_y_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        },
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        },
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndOr"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1pspl7sqqypfdsssj5qqcyc9zky2csc5medavxxvf98"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_n_x_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        },
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        },
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndOr"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1plp4yqqqypfdsssj5qqcyc9z54vc52yqfruml2s4hhdck"
+      ],
+      "md1_absent": null,
+      "name": "dead_and_n_y_l_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              },
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "OrI"
+                        },
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndOr"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1pe46zqqqypfdsssj5qqcrtq5fnf2e3gst2vzum35r00tj"
+      ],
+      "md1_absent": null,
+      "name": "dead_tr_leaf_and_v_l_zero",
+      "shape": {
+        "branches": [],
+        "complete": false,
+        "key_path": "Nums",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": {
+            "is_nums": true,
+            "key_index": 0,
+            "tree": {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": {
+                                    "index": 1
+                                  },
+                                  "kind": "KeyArg"
+                                },
+                                "tag": "PkK"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              },
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "OrI"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          },
+          "kind": "Tr"
+        },
+        "tag": "Tr"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1pa86ksqqypfdsssj5qqcyc9zv62kvfcqqqqq9q859y89tjdga8f"
+      ],
+      "md1_absent": null,
+      "name": "live_and_v_l_older",
+      "shape": {
+        "branches": [
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              0
+            ],
+            "sorted": false
+          },
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [
+              {
+                "kind": "OlderBlocks",
+                "value": 10
+              }
+            ],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              1
+            ],
+            "sorted": false
+          }
+        ],
+        "complete": true,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": {
+                                    "index": 1
+                                  },
+                                  "kind": "KeyArg"
+                                },
+                                "tag": "PkK"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              },
+                              {
+                                "body": {
+                                  "data": 10,
+                                  "kind": "Timelock"
+                                },
+                                "tag": "Older"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "OrI"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1p7esksqqypfdsssj5qqcyc9zv6e38qqqqqq52sj8qaqwh2hw0r5"
+      ],
+      "md1_absent": null,
+      "name": "live_and_v_verify_l_older",
+      "shape": {
+        "branches": [
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              0
+            ],
+            "sorted": false
+          },
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [
+              {
+                "kind": "OlderBlocks",
+                "value": 10
+              }
+            ],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              1
+            ],
+            "sorted": false
+          }
+        ],
+        "complete": true,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": [
+                                    {
+                                      "body": {
+                                        "kind": "Empty"
+                                      },
+                                      "tag": "False"
+                                    },
+                                    {
+                                      "body": {
+                                        "data": 10,
+                                        "kind": "Timelock"
+                                      },
+                                      "tag": "Older"
+                                    }
+                                  ],
+                                  "kind": "Children"
+                                },
+                                "tag": "OrI"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Verify"
+                        },
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndV"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1p7k9rsqqypfdsssj5qqcyc9zs48xvfyuqqqqqzsqgyzl3j9s0u848"
+      ],
+      "md1_absent": null,
+      "name": "live_and_b_s_l_n_older",
+      "shape": {
+        "branches": [
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              0
+            ],
+            "sorted": false
+          },
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [
+              {
+                "kind": "OlderBlocks",
+                "value": 10
+              }
+            ],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              1
+            ],
+            "sorted": false
+          }
+        ],
+        "complete": true,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "data": [
+                                    {
+                                      "body": {
+                                        "kind": "Empty"
+                                      },
+                                      "tag": "False"
+                                    },
+                                    {
+                                      "body": {
+                                        "data": [
+                                          {
+                                            "body": {
+                                              "data": 10,
+                                              "kind": "Timelock"
+                                            },
+                                            "tag": "Older"
+                                          }
+                                        ],
+                                        "kind": "Children"
+                                      },
+                                      "tag": "ZeroNotEqual"
+                                    }
+                                  ],
+                                  "kind": "Children"
+                                },
+                                "tag": "OrI"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "Swap"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndB"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
+        "md1p5kkeqqqypfdsssj5qqcyc9z54vcnsqqqqq23qn64f082jn2dgr"
+      ],
+      "md1_absent": null,
+      "name": "live_and_n_l_older",
+      "shape": {
+        "branches": [
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              0
+            ],
+            "sorted": false
+          },
+          {
+            "any_of": null,
+            "depth": 0,
+            "hashlocks": 0,
+            "k": 0,
+            "key_path_entry": false,
+            "locks": [
+              {
+                "kind": "OlderBlocks",
+                "value": 10
+              }
+            ],
+            "min_keys": null,
+            "n": 0,
+            "slots": [
+              1
+            ],
+            "sorted": false
+          }
+        ],
+        "complete": true,
+        "key_path": "NotTaproot",
+        "tap_depth": 0
+      },
+      "template": null,
+      "tree": {
+        "body": {
+          "data": [
+            {
+              "body": {
+                "data": [
+                  {
+                    "body": {
+                      "data": {
+                        "index": 0
+                      },
+                      "kind": "KeyArg"
+                    },
+                    "tag": "PkK"
+                  },
+                  {
+                    "body": {
+                      "data": [
+                        {
+                          "body": {
+                            "data": {
+                              "index": 1
+                            },
+                            "kind": "KeyArg"
+                          },
+                          "tag": "PkK"
+                        },
+                        {
+                          "body": {
+                            "data": [
+                              {
+                                "body": {
+                                  "kind": "Empty"
+                                },
+                                "tag": "False"
+                              },
+                              {
+                                "body": {
+                                  "data": 10,
+                                  "kind": "Timelock"
+                                },
+                                "tag": "Older"
+                              }
+                            ],
+                            "kind": "Children"
+                          },
+                          "tag": "OrI"
+                        },
+                        {
+                          "body": {
+                            "kind": "Empty"
+                          },
+                          "tag": "False"
+                        }
+                      ],
+                      "kind": "Children"
+                    },
+                    "tag": "AndOr"
+                  }
+                ],
+                "kind": "Children"
+              },
+              "tag": "OrD"
+            }
+          ],
+          "kind": "Children"
+        },
+        "tag": "Wsh"
+      },
+      "typed": true
+    },
+    {
+      "md1": [
         "md1psswmqqqypfdsssj5qqczg543sw6glydcse0z92"
       ],
       "md1_absent": null,

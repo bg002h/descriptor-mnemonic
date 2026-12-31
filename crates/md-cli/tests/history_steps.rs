@@ -1,5 +1,5 @@
-//! The text about a secret in the shell history, held word for word. No step rewrites a history:
-//! a person takes the command out. The same text is that of
+//! The text about a secret in the shell history, held word for word. No step rewrites the main
+//! history: a person takes the command out. The same text is that of
 //! `mnemonic_io_lib::remedy::history_purge_block`, whose tests run the printed lines in bash, zsh
 //! and fish. Published test words only.
 

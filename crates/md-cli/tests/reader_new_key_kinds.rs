@@ -194,6 +194,39 @@ fn unsupported_version_is_refused_by_every_reader_naming_it_wanted() {
     }
 }
 
+#[test]
+fn an_older_card_names_the_md_that_reads_it() {
+    const OLDER: &str = "note: Keep the card. It may be an older one, which md 0.24.0 reads: https://github.com/bg002h/descriptor-mnemonic/releases/tag/descriptor-mnemonic-md-cli-v0.24.0";
+    const OTHER: &str = "note: Keep the card. Use a version of md that reads it.";
+    let older: &[u8] = &[4, 8, 9, 17, 20, 24];
+    let other: &[u8] = &[0, 2, 3, 5, 7, 16, 25, 31];
+    for (versions, note) in [(older, OLDER), (other, OTHER)] {
+        for &v in versions {
+            for cards in cards_at(v) {
+                let cards: Vec<&str> = cards.iter().map(String::as_str).collect();
+                assert_eq!(
+                    run(&["decode"], &cards),
+                    (
+                        Some(2),
+                        String::new(),
+                        format!("md: codec error: {}\n{note}\n", mismatch(v))
+                    ),
+                    "v{v} {cards:?}"
+                );
+            }
+        }
+    }
+    // A card that an earlier md made.
+    let first = include_str!("../../../testdata/old-md1.txt")
+        .lines()
+        .next()
+        .unwrap();
+    let cards: Vec<&str> = first.split_whitespace().collect();
+    let (code, out, err) = run(&["decode"], &cards);
+    assert_eq!((code, out.as_str()), (Some(2), ""), "{err}");
+    assert!(err.ends_with(&format!("{OLDER}\n")), "{err}");
+}
+
 /// `card` with its last character changed: one correctable error.
 fn damaged(card: &str) -> String {
     let mut s = card.to_owned();

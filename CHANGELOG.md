@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - 17 test vectors with keys (`keyed_wpkh`, `keyed_tr_keyonly`, 13 `keyed_compose_*` and the two `keyed_tr_liana_*` with recoveries) hold the account keys that stand at their paths, so that `md encode` makes every keyed vector. `keyed_wpkh` and `keyed_tr_keyonly` are now the wallets of BIP 84 and BIP 86, with their paths. A program that vendors these files takes them anew.
 - The format text says that a card does not name its network.
 - The refusal of an `older()` above 65535 says what `after()` takes.
+- `policy_shape` no longer gives a summary (`complete` is false) when a path needs a `0` inside a wrapper, such as `and_v(v:0,pk(@1))` or `and_v(v:pk(@1),l:0)`: nobody can use that path. A bare `0` was refused already.
 
 ## md-codec [0.55.0] — 2026-12-26
 
@@ -74,6 +75,8 @@ Next release: 0.29.0
 - `md compose` warns about the example hash of the SeedHammer's hashlock template (every byte `a8`): nobody has its preimage. It says which of its paths BIP 48 does not name.
 - `md decode`, `md inspect` and `md bytecode` warn about a card whose policy is not valid miniscript, where they said nothing. The exit code is unchanged.
 - `md verify` warns, after `OK`, about a path whose coin type disagrees with its key.
+- `md verify` warns, beside its `OK`, when the card can be spent with no key, or by nobody, as `md decode` does. The help of its `--experimental` says that only `tr` templates need the flag.
+- When md refuses a card by its version and md-cli 0.5.0 to 0.24.0 can have made it, the refusal names the release that reads such a card.
 - Notes: `md encode` when the card numbers the keys otherwise than the template, `--group-size` with `--json` and `--chain` with `--emit md1`, which change nothing, and the place where `md vectors` writes.
 - `docs/json-schema-v1.md` holds every member of the JSON outputs, and a test compares the two.
 - 1500 random wallets are compared with the addresses of Bitcoin Core 31.1 (`crates/md-cli/tests/core_addresses.rs`, `scripts/core-addresses.py`).
@@ -86,11 +89,14 @@ Next release: 0.29.0
 - `<0;0>`, one number twice in a `<...>`, is refused where a card is made (exit 2). Existing cards are read.
 - The slot number of `--key` and `--fingerprint` is digits alone (`@0`, not `@+0` or `@00`), and so is a hex `--path`.
 - `--wrapper` and `--context` are read in any case.
+- `md descriptor` gives no coordinator verdict, and `md shape-key` no shape key, for a policy with a spend path that needs a `0` inside a wrapper. Both name this cause.
+- `--path` (encode, verify): a path with no hardening mark on one of its first steps is refused under the purposes 352 (four steps) and 270028 (three steps, and all four of a four-step path, the form of `ms derive --origin-path bg002h-tr` and `bg002h-wsh`) too.
 
 ### Fixed
 
-- The text about a secret in the shell history no longer runs a script that rewrites the history, and no longer promises that the secret is gone. It says that the shell may have kept the command and the secret; that for a secret that guards real money the safe way is a new one, since copies can stay behind that nobody finds; one line for bash and zsh and one for fish, to take the command out (in fish the answer is the number typed twice with two dots, as in `1..1`); on macOS, to do the same in the files of Terminal; and that your editor, your shell or a backup can hold a copy.
+- The text about a secret in the shell history no longer runs a script that rewrites the history, and no longer promises that the secret is gone. It says that the shell may have kept the command and the secret; that for a secret that guards real money the safe way is a new one, since copies can stay behind that nobody finds; one line for bash and zsh and two for fish, to take the command out (in fish the answer is the number of every line that shows the command, each typed twice with two dots, as in `1..1` or `1..1 2..2`); on macOS, to take it out of the main history file (`~/.zsh_history` or `~/.bash_history`) too and to delete the copies that Terminal keeps for each window; and that your editor, your shell or a backup can hold a copy.
 - `md decompose` reads md's own default taproot wallet: the unspendable internal key gets no slot.
+- `md decompose --emit commands` adds `--path-exact` to its `mk encode` line when a path of the descriptor has a step without its hardening mark where `mk` asks for one. Without it `mk` refused the printed line.
 - `md compose` says which listed path each slot belongs to when the script puts them in another order.
 - A wrong checksum is answered with the advice to compare the text with its source, not to leave the checksum out; a wallet that uses one key at two places is no longer sent to a command that refuses it.
 - `--out /dev/stdout` with standard output closed exits 32 and says so. The card was lost with exit 0.

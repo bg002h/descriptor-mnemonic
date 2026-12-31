@@ -101,7 +101,8 @@ pub struct Skeleton {
 #[derive(Debug, PartialEq, Eq)]
 pub enum SkeletonError {
     /// [`PolicyShape::complete`] was `false`: the walk met a node it does
-    /// not understand. A partial decomposition keyed as if whole would
+    /// not understand, or a spend path that nobody can use because it needs a
+    /// `0`. A partial decomposition keyed as if whole would
     /// match evidence measured on a policy it is not.
     IncompleteShape,
     /// md review r2 I-1: the tree does not type-check as miniscript in its
@@ -135,7 +136,7 @@ impl std::fmt::Display for SkeletonError {
         match self {
             SkeletonError::IncompleteShape => write!(
                 f,
-                "md cannot break this policy into spend paths: it has a threshold or an or that md does not summarise, a fragment md does not know, or a spend path with no key, lock or hashlock (a `0` or `1` alternative); no key can be computed from a partial decomposition"
+                "md cannot break this policy into spend paths: it has a threshold or an or that md does not summarise, a fragment md does not know, a spend path with no key, lock or hashlock (a `0` or `1` alternative), or a spend path that nobody can use because it needs a `0`; no key can be computed from a partial decomposition"
             ),
             #[cfg(feature = "derive")]
             SkeletonError::NotMiniscript => write!(
