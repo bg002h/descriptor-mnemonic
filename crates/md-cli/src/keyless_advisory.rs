@@ -97,7 +97,7 @@ fn lock_piece(p: &Pol) -> String {
             let (count, unit) = if time {
                 (wait * 512, "seconds")
             } else {
-                (wait, "blocks")
+                (wait, if wait == 1 { "block" } else { "blocks" })
             };
             let mut s = format!(" older({n}) is {count} {unit} after each coin confirms");
             s.push_str(if wait == 0 {

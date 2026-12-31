@@ -240,10 +240,7 @@ fn keyless_warning_gives_the_wait_of_the_chain() {
         (
             "md1pjs4hsqqyqfdsssj5qqcyexznsqqzqqpqq8ve8p7cjsd0x5",
             "older(65537)",
-            format!(
-                "is 1 blocks after each coin confirms.{}",
-                part("0x00010000")
-            ),
+            format!("is 1 block after each coin confirms.{}", part("0x00010000")),
         ),
         (
             "md1pnxcjsqqyq802gggqpsfj2wqqqgqjql2rruquqdfjkw",

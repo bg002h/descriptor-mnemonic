@@ -1250,9 +1250,14 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 experimental,
                 accept_coin_type_mismatch,
             });
-            if done.is_err() && lines > 1 && in_file.as_deref() == Some(std::path::Path::new("-")) {
+            if let Some(path) = in_file.as_deref().filter(|_| done.is_err() && lines > 1) {
+                let source = if path == std::path::Path::new("-") {
+                    "stdin"
+                } else {
+                    "input file"
+                };
                 eprintln!(
-                    "note: stdin has multiple lines. md encode takes one template at a time."
+                    "note: {source} has multiple lines. md encode takes one template at a time."
                 );
             }
             done
