@@ -597,6 +597,17 @@ mod tests {
     }
 
     #[test]
+    fn seat_retry_advice_accounts_for_matching_limit() {
+        for (fixture, large) in [(V_BOUND_SEAT, false), (V_CAP, true)] {
+            let c = case(fixture);
+            let msg = crate::seat::disposition::no_order_named(2, &c.cards, true).to_string();
+            assert_eq!(msg.contains("leave --seat out"), !large, "{msg}");
+            assert_eq!(msg.contains("720"), large, "{msg}");
+            assert!(msg.contains("Compare the first two addresses"), "{msg}");
+        }
+    }
+
+    #[test]
     fn v_cap_the_bound_is_on_total_matchings_not_per_component() {
         // A per-class bound would see two components of six and pass. This
         // asserts the enumerator itself stops at the 721st.

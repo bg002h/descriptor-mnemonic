@@ -64,11 +64,23 @@ const V2_ORDERS_END_SEATED: &str = "A card of another wallet may be among them, 
      the wallet they then make is still named by no card, --accept-tie-mismatch goes with it. \
      Compare the first two addresses before you trust it.";
 
+/// Up to six cards have at most 6! orders. Above that, dropping directives
+/// may exceed the search limit. Do not run another search to print advice.
+fn seated_advice(cards: usize, usual: &'static str) -> &'static str {
+    if cards <= 6 {
+        return usual;
+    }
+    "Check for a card of another wallet and check each place against your records. \
+     With more than 720 possible orders md needs --seat. Give each known place with --seat. \
+     Only if you know that every card belongs in its place, add --accept-tie-mismatch. \
+     Compare the first two addresses before you trust it."
+}
+
 /// V2's second text: the cards fit in several orders, and none of the wallets
 /// that these make is named by a card. `seated` is whether `--seat` was given.
 pub fn no_order_named(orders: usize, cards: &[DecodedCard], seated: bool) -> CliError {
     let end = if seated {
-        V2_ORDERS_END_SEATED
+        seated_advice(cards.len(), V2_ORDERS_END_SEATED)
     } else {
         V2_ORDERS_END
     };
@@ -122,7 +134,11 @@ pub fn verdict(
             facts(cards)
         );
         if !accept_tie_mismatch {
-            let end = if by_hand { V2_END_SEATED } else { V2_END };
+            let end = if by_hand {
+                seated_advice(cards.len(), V2_END_SEATED)
+            } else {
+                V2_END
+            };
             return Err(CliError::Seat(format!("{said} {end}")));
         }
         return Ok(vec![

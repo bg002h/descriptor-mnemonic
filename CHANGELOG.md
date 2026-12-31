@@ -53,6 +53,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Next release: 0.29.0
 
+- After a tie mismatch with seven or more cards, the `--seat` advice accounts for the 720-order limit.
+
 - `md descriptor --template --json` names implicit standard paths in `filled_origins` for keys with fingerprints, matching the warning.
 
 - A refusal for a path without a key explains which checks still apply with `--experimental`, including timelock mixing.
