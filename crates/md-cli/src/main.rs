@@ -1045,8 +1045,8 @@ fn main() -> ExitCode {
             // Whatever a parser quoted from an argument is not printed back
             // (MDE-W5).
             eprintln!("md: {}", no_echo::shown(&e.to_string()));
-            if let CliError::Codec(md_codec::Error::WireVersionMismatch { got }) = &e {
-                eprintln!("{}", keep_card_note(*got));
+            if let CliError::Codec(error) = &e {
+                print_keep_card_note(error);
             }
             e.exit_code()
         }
@@ -1056,6 +1056,16 @@ fn main() -> ExitCode {
         let _ = writeln!(std::io::stderr(), "{REPAIR_DEPRECATION_NOTE}");
     }
     ExitCode::from(out::exit_code(code))
+}
+
+fn print_keep_card_note(error: &md_codec::Error) {
+    match error {
+        md_codec::Error::WireVersionMismatch { got } => eprintln!("{}", keep_card_note(*got)),
+        md_codec::Error::UnknownTlv { .. } | md_codec::Error::VersionDisagrees { .. } => {
+            eprintln!("note: Keep the card. Use a version of md that reads it.")
+        }
+        _ => {}
+    }
 }
 
 /// What goes with the refusal of a card by its version. md 0.24.0 and earlier

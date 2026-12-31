@@ -72,7 +72,10 @@ pub fn filled_json(d: &Descriptor, filled: &[u8], remedy: &str) -> Option<serde_
 /// The slots of a KEYLESS card that state no path, in a wrapper that has a
 /// standard one. Keyed cards are `output_advisory`'s to speak for.
 pub fn unstated_slots(d: &Descriptor) -> Vec<u8> {
-    if d.is_wallet_policy() || md_codec::canonical_origin::canonical_origin(&d.tree).is_none() {
+    if !d.tlv.unknown.is_empty()
+        || d.is_wallet_policy()
+        || md_codec::canonical_origin::canonical_origin(&d.tree).is_none()
+    {
         return Vec::new();
     }
     let Ok(expanded) = md_codec::canonicalize::expand_per_at_n(d) else {

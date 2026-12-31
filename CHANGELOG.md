@@ -53,6 +53,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Next release: 0.29.0
 
+- Keep unreadable cards and avoid classifying unknown fields as keyless.
+
 - Name zero delays and missing fingerprints, distinguish unknown parents and explain path errors without assuming a master key.
 
 - Limit each decompose input to 65536 bytes before parsing, quote the export hint, and count digit-pair suffixes conservatively.

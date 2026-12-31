@@ -186,6 +186,7 @@ pub fn run(args: RepairArgs) -> Result<u8, CliError> {
         ) => {
             if !any_correction {
                 eprintln!("md: repair: {e}");
+                crate::print_keep_card_note(&e);
                 return Ok(INVALID);
             }
             // R29: the read chunks beside an unread string are still put
@@ -201,6 +202,7 @@ pub fn run(args: RepairArgs) -> Result<u8, CliError> {
                 &JsonExtra::not_a_card(&e),
             )?;
             eprintln!("md: repair: corrected, but {e}");
+            crate::print_keep_card_note(&e);
             Ok((Bits::of(REPAIRED) | UNVERIFIED | INVALID).to_exit_code())
         }
         // Decision 6: a corrected single string that is not a card. It is

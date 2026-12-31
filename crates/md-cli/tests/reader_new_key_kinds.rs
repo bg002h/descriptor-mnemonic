@@ -22,7 +22,7 @@ fn md(args: &[&str]) -> (Option<i32>, String, String) {
     )
 }
 
-const T3: &str = "md1 field 0x04 is not one this release reads";
+const T3: &str = "md1 field 0x04 is not one this release reads\nnote: Keep the card. Use a version of md that reads it.";
 
 fn run(head: &[&str], tail: &[&str]) -> (Option<i32>, String, String) {
     md(&[head, tail].concat())
@@ -242,6 +242,7 @@ fn unsupported_version_repair_keeps_one_cards_correction_and_exits_22_wanted() {
         for cards in &cards_at(v)[..2] {
             let (code, out, err) = run(&["repair"], &[&damaged(&cards[0])]);
             assert_eq!(code, Some(22), "v{v}: {err}");
+            assert!(err.contains("Keep the card."));
             assert!(out.contains(&cards[0]), "{out}");
             let said: Vec<&str> = err
                 .lines()
@@ -278,6 +279,7 @@ fn unsupported_version_damaged_or_mixed_chunk_set_is_refused_wanted() {
         }
         let (code, out, err) = run(&["repair"], &damaged_set);
         assert_eq!(code, Some(22), "v{v}: {err}");
+        assert!(err.contains("Keep the card."));
         for card in &set {
             assert!(out.lines().any(|l| l == card), "{out}");
         }
