@@ -199,6 +199,12 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
         crate::wallet_notes::Verb::Shows,
         &mut std::io::stderr(),
     );
+    // The `OK` says that card and template agree, not that the wallet is safe.
+    for line in
+        crate::keyless_advisory::card_warnings(&decoded, crate::keyless_advisory::Verb::Decode)
+    {
+        eprintln!("{line}");
+    }
     println!("OK");
     let keyed: Vec<u8> = parsed_keys.iter().map(|k| k.i).collect();
     for line in crate::coin_type::keyed_slot_mismatches(&expected, &keyed, args.network)

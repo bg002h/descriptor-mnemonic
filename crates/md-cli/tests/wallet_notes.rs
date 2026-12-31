@@ -288,6 +288,13 @@ fn compile_says_both() {
         &[&args[..], &["--json"]].concat(),
         &[MAKES_52560, HASH_MAKES],
     );
+    for (kind, digest) in KINDS {
+        let policy = format!("and(pk(@0),{kind}({digest}))");
+        says(
+            &["compile", &policy, "--context", "segwitv0"],
+            &[HASH_MAKES],
+        );
+    }
 }
 
 // ─── no lock, no hash, no line ──────────────────────────────────────────

@@ -383,6 +383,11 @@ jobs:
 
                  minisign -Vm SHA256SUMS.portable -P ${MINISIGN_PUBKEY}
 
+             minisign prints a "Trusted comment" line. Check that it names the version
+             you meant to download. Every signed release uses the same key, so an older
+             one offered in its place passes these steps too. If the line names another
+             version, or none, do not use the files.
+
           2. Verify the binaries against the now-trusted checksums:
 
                  sha256sum -c SHA256SUMS.portable --ignore-missing

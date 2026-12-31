@@ -323,3 +323,59 @@ fn d7_control_other_multipath() {
 fn d8_control_bare_wildcard() {
     control(&format!("wpkh({O}{KA}/*)"));
 }
+
+// ─── route 2 and a path with a lost mark ────────────────────────────────────
+
+/// `mk encode` refuses a path that has a step without its hardening mark where its purpose
+/// hardens it, unless `--path-exact` (mk-cli `cmd/path_mark.rs`). The descriptor states the
+/// path, so the printed line carries that option for exactly those paths.
+#[test]
+fn a_path_that_mk_takes_only_as_exact_gets_the_option_on_the_mk_line() {
+    for (descriptor, tie, option) in [
+        // m/270028'/1'/i: a mark lost at step 3
+        (
+            "wsh(sortedmulti(2,[73c5da0a/270028'/1'/0]tpubDCmd3DEw2YQXGYvjWnPr6HnR52sEfHcB5Yh2BaeQNNEtkKMVmqFz86csp6uwA6pjw9dMyyCWppddAYcXCzwY5At2ycx2AwmJ4dv5cqFfN9F/<0;1>/*,[b4e3f5ed/270028'/1'/1]tpubDCUBhpWUxeJrTETDsyqtnyscrbDRPvDhGeh7CWsaHYGmnF4MaLZxJrMuUVVqcKCxfeTQbexwQUv6ux7hsuTfMjMoGxgBQtNx5gwJErPQqFv/<0;1>/*,[3f635a63/270028'/1'/2]tpubDDM7vYeNtAH593eVboeHPtrkWc8MsBtwPp4Ygf47rrYguLj1uTRRWKmWLe2XSA8PaNaHk1ShPoW5cP43u7U5JLLKA6vaMsgDH3pr9f32y49/<0;1>/*))",
+            "77d9a3e0",
+            " --path-exact",
+        ),
+        // m/352'/1'/0'/i: a mark lost at step 4
+        (
+            "wsh(sortedmulti(2,[73c5da0a/352'/1'/0'/0]tpubDEp4h2pQNDcgS82sEpZ1qgibGxLc3jcJwaQZJ74SSJfiH8UYWkHDLDDiNq7TYAE2FkRDbXHnq54PfT6GaJiSiRkrdVXW28dvzGLPm1N2Nij/<0;1>/*,[b4e3f5ed/352'/1'/0'/1]tpubDF686rZJW1RrxSG9LRLqwGPvTyBnatoUsaMBpPET5yZVtuBLaiXrNYydtWBwuCCFrZkSUJmKaqE67nGB9tQXpPGuzCHHbsmnUn7wZcJLz5K/<0;1>/*,[3f635a63/352'/1'/0'/2]tpubDE6xWHvSvaEESBTMW2Q1PckEW1T6mNcJGQD3SZwUoh9UBThCYfFJxpPAFTVNGeT6vu8rvRQvDJGxSW41boXuU8D1jwmxYBkRWFHhkWsTJu6/<0;1>/*))",
+            "901ae3a9",
+            " --path-exact",
+        ),
+        // m/84'/1'/i: a mark lost at step 3
+        (
+            "wsh(sortedmulti(2,[73c5da0a/84'/1'/0]tpubDC8msFGVwFQp8aWGx8h43rfdRpjdX7ycBkcbaGpzuTeRmGMkMq2FpoUnRw5vtqnATDkSt8WKSeTh8uvDCz1zuZTfW5uM3ibYT6EAbNk5fFa/<0;1>/*,[b4e3f5ed/84'/1'/1]tpubDC3QUzyDxfiGGD37oYDGHA5XDmNVPMCMCeZAZjPXJpsWAuL54JdymHcjBAqp441ZhmDNSsH3gUhhXXTV22ZuijQiALP35EuzHkGonkmteZB/<0;1>/*,[3f635a63/84'/1'/2]tpubDCgYNDY6ruHe1DMmCPJyhocQQbcSC9yuGHSNz2emHdkyVSrkEg3LrpCR2xHg2bkFZwDgmiVY9jfecMk1gTspv7fPUbN6wgQfPyAdzjCkXoP/<0;1>/*))",
+            "776d9531",
+            " --path-exact",
+        ),
+        // m/48'/1'/0'/2: a mark lost at the script type
+        (
+            "wsh(sortedmulti(2,[73c5da0a/48'/1'/0'/2]tpubDFH9dgznKJgAqXmQHRTcXDZN3Z5fnmCFyndCnLi5rd8ppJYC5kEWtTTJgLCNQgrsxrP8beEvUHMkfF5v5tHehEt183mh6XKUTZoHLysdDNK/<0;1>/*,[b4e3f5ed/48'/1'/0'/2]tpubDELhgCXmRfCVj2VMfomWGTUy9VqqHYTyEiuMk8UfiLsifsVYsVrgzJZW7HV4Dpi7a2n3Hh6QbKzkLo1xLqfaioSmHyGMbAG35BjmzZzizYw/<0;1>/*,[3f635a63/48'/1'/0'/2]tpubDFPtPAraicTD4nsP9oX2unKgzvJHbGNKgAkniYg9Rwc6Bb6xWd3mgiVWhAwRfore9XAjJxn5QAEvkoPisiUbj2dUxu3dcyei6MkD3N2KybR/<0;1>/*))",
+            "b510562d",
+            " --path-exact",
+        ),
+        // m/48'/1'/0'/2': every mark there, the line as before
+        (
+            "wsh(sortedmulti(2,[73c5da0a/48'/1'/0'/2']tpubDFH9dgzveyD8zTbPUFuLrGmCydNvxehyNdUXKJAQN8x4aZ4j6UZqGfnqFrD4NqyaTVGKbvEW54tsvPTK2UoSbCC1PJY8iCNiwTL3RWZEheQ/<0;1>/*,[b4e3f5ed/48'/1'/0'/2']tpubDELhgCXumKjTuYRLqt7faiBC44qPDPXzi5HXyzNZwiAhDx8qZDFf3hSLwKCkgN7HnqY1E6DgsTdbc37HR1yVeD7Gwd2eL62rnZDmQdNYqGd/<0;1>/*,[3f635a63/48'/1'/0'/2']tpubDFPtPArj4GzBEFHohegg1Xatrc1Fi9oSox5LzuSRX91miwQxuUrEpBxpvDRsmZYJKYFhgdK3UStsjC8JKXfUbMinjFqiEM4uNwzVaCaHpys/<0;1>/*))",
+            "d6fd7894",
+            "",
+        ),
+        // m/270028'/1'/0'/0: mk encode looks at three steps only
+        (
+            "wsh(sortedmulti(2,[73c5da0a/270028'/1'/0'/0]tpubDEtkqZFLGxoKaLvLBwzCeFdbK7AZiGqda1dC86FwDX74eVUaPXKxywZfyBY1QrG5RdmstyfrFb7sfTiqCvcVrDAvLWxH7GnTpBd9NFqKExK/<0;1>/*,[b4e3f5ed/270028'/1'/0'/0]tpubDFP9vbaeEYKmWXBJNaAqZx5GuyXCwKwfzYXGmatCvcW9TqZ6WkaCtKLb53s237iWb4XCNueEK1GvtMg83RAz9Lr2rnRwafWNReujAD7W6MP/<0;1>/*,[3f635a63/270028'/1'/0'/0]tpubDFFWRPk35okjwA5dapGXxQ5xGzFhnE5wG2Ne8GeRP5ZKdpufKoPm7BMrHPsQAVpvcwFXd1uFR4o6EkGZymeurcQrg1vj64KE9gAHwbw7dpU/<0;1>/*))",
+            "d01a992e",
+            "",
+        ),
+    ] {
+        let (rc, stdout, err) = decompose(descriptor, "commands");
+        assert_eq!(rc, 0, "{descriptor}: {err}");
+        let last = stdout.lines().rfind(|l| !l.trim().is_empty()).unwrap();
+        assert_eq!(
+            last,
+            format!("mk encode --keys keys.txt --tie {tie}{option}"),
+            "{descriptor}"
+        );
+    }
+}
