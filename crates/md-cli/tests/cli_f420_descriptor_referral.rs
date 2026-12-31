@@ -19,7 +19,8 @@
 use assert_cmd::Command;
 
 /// The BlueWallet arm's referral — a `Key: value` export is still `me`'s job.
-const REFERRAL: &str = "me sysw pack --as descriptor --in '<your export file>'";
+const REFERRAL: &str =
+    "me sysw pack --as descriptor --in '<your export file>'  # use --as md1 to make a card";
 
 /// The concrete-descriptor arm's referral — this repo, this binary.
 const DECOMPOSE_REFERRAL: &str = "md decompose";

@@ -513,7 +513,7 @@ fn no_placeholders_message(template: &str) -> String {
         "this looks like a BlueWallet `Key: value` setup file, not an md1 template — \
          `md encode` takes a template whose keys are `@i` placeholders. A wallet \
          export is packed by the engraver's own converter:\n    \
-         me sysw pack --as descriptor --in '<your export file>' (use --as md1 for a card)"
+         me sysw pack --as descriptor --in '<your export file>'  # use --as md1 to make a card"
             .into()
     } else if key.is_match(template) {
         // SPEC §4a: for a `tr(...)` descriptor specifically, name the
