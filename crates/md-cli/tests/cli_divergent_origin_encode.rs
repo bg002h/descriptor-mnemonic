@@ -34,7 +34,7 @@ const DIVERGENT: &str = "wsh(sortedmulti(2,@0/48'/0'/0'/2'/<0;1>/*,@1/48'/0'/1'/
 
 /// Descriptor-style origins. NOT md template syntax.
 const BRACKETED: &str = "wsh(sortedmulti(2,\
-    [73c5da0a/48h/0h/0h/2h]@0/<0;1>/*,\
+    [73c5da0a/48h/1h/0h/2h]@0/<0;1>/*,\
     [73c5da0a/48h/0h/1h/2h]@1/<0;1>/*))";
 
 #[test]
@@ -143,7 +143,7 @@ fn bracketed_descriptor_origins_are_refused_with_the_correct_syntax_named() {
          tool bug rather than a rejected input:\n{stderr}"
     );
     assert!(
-        stderr.contains("@0/48'/0'/0'/2'"),
+        stderr.contains("@0/48'/1'/0'/2'"),
         "the refusal does not name the correct syntax, so the reader cannot act \
          on it:\n{stderr}"
     );
