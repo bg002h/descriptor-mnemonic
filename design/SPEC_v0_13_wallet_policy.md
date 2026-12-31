@@ -26,9 +26,10 @@ require wire-format changes.
    each axis independently elidable per `@N`.
 3. Coin = mainnet (0) only as assumed; otherwise origin must be explicit.
 4. Account = 0 only as assumed; otherwise origin must be explicit.
-5. xpub on the wire = 65 bytes (32 chain code + 33 compressed pubkey).
-   `parent_fingerprint` is dropped (cosmetic, not used by any restore/spend
-   operation); `depth` and `child_index` are implied by origin path;
+5. Account key on the wire = 69 bytes (4 parent fingerprint + 32 chain code +
+   33 compressed pubkey), so that the card gives back the signer's own xpub
+   text. `00000000`: the parent fingerprint is not known. It enters no
+   identity (§5). `depth` and `child_index` are implied by origin path;
    `version` is implied by the network.
 6. Optimize the dominant case (cell 7 = `[fp/path]xpub/<0;1>/*`).
 7. Wallet-policy-mode dispatch is TLV-presence-driven, not header-bit-driven.
@@ -51,12 +52,12 @@ generations until the v1.0 stability commitment).
 |---|---|---|
 | `UseSitePathOverrides` | 0x00 | sparse `(idx, alts)` list (existing, v0.11) |
 | `Fingerprints` | 0x01 | sparse `(idx, 4-byte fp)` list (existing, v0.11) |
-| `Pubkeys` | **0x02** | sparse `(idx, 65-byte xpub)` list |
+| `Pubkeys` | **0x06** | sparse `(idx, 69-byte account key)` list |
 | `OriginPathOverrides` | **0x03 (new)** | sparse `(idx, OriginPath)` list |
 
-`Pubkeys` claims tag 0x02, which v0.11 reserved as
-`TLV_XPUBS_RESERVED_V0_12`. The implementation must rename/retire that
-constant. `OriginPathOverrides` takes the next tag (0x03).
+Tag 0x02 is retired: v0.13 first gave it to `Pubkeys`, with 65 bytes a key and
+no parent fingerprint. It is never allocated again, and a reader treats it as
+any tag that it does not know. `OriginPathOverrides` takes the next tag (0x03).
 
 Each TLV body is a length-prefixed concatenation of records (per v0.11's
 LP4-ext TLV framing). Each record begins with a `key_index_width`-bit
@@ -75,7 +76,8 @@ errors); silently consuming trailing slack past the declared body length
 is forbidden, since it would corrupt the outer reader's cursor when
 parsing the next TLV. See §3.5 for the broader invariant.
 
-- `Pubkeys` value: 65 bytes = 32 chain code || 33 compressed pubkey.
+- `Pubkeys` value: 69 bytes = 4 parent fingerprint || 32 chain code ||
+  33 compressed pubkey.
 - `OriginPathOverrides` value: v0.11 `OriginPath` / `PathComponent` types
   (self-delimiting). Variable-length, hardened-or-not flagged BIP 32 path
   components. Emitted *only* when the encoded origin differs from the

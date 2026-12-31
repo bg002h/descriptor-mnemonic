@@ -199,7 +199,7 @@ fn seat_of(xpub: &Xpub, chains: &[DerivationPath], wildcard: Wildcard) -> KeyAtS
         path.into_iter().map(child).chain(last).collect()
     };
     KeyAtSteps::new(
-        crate::seat::compose::payload_of(xpub),
+        crate::seat::compose::payload_of(xpub).key,
         chains.iter().map(steps).collect(),
     )
     .with_own_number(u32::from(xpub.child_number))

@@ -15,13 +15,12 @@
 //! either is reported as itself.
 //!
 //! "xpub VALUE" is the chain code and the public point, NOT the 111-character
-//! serialisation. That distinction is the whole of r1 C3: md's `Pubkeys` TLV
-//! carries 65 bytes (chain code ‖ compressed point) and md-codec reconstructs
-//! a DEPTH-0 xpub from them, so a re-composed descriptor renders
-//! `xpub661MyMwAqRbc…` where the input had `xpub6DkFAXWQ2dHxq…` — measured
-//! 2026-08-30. Same spending key, same wallet, different string. An assertion
-//! on the strings would fail on a wallet that is provably identical, which is
-//! why the spec's relation is over values.
+//! serialisation (r1 C3): the spec's relation is over values. md's `Pubkeys`
+//! TLV holds each key's parent fingerprint, chain code and compressed point,
+//! and md-codec takes depth and child number from the origin, so a re-composed
+//! descriptor renders the input's xpub text where the card has both. A parent
+//! of `00000000` says "not known": same spending key, same wallet, different
+//! string.
 //!
 //! ## Why mk runs in the GENERATOR and not in this test
 //!

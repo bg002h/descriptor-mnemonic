@@ -64,9 +64,9 @@ fn warnings(stderr: &str) -> Vec<&str> {
 #[test]
 fn a_malleable_policy_that_anyone_can_spend_is_named() {
     let cards = [
-        "md1pcczussqyqfdssj55qdzjnxxmgqqqqqqtgpxqypax92ppegf4fm5uyhgzjfrywh7w87wq",
-        "md1pcczussxe2jkm2qw8y9854zj4nuxxz4r4an3n6gvxr96a5gqq6f2r64gmqkyz6wel8hzm",
-        "md1pcczussgpc2k7u94eg2taaqm5wh6639q4re32mxe2h2wtj7e3gdtgq7m7pstu478keh",
+        "md1plw7ussqyqfdssj55qdzjnxxmgqqqqqqtgpxqypaxd29qqqqqqqw2zd2ws9lzqlgh33k8xg",
+        "md1plw7uss8fcfw4j49dk5quwg20f299t8cvv928tm8r85scvxt4mgsqp5j5qaygf6l5u8p0uk",
+        "md1plw7ussfa25qu9t0wz6u59977sd68tadgjs23uc4dnv4t489e0vc5x45qqsux2ctfa8sydu",
     ];
     let want = format!(
         "warning: this card can be spent with NO key, NO secret and NO timelock: anyone who has \
@@ -95,9 +95,9 @@ fn assert_lines(name: &str, verb: &str, cards: &[&str], want: &[String]) {
 }
 
 const KEYED_MIXED: [&str; 3] = [
-    "md1pu8awqsqyq802gggqpsfjnxjjv6uqqqqpyrsqyqqyswqqqqqjq25zz22ws2aradu4puqu26d",
-    "md1pu8awqs9vsmnhy4s6wyay4pvyv5uq7qaull2q22c6f0gv7ywe2fplqzwpaxrpz9jsu0uj903",
-    "md1pu8awqsgt76esnw4xmrk8qe0yr02mhqrqxshncevms69k357he6px5mq45q49wr6xx5e9",
+    "md1p5p46ssqyq802gggqpsfjnxjjv6uqqqqpyrsqyqqyswqqqqqjq652qqqqqqqs3srq23fn4r78m",
+    "md1p5p46ss9ff6p2eph8wftp5uf6f2zcgefcpupmel75q5435j7seugaj5jr7qyc3e22yyh08unc0",
+    "md1p5p46ss2pax9ldvcfh2nd3mrsvhjph4dmspsrgteuvkdcdzmg60tuaqn2dsmftmj50ffqq6e",
 ];
 
 /// Height and time locks in one path of another branch: miniscript gives no
@@ -945,7 +945,10 @@ fn card(tree: &Node, keys: u8, xpubs: Option<&[Xpub]>) -> Vec<String> {
             out[32..].copy_from_slice(&x.public_key.serialize());
             out
         };
-        (0..keys).map(|i| (i, bytes(&x[usize::from(i)]))).collect()
+        (0..keys)
+            .map(|i| (i, bytes(&x[usize::from(i)])))
+            .map(|(i, k)| (i, md_codec::AccountKey::with_unknown_parent(k)))
+            .collect()
     });
     let paths = if keys == 1 {
         PathDeclPaths::Shared(origin(0))

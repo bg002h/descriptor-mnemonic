@@ -63,10 +63,11 @@ fn bytecode_prints_hex_and_lengths() {
 fn bytecode_prints_a_card_no_writer_would_make_today() {
     // wsh(or_b(pk(@0),pk(@1))) with keys (bh1126_md_invalid_miniscript_address).
     let mut d = md_codec::reassemble(&[
-        "md1pku5wscqypfdsssj5qqcyk9p2z7z883w6ptwrg3hc3tsf9m5rru59s2su80aw2q4wgdpapekkncksxzzd6p",
-        "md1pku5wsc9p875x67p5s3wem7sgluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e2xtkgx54676ke3",
-        "md1pku5wscflsdlkvt6f6cthyl98xtqcj3lluycagp8vv3nmlgam2ug04zw29zsq0u7st858y467n3k87pwtz7",
-        "md1pku5wsc0hq8kxupyjz229sgx620d93cwcs6he5skltczfzylx0ndtm9fdvtp6hyhaccwwf97wfnlcdxl",
+        "md1pc0hx3qqypfdsssj5qqcyk9p2z7z883w6ptwrg3hcnt3fqqqqqqpwaqcl9pvqrx2tzuya69nxu",
+        "md1pc0hx3q92rsal4egz4ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halwg5tq0967c9zxgg",
+        "md1pc0hx3q2lg0x6vnl4rdcjgnpya7k5edv487ph7e30f8tpwunu5cqqqqqpxtqcxh8vzq2fsuz8s",
+        "md1pc0hx3qvfgll7zvw5qnkxgeal5wa4wy86389z3gq870g9n6rjwuq7cmsyjgfghpqslxqhh5msk",
+        "md1pc0hx3qs5tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m3sa3yklxcg5uq00",
     ])
     .expect("reads");
     d.tlv.fingerprints = Some(vec![(0, [1, 2, 3, 4]), (1, [1, 2, 3, 4])]);

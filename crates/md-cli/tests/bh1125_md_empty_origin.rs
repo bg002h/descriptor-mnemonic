@@ -46,10 +46,7 @@ fn cards(stdout: &str) -> Vec<String> {
 fn legacy_keyed_elided_card() -> Vec<String> {
     let mut d = md_codec::decode::decode_md1_string(KEYLESS_WPKH).expect("decodes");
     let x = bitcoin::bip32::Xpub::from_str(K3).unwrap();
-    let mut payload = [0u8; 65];
-    payload[..32].copy_from_slice(x.chain_code.as_bytes());
-    payload[32..].copy_from_slice(&x.public_key.serialize());
-    d.tlv.pubkeys = Some(vec![(0, payload)]);
+    d.tlv.pubkeys = Some(vec![(0, md_codec::AccountKey::from_xpub(&x))]);
     d.tlv.fingerprints = Some(vec![(0, [0xaa, 0xbb, 0xcc, 0xdd])]);
     md_codec::chunk::split(&d).expect("mints")
 }
@@ -372,10 +369,11 @@ fn bip84_agrees_across_mint_verify_render_and_address_on_each_network() {
 
 /// MD-07 / N1: a card minted by md at 0d5380c4 (before the named-path coin change) with
 /// `--network signet --key @0=<TPUB> --path bip84` records `m/84'/0'/0'`. Fixture bytes below
-/// were produced by that binary.
+/// are that card in today's form: `md encode` with `--path "m/84'/0'/0'"` and
+/// `--accept-coin-type-mismatch`.
 const OLD_SIGNET_BIP84: [&str; 2] = [
-    "md1psze8sgqyq802gggqpsq25z995kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kjchhgwdcjva3n9g",
-    "md1psze8sg995kj62qs60ftfaywm7czcz5yu0ly5d5gq8dsv0hhg22v48rdkx56n34v4ws5m7hznv3ejrkk",
+    "md1pcgevsgqyq802gggqpsq652qsyqcqlfd95kj6tfd95kj6tfd95kj6tfd95kj6tfd95kj6tfv74gu29n6vka7d",
+    "md1pcgevsg995kj6tfd9qgd85457j8dlvpvp2zw8lj2x6yqrkcx8mm599x2n3kmr2dfc6k2hg9wgnjgcpx9rfz",
 ];
 
 #[test]

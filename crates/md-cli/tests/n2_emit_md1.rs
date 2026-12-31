@@ -7,13 +7,12 @@
 //!
 //! The converter cycle left S → keyed card ✗ because the only route to a
 //! keyed card ran through `md encode --key`, which admits an account-level
-//! xpub at depth 3 or 4 — and a descriptor composed from mk1 cards carries
-//! DEPTH-0 keys, because md's `Pubkeys` TLV holds 65 bytes (chain code ‖
-//! compressed point) and no depth field. `--emit md1` does not use that
-//! bridge and does not relax its rule: it mints from the SEATING RESULT,
-//! whose 65 bytes are exactly what a keyed card needs. Nothing is lost in the
-//! trip, and the primary row below measures that as byte-identity rather than
-//! asserting it.
+//! xpub at depth 3 or 4 — and a descriptor composed from mk1 cards then
+//! carried DEPTH-0 keys. `--emit md1` does not use that bridge and does not
+//! relax its rule: it mints from the SEATING RESULT, whose keys (parent
+//! fingerprint, chain code, compressed point) are exactly what a keyed card
+//! needs. Nothing is lost in the trip, and the primary row below measures that
+//! as byte-identity rather than asserting it.
 //!
 //! ## The oracle (SPEC N2 "Oracle", r1 I4)
 //!
@@ -704,4 +703,33 @@ fn n2_emit_md1_carries_the_legacy_p2sh_advisory_across() {
         "the F-A4 advisory did not carry across to --emit md1: {}",
         err_of(&o)
     );
+}
+
+/// A policy card without fingerprints, a key card without one for @0 and a key
+/// card with one for @1 (KEY 1 and KEY 2 of `pathological/keys.txt`).
+const NO_FP_POLICY: [&str; 1] = ["md1pg2tvyyy5jmpprj5qqcy8qpgfxxdfj86hyaj3"];
+const NO_FP_CARDS: [&str; 5] = [
+    "mk1pp54q7pqpgq7khyruczsfz9jrcw099ckhwsv0jskp2rsal4egz4ep5859p875x67p5s3wem7sgluxl3d2a3syx3m7halwz9paj8uekdy79yr",
+    "mk1pp54q7ppxlg0x6vnl4rdcjgnpya7k5edv487ph7e30f8tpwunu562s0vuqnx5mkpdh5ndrc",
+    "mk1ppz98jzqpcq7khyrueeutks2lcztpqyqsqygpqyqsqygrqyqsqyg9qyqsqyqfz9jrcld706hn9svfgll7zvw5qnkxgea7nrtm3vrxkgtm935",
+    "mk1ppz98jzp68w6hzragnj3g5qrl85zeape8wq0vdczfyy55tqsd5576trsa3p40nfpd7hsyjyf7vlx6hk2j6ckr4wf0m33ztdnllrk35t7mv7q",
+    "mk1ppz98jzzfustcpz5vffq34lgag",
+];
+
+/// `--emit md1` from a key card that states no master fingerprint warns, with
+/// the remedy of this command.
+#[test]
+fn emit_md1_without_a_fingerprint_warns() {
+    md().arg("descriptor")
+        .args(NO_FP_POLICY)
+        .arg("--from-mk1")
+        .args(NO_FP_CARDS)
+        .args(["--emit", "md1"])
+        .assert()
+        .success()
+        .stderr(predicates::str::contains(
+            "warning: this card states no master fingerprint for @0. A signing device finds its \
+             own key by it, so with this card alone no device can sign for @0. Before you engrave, \
+             use key cards that state it.\n",
+        ));
 }

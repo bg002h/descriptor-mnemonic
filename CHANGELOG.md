@@ -8,11 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `AccountKey`: one key of a card, its parent fingerprint and its 65 bytes of chain code and public key.
 - `authoring::AuthoringError::RepeatedBranch(u32)`: a new card is refused when one `<...>` of it holds a number twice, which BIP 389 forbids. Existing cards are still read.
 - `same_key`: the one rule on whether two keys of a wallet give one public key at the same chain and address index, at any steps and across depths. `KeyAtSteps::same_key_as` takes the keys of a descriptor too, `same_key_slots` a card. Test data judged by Bitcoin Core 31.1: `tests/fixtures/same_key/same_key_core.tsv`, the file of the SeedHammer fork.
 
 ### Changed
 
+- **A card with keys holds the parent fingerprint of each key**, so it gives back the signer's own xpub text (field `0x06`, 69 bytes a key; field `0x02` with 65 bytes is retired). A card made by an earlier release from keys does not read any more, and an earlier release refuses the new one and names the field. `00000000` says that the parent fingerprint was not known. The wallet tie, the template id, the `WalletPolicyId`, the coordinator verdicts and the addresses do not change. The API changes are in `MIGRATION.md`. A card may have at most 64 strings, so some wallets of about 29 keys or more, which fitted before, are refused.
+- `descriptor_route` compares every xpub whole, its parent fingerprint included.
 - **The encoder refuses a card when two of its keys give one public key at the same address**, whatever their steps (`Error::DuplicateKeySlots`, with a new text). Before, it compared only equal keys with equal steps, so `X/<0;5>/*` beside the key of `X/5` at `/*` passed. Different keys of one person pass, as before: accounts of one seed, and one key at `<0;1>` and at `<2;3>`. Existing cards are read.
 - 17 test vectors with keys (`keyed_wpkh`, `keyed_tr_keyonly`, 13 `keyed_compose_*` and the two `keyed_tr_liana_*` with recoveries) hold the account keys that stand at their paths, so that `md encode` makes every keyed vector. `keyed_wpkh` and `keyed_tr_keyonly` are now the wallets of BIP 84 and BIP 86, with their paths. A program that vendors these files takes them anew.
 - The format text says that a card does not name its network.
@@ -49,6 +52,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## md-cli [Unreleased]
 
 Next release: 0.29.0
+
+- **`md encode` with keys, and `md descriptor --emit md1`, put the parent fingerprint of each key on the card.** `md descriptor` then prints the xpubs of the signers character for character. Make the cards with keys again: this release does not read those of an earlier one.
+- A new card with keys that states no master fingerprint for a key gets a warning: a signing device finds its own key by it. On a card with keys the warning about fingerprints says to keep them.
+- A new card without keys that states no master fingerprints gets a note and no warning: that is right for a template that is used for many wallets.
+- `md decode --json` and `md inspect --json`: `tlv.parent_fingerprints`. `tlv.pubkeys` holds the same 65 bytes as before.
 
 ### Security
 

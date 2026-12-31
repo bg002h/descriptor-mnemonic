@@ -145,6 +145,9 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
              --fingerprint, pass the SAME values to verify. Do not re-mint without \
              them to make this pass -- that is a different wallet, and its keys may \
              not be seatable."
+        } else if let Some(only_parents) = only_parents_differ(&decoded, &expected) {
+            more = only_parents;
+            more.as_str()
         } else if decoded_bytes.len() == expected_bytes.len() && decoded_bits == expected_bits {
             // F-606: when only the CONTENT differs the message read
             // "expected 1447-bit payload, got 1447-bit (181 vs 181 bytes)" --
@@ -214,6 +217,41 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
         eprintln!("{line}");
     }
     Ok(0)
+}
+
+/// The hint for a card that differs from the command in nothing but the parent
+/// fingerprints of its keys.
+fn only_parents_differ(
+    card: &md_codec::Descriptor,
+    command: &md_codec::Descriptor,
+) -> Option<String> {
+    let (mut of_card, mut of_command) = (card.clone(), command.clone());
+    let mut lines = Vec::new();
+    for ((i, a), (_, b)) in of_card
+        .tlv
+        .pubkeys
+        .iter_mut()
+        .flatten()
+        .zip(of_command.tlv.pubkeys.iter_mut().flatten())
+    {
+        if a.parent_fingerprint != b.parent_fingerprint {
+            lines.push(format!(
+                "@{i} (card {}, command {})",
+                crate::format::text::hex(&a.parent_fingerprint),
+                crate::format::text::hex(&b.parent_fingerprint)
+            ));
+        }
+        a.parent_fingerprint = b.parent_fingerprint;
+    }
+    if lines.is_empty() || of_card != of_command {
+        return None;
+    }
+    Some(format!(
+        "\n      Only the parent fingerprint of a key differs: {}. The keys, the paths and the \
+         addresses are the same, the xpub text is not. 00000000 means that it was not known \
+         when the card was made.",
+        lines.join(", ")
+    ))
 }
 
 /// What the card holds and the command does not give, each with the way to give

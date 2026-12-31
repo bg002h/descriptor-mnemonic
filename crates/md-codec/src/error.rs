@@ -133,8 +133,11 @@ pub enum Error {
         n: usize,
     },
 
-    /// An unknown TLV entry whose tag is outside the reserved range 0x04..=0x1f.
-    #[error("unknown TLV tag 0x{tag:02x} is outside the reserved range 0x04..=0x1f")]
+    /// An entry of [`crate::tlv::TlvSection::unknown`] whose tag is that of a field
+    /// this release reads, or above 0x1f.
+    #[error(
+        "TLV tag 0x{tag:02x} can not stand for an unknown field: this release reads it, or it is above 0x1f"
+    )]
     TlvUnknownTagOutOfRange {
         /// The offending tag.
         tag: u8,
@@ -446,8 +449,8 @@ pub enum Error {
     },
 
     /// A `Pubkeys` TLV entry's 33-byte compressed-pubkey field (bytes
-    /// 32..65 of the 65-byte xpub payload) failed to parse as a valid
-    /// secp256k1 point. The 32-byte chain code prefix is unvalidated.
+    /// 36..69 of the entry) failed to parse as a valid secp256k1 point. The
+    /// parent fingerprint and the chain code before it are unvalidated.
     /// Per spec v0.13 §6.4.
     #[error("invalid xpub bytes for @{idx}: pubkey field is not a valid secp256k1 point")]
     InvalidXpubBytes {

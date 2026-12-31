@@ -23,7 +23,7 @@ use md_codec::decode::{decode_md1_string, decode_payload};
 use md_codec::encode::{Descriptor, encode_md1_string, encode_payload};
 use md_codec::origin_path::{OriginPath, PathComponent, PathDecl, PathDeclPaths};
 use md_codec::tag::Tag;
-use md_codec::tlv::TlvSection;
+use md_codec::tlv::{AccountKey, TlvSection};
 use md_codec::tree::{Body, InternalKey, Node};
 use md_codec::use_site_path::UseSitePath;
 
@@ -97,7 +97,7 @@ fn descriptor(n: u8, path: PathDecl, tree: Node, tlv: TlvSection) -> Descriptor 
 }
 
 /// The fixed valid-descriptor catalog. Mix of root tags + a wallet-policy
-/// (pubkeys-TLV) descriptor whose 65-byte-per-key payload guarantees a
+/// (pubkeys-TLV) descriptor whose 69-byte-per-key payload guarantees a
 /// multi-chunk split (> SINGLE_STRING_PAYLOAD_BIT_LIMIT = 320 bits).
 fn catalog() -> Vec<(&'static str, Descriptor)> {
     let mut out: Vec<(&'static str, Descriptor)> = Vec::new();
@@ -188,10 +188,13 @@ fn catalog() -> Vec<(&'static str, Descriptor)> {
         ),
     ));
 
-    // wsh(multi(2,@0,@1)) WALLET-POLICY (pubkeys TLV populated) — 2×65 bytes
+    // wsh(multi(2,@0,@1)) WALLET-POLICY (pubkeys TLV populated) — 2×69 bytes
     // of key material guarantees a multi-chunk split.
     let mut wp_tlv = TlvSection::new_empty();
-    wp_tlv.pubkeys = Some(vec![(0u8, make_xpub(0x11)), (1u8, make_xpub(0x22))]);
+    wp_tlv.pubkeys = Some(vec![
+        (0u8, AccountKey::with_unknown_parent(make_xpub(0x11))),
+        (1u8, AccountKey::with_unknown_parent(make_xpub(0x22))),
+    ]);
     out.push((
         "wsh_multi_wallet_policy_chunked",
         descriptor(

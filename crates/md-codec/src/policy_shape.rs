@@ -1283,7 +1283,7 @@ pub fn key_partition(d: &crate::encode::Descriptor) -> Vec<Vec<u8>> {
         |slot| {
             expanded
                 .get(slot as usize)
-                .and_then(|e| e.xpub.map(|xpub| (xpub, e.origin_path.clone())))
+                .and_then(|e| e.xpub.map(|xpub| (xpub.key, e.origin_path.clone())))
         },
         |(xpub, _origin): &([u8; 65], OriginPath)| *xpub == ABSENT_XPUB,
     )

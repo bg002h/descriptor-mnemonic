@@ -664,11 +664,13 @@ The ''length'' field gives the payload size in '''bits''' (not bytes). Entries a
 |-
 | <code>0x01</code> || <code>Fingerprints</code> || Sparse <code>(idx: kiw bits, fingerprint: 32 bits)</code> list. Master-key fingerprint for the listed <code>@N</code>, in BIP 32 byte order.
 |-
-| <code>0x02</code> || <code>Pubkeys</code> || Sparse <code>(idx: kiw bits, xpub: 520 bits)</code> list. xpub bytes are chain-code (32 bytes) followed by compressed pubkey (33 bytes). A non-empty <code>Pubkeys</code> entry promotes the descriptor to BIP 388 wallet-policy mode (xpubs are carried on the wire, not derived from origin paths).
+| <code>0x02</code> || ''retired'' || Held the account keys before <code>0x06</code>, without the parent fingerprint. It MUST NOT be allocated again; decoders treat it as any tag they do not know.
 |-
 | <code>0x03</code> || <code>OriginPathOverrides</code> || Sparse <code>(idx: kiw bits, origin-path-encoding: per §"origin-path-encoding")</code> list. Overrides the canonical origin path for the listed <code>@N</code> when the wrapper origin is non-canonical or undefined.
 |-
-| <code>0x04</code>–<code>0x1F</code> || ''reserved'' || Reserved for future TLV allocations. Decoders MUST refuse a card with a tag they do not know (<code>Error::UnknownTlv { tag }</code>), and encoders MUST NOT write one. A program that only shows a card MAY print the known part, and then MUST say that it does not know the field and MUST NOT report success.
+| <code>0x06</code> || <code>Pubkeys</code> || Sparse <code>(idx: kiw bits, account key: 552 bits)</code> list. An account key is the parent fingerprint (4 bytes), the chain code (32 bytes) and the compressed public key (33 bytes) of a BIP 32 extended public key. A parent fingerprint of <code>00000000</code> says that it is not known; a decoder MUST accept it, and an encoder that knows the parent fingerprint MUST write it. A decoder MUST NOT refuse a card for it: the parent key is not on the card. Where a decoder writes an extended public key of depth 0, because the card leaves the origin path out, it MUST write <code>00000000</code> there, as BIP 32 demands; the entry keeps its value for the case that the path becomes known. A non-empty <code>Pubkeys</code> entry promotes the descriptor to BIP 388 wallet-policy mode (the keys are carried on the wire, not derived from origin paths).
+|-
+| <code>0x04</code>, <code>0x05</code>, <code>0x07</code>–<code>0x1F</code> || ''reserved'' || Reserved for future TLV allocations. Decoders MUST refuse a card with a tag they do not know (<code>Error::UnknownTlv { tag }</code>), and encoders MUST NOT write one. A program that only shows a card MAY print the known part, and then MUST say that it does not know the field and MUST NOT report success.
 |}
 
 ''kiw'' (key-index width) is <code>⌈log₂(n)⌉</code> per §"Key references", identical to the tree's <code>key_index</code> field width. Sparse-TLV invariants (uniform across all four sparse TLVs):
@@ -679,7 +681,12 @@ The ''length'' field gives the payload size in '''bits''' (not bytes). Entries a
 
 =====Fingerprints — privacy=====
 
-The <code>Fingerprints</code> TLV (tag <code>0x01</code>) leaks which seeds match which <code>@N</code> placeholders. It is optional metadata; implementations SHOULD NOT emit it by default. Recovery tools MUST warn the user before including fingerprints, especially for solo-user single-seed wallets where the disclosure is unnecessary. Decoders that surface parsed fingerprints to the user MUST flag the data as privacy-sensitive.
+The <code>Fingerprints</code> TLV (tag <code>0x01</code>) leaks which seeds match which <code>@N</code> placeholders. It is optional metadata.
+
+* On a card '''without''' keys, implementations SHOULD NOT emit it by default: one such card can serve as the template of many wallets. A card for one wallet MAY carry it; then the card says which seed goes with which <code>@N</code>.
+* On a card '''with''' keys, implementations SHOULD emit it where it is known: a signing device finds its own key by its master fingerprint, so a card without it gives a wallet that can be watched but not signed for. An implementation SHOULD warn when it is missing or <code>00000000</code>.
+
+Tools MUST tell the user that a card will carry fingerprints. Decoders that surface parsed fingerprints to the user MUST flag the data as privacy-sensitive.
 
 When fingerprints are absent (the default), recovery tools match seeds to placeholders by trial derivation and xpub comparison, which is computationally trivial for typical wallets.
 
@@ -901,7 +908,7 @@ The engraved policy anchor is the '''<code>WalletPolicyId</code>''' — a 16-byt
 #* '''Resolve the origin path''': an explicit path verbatim, or — for an elided (depth-0) origin on a canonical wrapper — the canonical-origin table value (§"Elided origins and canonical-default paths"). This resolution is what makes the anchor stable across origin-elision.
 #* '''Record bytes''': into a fresh bit stream write <code>varint(origin_path_bit_len)</code> (LP4-ext varint, length in '''bits'''), then the origin-path bits MSB-first, then <code>varint(use_site_bit_len)</code>, then the use-site-path bits; finalize (single whole-byte pad).
 #* '''<code>presence_byte</code>''' <code>= (fp_present | (xpub_present << 1)) & 0b0000_0011</code> — bit 0 set iff a fingerprint is present for this <code>@N</code>, bit 1 set iff an xpub is present; bits 2–7 are reserved and MUST be 0.
-#* Append <code>presence_byte || record_bytes || fingerprint? || xpub?</code>, where <code>fingerprint</code> is 4 bytes and <code>xpub</code> is the 65-byte wire form (32-byte chain code || 33-byte compressed pubkey) when present.
+#* Append <code>presence_byte || record_bytes || fingerprint? || xpub?</code>, where <code>fingerprint</code> is 4 bytes and <code>xpub</code> is 65 bytes (32-byte chain code || 33-byte compressed pubkey) when present. The parent fingerprint of a <code>Pubkeys</code> entry does not enter.
 
 The anchor is therefore stable across origin- and use-site-path elision, and '''presence-significant''' on the fingerprint and xpub axes: two cards carrying the same template + paths but a different set of concrete xpubs (or fingerprints) produce different anchors, and a template-only card differs from the same wallet with concrete cosigner xpubs.
 
@@ -918,7 +925,7 @@ The single <code>WalletPolicyId</code> anchor spans both levels of specificity b
 * '''Template-level''' — a Template Card carrying no concrete xpubs (no <code>Pubkeys</code> TLV). Its <code>WalletPolicyId</code> identifies the wallet ''template + path layout'': the BIP 388 script structure plus the per-<code>@N</code> origin paths. Two wallets with the same template and path layout but different concrete cosigner xpubs share this template-level anchor.
 * '''Instance-level''' — a card that also carries concrete xpubs. The 65-byte xpub bytes fold into the preimage, so the <code>WalletPolicyId</code> now distinguishes wallet ''instances'': two wallets are distinct even if they share a template and path layout, as long as their cosigner xpub sets differ.
 
-There is '''no''' separate on-card "Wallet Instance ID" value and no separate hash domain: the per-instance identity is the same <code>WalletPolicyId</code>, computed over a preimage that includes the xpubs when they are present. The wire carries only the 65-byte (chain-code || compressed-pubkey) xpub entries of TLV <code>0x02</code>; the full 78-byte BIP 32 extended-key serialization is '''not''' reconstructible from card data (the parent fingerprint and depth are not on the wire), so any identity computation MUST use the 65-byte wire form, as the preimage above does.
+There is '''no''' separate on-card "Wallet Instance ID" value and no separate hash domain: the per-instance identity is the same <code>WalletPolicyId</code>, computed over a preimage that includes the xpubs when they are present. The <code>Pubkeys</code> TLV (<code>0x06</code>) carries the parent fingerprint, the chain code and the public key of each key; depth and child number follow from the origin path, and the version bytes from the network, which the user names. So the 78-byte BIP 32 serialization can be rebuilt from the card, except that the parent fingerprint may be stated as not known (<code>00000000</code>). An identity computation MUST NOT use the parent fingerprint: it uses the 65 bytes of chain code and public key, as the preimage above does, so that one wallet has one identity whether or not the parent fingerprint was known.
 
 '''Path-divergence injectivity.''' Two policies with the same script template but different per-cosigner origin paths (e.g. one cosigner on BIP 48 account 0' vs account 1') hash to different <code>WalletPolicyId</code>s, because the per-<code>@N</code> origin bits are part of the preimage — they are different wallet shapes. (Historical note: MD versions ≤ 0.9 lossily flattened divergent per-<code>@N</code> paths to a single shared path and so collided such wallets; the per-<code>@N</code> origin encoding of v0.10+ closed that. See §"Backwards Compatibility".)
 
@@ -974,7 +981,7 @@ Conformant decoders MUST distinguish the following structurally-defined error ca
 |-
 | <code>TlvOrderingViolation { prev, current }</code> || TLV entries in non-ascending tag order.
 |-
-| <code>TlvUnknownTagOutOfRange { tag }</code> || An unknown TLV entry's tag is outside the reserved range 0x04–0x1F (encoder refuses before writing).
+| <code>TlvUnknownTagOutOfRange { tag }</code> || An unknown TLV entry's tag is that of a field the encoder knows, or above 0x1F (encoder refuses before writing).
 |-
 | <code>UnknownTlv { tag }</code> || md1 field 0x&lt;hh&gt; is not one this release reads
 |-
@@ -1002,7 +1009,7 @@ Beyond the structural errors above, a conformant decoder enforces the following 
 |-
 | <code>MissingExplicitOrigin { idx }</code> || A non-canonical wrapper (§"Elided origins and canonical-default paths") with an elided (depth-0) origin for some <code>@N</code> and no explicit origin supplied via the path declaration or an <code>OriginPathOverrides</code> entry.
 |-
-| <code>InvalidXpubBytes { idx }</code> || A <code>Pubkeys</code> TLV entry whose 33-byte compressed-pubkey field (bytes 32..65) does not parse as a valid secp256k1 point. (The 32-byte chain-code prefix is unvalidated.)
+| <code>InvalidXpubBytes { idx }</code> || A <code>Pubkeys</code> TLV entry whose 33-byte compressed-pubkey field (bytes 36..69) does not parse as a valid secp256k1 point. (The parent fingerprint and the chain code are unvalidated.)
 |-
 | <code>OverrideOrderViolation { prev, current }</code> || Sparse-TLV <code>(idx, …)</code> entries not in strictly-ascending <code>idx</code> order.
 |-
@@ -1093,7 +1100,7 @@ This design choice means: (a) MD does not invent a new bytecode for descriptors 
 
 The placeholder framing has three advantages over inline keys:
 
-# '''Compactness.''' Each <code>@i</code> reference encodes as an inline <code>key_index</code> field of just <code>kiw = ⌈log₂(n)⌉</code> bits (0–5 bits for up to 32 keys, §"Key references"), versus the ~65-byte on-wire xpub an inline key would need. For a 6-key policy this saves hundreds of bytes of bytecode — the difference between fitting one engraved plate and fitting many.
+# '''Compactness.''' Each <code>@i</code> reference encodes as an inline <code>key_index</code> field of just <code>kiw = ⌈log₂(n)⌉</code> bits (0–5 bits for up to 32 keys, §"Key references"), versus the 69-byte on-wire account key an inline key would need. For a 6-key policy this saves hundreds of bytes of bytecode — the difference between fitting one engraved plate and fitting many.
 # '''Separation of structure from key material.''' The Template Card contains zero key material in v0; it can be backed up independently of seeds and xpub cards. Loss or compromise of a Template Card does not compromise key secrecy.
 # '''Standard alignment.''' BIP 388 already defines the placeholder framing for hardware-signer wallet-policy registration. Aligning MD's bytecode with BIP 388's framing minimizes work for wallets that already produce BIP 388 wallet policies.
 

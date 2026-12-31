@@ -3,9 +3,8 @@
 //!
 //! `md decompose --emit commands` prints a mint route only after running that
 //! route's own encode in process, re-deriving the descriptor from what it
-//! minted and comparing it with the input descriptor under normalisation N
-//! (every extended key's parent fingerprint set to `00000000`; a card does not
-//! carry it and md renders it as zero).
+//! minted and comparing it with the input descriptor, every field of every
+//! extended key included.
 
 use super::Decomposition;
 use super::walk::Occurrence;
@@ -13,10 +12,8 @@ use crate::cmd::encode::{descriptor_for_mint, mint_md1_cards};
 use crate::error::CliError;
 use crate::parse::template::{PlaceholderOccurrence, lex_placeholders};
 use bitcoin::Network;
-use bitcoin::bip32::{DerivationPath, Fingerprint};
-use miniscript::Translator;
+use bitcoin::bip32::DerivationPath;
 use miniscript::descriptor::{Descriptor as MsDescriptor, DescriptorPublicKey};
-use std::convert::Infallible;
 use std::str::FromStr;
 
 // ─── 2.0 the template check ─────────────────────────────────────────────────
@@ -94,65 +91,15 @@ pub fn template_refusal(template: &str, occ: &[Occurrence]) -> Option<String> {
     }
 }
 
-// ─── normalisation N and the comparison ─────────────────────────────────────
-
-struct ZeroParent;
-
-impl Translator<DescriptorPublicKey> for ZeroParent {
-    type TargetPk = DescriptorPublicKey;
-    type Error = Infallible;
-
-    fn pk(&mut self, pk: &DescriptorPublicKey) -> Result<DescriptorPublicKey, Infallible> {
-        let mut pk = pk.clone();
-        match &mut pk {
-            DescriptorPublicKey::XPub(x) => x.xkey.parent_fingerprint = Fingerprint::default(),
-            DescriptorPublicKey::MultiXPub(m) => {
-                m.xkey.parent_fingerprint = Fingerprint::default();
-            }
-            DescriptorPublicKey::Single(_) => {}
-        }
-        Ok(pk)
-    }
-    fn sha256(
-        &mut self,
-        h: &bitcoin::hashes::sha256::Hash,
-    ) -> Result<bitcoin::hashes::sha256::Hash, Infallible> {
-        Ok(*h)
-    }
-    fn hash256(
-        &mut self,
-        h: &miniscript::hash256::Hash,
-    ) -> Result<miniscript::hash256::Hash, Infallible> {
-        Ok(*h)
-    }
-    fn ripemd160(
-        &mut self,
-        h: &bitcoin::hashes::ripemd160::Hash,
-    ) -> Result<bitcoin::hashes::ripemd160::Hash, Infallible> {
-        Ok(*h)
-    }
-    fn hash160(
-        &mut self,
-        h: &bitcoin::hashes::hash160::Hash,
-    ) -> Result<bitcoin::hashes::hash160::Hash, Infallible> {
-        Ok(*h)
-    }
-}
-
-/// The Display of a descriptor with every key's parent fingerprint zeroed.
-fn normalised(d: &MsDescriptor<DescriptorPublicKey>) -> Result<String, String> {
-    d.translate_pk(&mut ZeroParent)
-        .map(|n| n.to_string())
-        .map_err(|_| "internal error: could not normalise the descriptor".to_string())
-}
+// ─── the comparison ─────────────────────────────────────────────────────────
 
 const DIFFERS: &str = "the wallet it mints is not this descriptor";
 
-/// Compare the rendered wallet with the decompose input under N.
+/// Compare the rendered wallet with the decompose input.
 fn same_wallet(rendered: &MsDescriptor<DescriptorPublicKey>, input: &str) -> Result<(), String> {
     let input = MsDescriptor::<DescriptorPublicKey>::from_str(input)
         .map_err(|e| format!("internal error: the input descriptor did not re-parse: {e}"))?;
-    if normalised(rendered)? == normalised(&input)? {
+    if rendered.to_string() == input.to_string() {
         Ok(())
     } else {
         Err(DIFFERS.to_string())

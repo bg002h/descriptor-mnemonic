@@ -475,7 +475,7 @@ fn stdio_r67_replaced_line_after_chunk_set_id() {
     assert_stdout_is(
         "R67",
         0,
-        "chunk-set-id: 0x3859d\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\nmd: replaced o.txt\n",
+        "chunk-set-id: 0x1479f\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Keep them on a card that holds the keys: a signing device finds its own key by its fingerprint.\nmd: replaced o.txt\n",
     );
 }
 

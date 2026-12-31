@@ -185,10 +185,10 @@ fn w2_no_command_is_printed_where_none_would_run() {
     // made it, of `wsh(sortedmulti(2,@0/48'/0'/0'/2'/0/<0;1>/*,@1/48'/0'/0'/2'/0/<0;1>/*))`
     // with K48A and K48B.
     let five = [
-        "md1p73ykqcqyptdsssjsyqqcy8ppg4cyja6p372zc9gwrh7h9q2hyxs7s5yl6smtcxjzqxenqz5kvpdzwr",
-        "md1p73ykqc9wem7sgluxl3d2a3syx3m7halwd7s7d5e8l2xm3y3xzfmadfj6e20ur0anqyggjw8f9ykc0x",
-        "md1p73ykqcgh5n4shwf72w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2atslhvj6kt76c6p2",
-        "md1p73ykqcdt4w4sxxuyc4t8kynygzv460k442aq2ewhrcvrgczgr8lec9l4a82a6pu0qrp9s40ysqyx36",
+        "md1pj2vhqcqyptdsssjsyqqcy8ppf4c5sqqqqqqhwsv0jskp2rsal4egz4ep5859p875x67qmhgqm8npkvyd9",
+        "md1pj2vhqcy6gghvalgy07r0ck4wcczrgalt7lhxlg0x6vnl4rdcjgnpya7k5edv487ph7eslwc3epv6h3aws",
+        "md1pj2vhqcgh5n4shwf72vqqqqqq4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w4czvqxxnkn8zv0v",
+        "md1pj2vhqcdt4w46h2crrwzv24nmzfjypx2a8m264ws9vht3uxp5vpypnluuzl67n4waq78sc8u8hlajgmx52",
     ]
     .join("\n");
     // A card from before md filled the path: it records none.
@@ -197,7 +197,10 @@ fn w2_no_command_is_printed_where_none_would_run() {
     let mut payload = [0u8; 65];
     payload[..32].copy_from_slice(x.chain_code.as_bytes());
     payload[32..].copy_from_slice(&x.public_key.serialize());
-    old.tlv.pubkeys = Some(vec![(0, payload)]);
+    old.tlv.pubkeys = Some(vec![(
+        0,
+        md_codec::AccountKey::with_unknown_parent(payload),
+    )]);
     let old = md_codec::chunk::split(&old).unwrap().join("\n");
 
     for card in [five, old] {
@@ -477,7 +480,10 @@ fn w7_a_verb_that_shows_a_wallet_names_the_real_wait_and_goes_on() {
         let mut payload = [0u8; 65];
         payload[..32].copy_from_slice(x.chain_code.as_bytes());
         payload[32..].copy_from_slice(&x.public_key.serialize());
-        keyed.tlv.pubkeys = Some(vec![(0, payload)]);
+        keyed.tlv.pubkeys = Some(vec![(
+            0,
+            md_codec::AccountKey::with_unknown_parent(payload),
+        )]);
         let keyed = md_codec::chunk::split(&keyed).unwrap().join("\n");
         for verb in ["address", "descriptor"] {
             let o = md_card(&[verb], &keyed);
@@ -920,6 +926,7 @@ fn keyed_card(template: &str, keys: &[bitcoin::bip32::Xpub], fps: &[(u8, [u8; 4]
                 payload[32..].copy_from_slice(&x.public_key.serialize());
                 (u8::try_from(i).unwrap(), payload)
             })
+            .map(|(i, k)| (i, md_codec::AccountKey::with_unknown_parent(k)))
             .collect(),
     );
     d.tlv.fingerprints = (!fps.is_empty()).then(|| fps.to_vec());

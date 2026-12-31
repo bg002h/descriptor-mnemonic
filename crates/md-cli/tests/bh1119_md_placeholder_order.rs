@@ -125,7 +125,7 @@ fn e5_c2_keyed() {
     assert_eq!(a, b);
     assert_eq!(
         a.lines().next().unwrap(),
-        "md1peew2pqq9pfds3cu5jmprsj5pgtqscy9qtrsqrqhs3eutks2h83w6pg2uzfnsk89qgxe5zgsq6"
+        "md1psl46pqq9pfds3cu5jmprsj5pgtqscy9qtrsqrqhs3eutks2h83w6pg6u2g4jewvylgkjshkcytpt"
     );
     let chunks: Vec<&str> = a.split_whitespace().collect();
     let mut dargs = vec!["decode"];

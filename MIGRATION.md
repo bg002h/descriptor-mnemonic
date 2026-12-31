@@ -2,6 +2,25 @@
 
 Migration steps for upgrading between major releases of `md-codec` (formerly `wdm-codec`).
 
+## Unreleased: account keys with their parent fingerprint [BREAKING]
+
+- **Cards with keys have a new form.** The keys are in field `0x06`, 69 bytes
+  each (parent fingerprint, chain code, public key), and no longer in field
+  `0x02` (65 bytes). The two forms do not read each other: each program refuses
+  the other's card and names the field. Cards without keys do not change. A
+  card may have at most 64 strings, so some wallets of about 29 keys or more,
+  which fitted before, are refused.
+- `TlvSection::pubkeys` is `Option<Vec<(u8, AccountKey)>>` and
+  `ExpandedKey::xpub` is `Option<AccountKey>`; both held `[u8; 65]`. The 65
+  bytes are `AccountKey::key`. `authoring::pack_account_key` gives an
+  `AccountKey`. Make one with `AccountKey::from_xpub(&xpub)`, or with
+  `AccountKey::with_unknown_parent(bytes)` where only the 65 bytes are known.
+- Compare keys by `.key`, not by the whole `AccountKey`: a parent fingerprint
+  of `00000000` says "not known" and not "another key".
+- Rendered xpubs state the parent fingerprint of the card.
+  `Md1EncodingId` and the chunk set id of a card with keys change; the template
+  id, the `WalletPolicyId`, the wallet tie and the addresses do not.
+
 ## md-codec v0.48.x → v0.49.1 + md-cli v0.21.x → v0.23.0 [BREAKING]
 
 Collected from the [`CHANGELOG.md`](CHANGELOG.md) entries of md-codec 0.49.0 to
@@ -145,7 +164,7 @@ it. See the CHANGELOG for the full text.
   but produced a malleable policy that `md encode` and Bitcoin Core refused.
 - **Rendered xpubs carry the depth and child number of their origin** (0.44.0):
   `to_miniscript` output strings change; addresses, wallet ids and wire bytes do
-  not. The parent fingerprint is still `00000000` (a card cannot carry it).
+  not. The parent fingerprint is still `00000000` (cards could not carry it then).
 - **An all-zero master fingerprint means "absent"** (0.44.1) in the
   origin/key consistency check.
 - **`encode_payload` refuses a payload the decoder would refuse** (0.48.7), and

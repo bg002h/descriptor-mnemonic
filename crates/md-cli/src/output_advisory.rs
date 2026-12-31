@@ -171,7 +171,12 @@ pub fn emit_fingerprint_privacy_note<W: Write>(
     if d.tlv.fingerprints.as_deref().unwrap_or_default().is_empty() {
         return;
     }
-    let line = if minting {
+    let line = if minting && d.is_wallet_policy() {
+        "warning: this card will carry master-key fingerprints. A fingerprint identifies \
+         the seed behind a key and links the card to that seed's other wallets: anyone who \
+         reads the card learns it. Keep them on a card that holds the keys: a signing \
+         device finds its own key by its fingerprint."
+    } else if minting {
         "warning: this card will carry master-key fingerprints. A fingerprint identifies \
          the seed behind a key and links the card to that seed's other wallets: anyone who \
          reads the card learns it. Leave the fingerprints out if you do not need them to \
@@ -181,6 +186,33 @@ pub fn emit_fingerprint_privacy_note<W: Write>(
          seed behind a key and links this card to that seed's other wallets."
     };
     let _ = writeln!(stderr, "{line}");
+}
+
+/// A new keyed card that states no master fingerprint for some of its keys
+/// (`00000000` says that it is not known). `remedy` is the sentence that says
+/// how to give it to the command at hand. stderr only.
+pub fn emit_no_fingerprint_warning<W: Write>(
+    d: &md_codec::encode::Descriptor,
+    remedy: &str,
+    stderr: &mut W,
+) {
+    if !d.is_wallet_policy() {
+        return;
+    }
+    let stated = d.tlv.fingerprints.as_deref().unwrap_or_default();
+    let without: Vec<String> = (0..d.n)
+        .filter(|i| !stated.iter().any(|(j, fp)| j == i && *fp != [0; 4]))
+        .map(|i| format!("@{i}"))
+        .collect();
+    if without.is_empty() {
+        return;
+    }
+    let _ = writeln!(
+        stderr,
+        "warning: this card states no master fingerprint for {0}. A signing device finds its own \
+         key by it, so with this card alone no device can sign for {0}. {remedy}",
+        without.join(", ")
+    );
 }
 
 /// Bug hunt 2026-11-25 md#1 (Brian's ruling): the slots of a KEYED card that
@@ -226,8 +258,9 @@ pub fn fingerprints_without_an_origin(d: &md_codec::encode::Descriptor) -> Vec<(
     let missing = keyed_slots_without_origin(d);
     let keys = d.tlv.pubkeys.as_deref().unwrap_or_default();
     let is_own = |i: u8, fp: [u8; 4]| {
-        keys.iter()
-            .any(|(j, key)| *j == i && hash160::Hash::hash(&key[32..]).to_byte_array()[..4] == fp)
+        keys.iter().any(|(j, key)| {
+            *j == i && hash160::Hash::hash(&key.key[32..]).to_byte_array()[..4] == fp
+        })
     };
     d.tlv
         .fingerprints

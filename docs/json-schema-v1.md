@@ -224,7 +224,8 @@ Mirrors `tree::Body` variants under the v0.30 wire format:
 |---|---|
 | `use_site_path_overrides` | `[(u8, JsonUseSitePath), ...]` or `null` |
 | `fingerprints` | `[(u8, hex8), ...]` or `null` |
-| `pubkeys` | `[(u8, hex130), ...]` or `null` |
+| `pubkeys` | `[(u8, hex130), ...]` or `null`: chain code, then public key |
+| `parent_fingerprints` | `[(u8, hex8), ...]` or `null`, one for each entry of `pubkeys`: the parent fingerprint of the key's xpub, `00000000` when it was not known |
 | `origin_path_overrides` | `[(u8, "m/..."), ...]` or `null` |
 | `unknown` | `[(u8, hex, u32), ...]` — `(tag, payload-hex, bit-length)` tuples for forward-compat round-trip |
 

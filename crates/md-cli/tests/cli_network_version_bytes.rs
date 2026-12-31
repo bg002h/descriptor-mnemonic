@@ -39,14 +39,9 @@ const REAL_IK: &str =
 const WSH: &str =
     "wsh(or_d(multi(2,@0/<0;1>/*,@1/<0;1>/*,@2/<0;1>/*),and_v(v:pkh(@3/<0;1>/*),older(26280))))";
 
-/// D-2's expected regtest output, pinned. Derived OUTSIDE md: the leaves are
-/// the report's buggy `xpub6DXu…` strings with their version bytes swapped to
-/// `043587CF` (engrave's `e2e-live-site-wallets/regtest/kofn-liana.descriptor.txt`
-/// through md-codec's `tests/fixtures/network/derive.py`); the internal key
-/// was already `tpub` there. Parent fingerprints stay `00000000` (md1 cannot
-/// carry them), so the leaves differ from `regtest/keys.txt` only in that
-/// field — the key and chain code are the input's (asserted below).
-const D2_EXPECTED: &str = "tr(tpubD6NzVbkrYhZ4Xj2FFF4p6kScAaid4Q3ohdGkAitrmrQhVqhN3U3NETELvixX9h63jqpxTLtcLE2uvrSpXXyg6J6NZVHQ44xijAp9AYkMHEb/<0;1>/*,{multi_a(2,[73c5da0a/48'/1'/0'/3']tpubDDuXvjq5jan2H1XzhCfB9Xn93hswxh267HxrvA9d8ZChMxiMiwjuQXUuwWByCQssdtjUTi6JHtN3mQrw6kZnZ7qEBKyuJjnZoQCSmEvP4sg/<0;1>/*,[b8688df1/48'/1'/0'/3']tpubDDuXvjq5jan2GChxDL12YM5dRiwjb2Vvw5HTE8zk3QJJ9xNwTFbtahk2R7eTumsHeCiHgHsEgb7f2YSncmtZqXBBx1Wc4qaPKnEV7K5xhtJ/<0;1>/*,[28645006/48'/1'/0'/3']tpubDDuXvjq5jan2FTEMh2M4aJQJMaZqzHLB2KmVCZFFHPVj4jM6qhjMpsnYwbnq1PcCv8sugBdA2ivdWo8kpq2tfUYxcigXvoSbWd5BeuhSGZe/<0;1>/*),and_v(v:pk([73c5da0a/48'/1'/1'/3']tpubDDuXvjq5jan2GK3yLymq11WnC6NkTNgDnv4fLQv415FaMTy1kVGyACP3bYxLHANaTZFfZ1ZBebG4DGPKu9At6uoKSf12uy7oEP7fpTHxoJv/<0;1>/*),older(26280))})#cxm3rd99";
+/// D-2's expected regtest output, pinned: the leaves are the input keys,
+/// character for character, and the internal key is Liana's.
+const D2_EXPECTED: &str = "tr(tpubD6NzVbkrYhZ4Xj2FFF4p6kScAaid4Q3ohdGkAitrmrQhVqhN3U3NETELvixX9h63jqpxTLtcLE2uvrSpXXyg6J6NZVHQ44xijAp9AYkMHEb/<0;1>/*,{multi_a(2,[73c5da0a/48'/1'/0'/3']tpubDFH9dgzveyD94P86sEzUzWtd2wxFkUoK78rSBqSWyXNuFq46dy4HbPTEZEP4fbSY4L5Vb2LFnm23JeGQppq5SPcPDNuHZU3JQwMSFXLdudh/<0;1>/*,[b8688df1/48'/1'/0'/3']tpubDEfobrrtptRTd4Qp6K7RtkNC9GZTdyWPwrXBnPEiu9o5gbcFpscfHbhghiNuBBRuq9RfiN3nwNkLs3E2nRwnFmwKq6NPAbVa6btM8iMjsW6/<0;1>/*,[28645006/48'/1'/0'/3']tpubDEwqCvJxKwKWXeYgVhaoUCFf5QtViLFofqBLuTnjAd5CwmK8NoKbxnkYP2ba1YD9vjT8i5o1iod8RgzKtVaRjTfApksx1Cwt6FCKtTED2V8/<0;1>/*),and_v(v:pk([73c5da0a/48'/1'/1'/3']tpubDEYM1BmQ5rp2QyHNpbpDxS4FyPkU8EmSeSaTeAdZkkNVxJUjfi5AwTFkmGU85DnoH4T8Mi73XTuLSAvPyzh5oe3gBvjppL192MR69n9xrnU/<0;1>/*),older(26280))})#c0qjkwyv";
 
 fn descriptor(template: &str, network: &str, extra: &[&str]) -> String {
     let mut c = md();

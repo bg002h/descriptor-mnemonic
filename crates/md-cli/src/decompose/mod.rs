@@ -299,14 +299,17 @@ fn check_no_repeated_key(
     occ: &[Occurrence],
     liana_internal_key: Option<&str>,
 ) -> Result<(), CliError> {
-    let mut groups: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+    // One key is one key, whatever parent fingerprint its xpubs state.
+    let mut groups: BTreeMap<_, Vec<usize>> = BTreeMap::new();
     for (n, o) in occ.iter().enumerate() {
-        groups.entry(o.xpub.to_string()).or_default().push(n);
+        let key = (o.xpub.chain_code, o.xpub.public_key);
+        groups.entry(key).or_default().push(n);
     }
-    for (xpub, idxs) in &groups {
+    for idxs in groups.values() {
         if idxs.len() < 2 {
             continue;
         }
+        let xpub = occ[idxs[0]].xpub.to_string();
         let short = format!("{}…{}", &xpub[..12], &xpub[xpub.len() - 8..]);
 
         if let Some(ik) = liana_internal_key {
@@ -338,10 +341,9 @@ fn check_no_repeated_key(
                 )));
             }
         }
-        let records: Vec<&str> = idxs.iter().map(|i| occ[*i].record.as_str()).collect();
-        let distinct: std::collections::BTreeSet<&str> = records.iter().copied().collect();
+        let origin = &occ[idxs[0]].origin;
 
-        if distinct.len() > 1 {
+        if idxs.iter().any(|i| occ[*i].origin != *origin) {
             // The pairwise-distinctness rule — the key information vector's
             // elements must be pairwise distinct.
             let where_ = idxs

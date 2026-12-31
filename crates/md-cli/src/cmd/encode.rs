@@ -239,6 +239,11 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
             true,
             &mut std::io::stderr(),
         );
+        crate::output_advisory::emit_no_fingerprint_warning(
+            &descriptor,
+            FINGERPRINT_REMEDY,
+            &mut std::io::stderr(),
+        );
         // bh-md-I1 (R4): `--json --out FILE` writes FILE too, with exactly the
         // bytes the text branch writes, after every fallible step above and
         // before the JSON is printed.
@@ -333,6 +338,11 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
         true,
         &mut std::io::stderr(),
     );
+    crate::output_advisory::emit_no_fingerprint_warning(
+        &descriptor,
+        FINGERPRINT_REMEDY,
+        &mut std::io::stderr(),
+    );
     match args.out_file {
         Some(p) => crate::cmd::write_artifact(p, &body)?,
         None => print!("{body}"),
@@ -374,7 +384,7 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
 /// Bug hunt 2026-11-25 md#2: refuse to mint a keyed card whose `--key` xpub
 /// header provably contradicts the origin the card declares for that slot.
 ///
-/// An md1 card carries a key's chain code and point only (65 bytes); its depth
+/// An md1 card carries a key's parent fingerprint, chain code and point; its depth
 /// and child number are not on the wire, and a restore (`md descriptor`)
 /// REBUILDS both from the declared origin. A key whose own header says it was
 /// derived elsewhere therefore restores as a different xpub string, under an
@@ -743,8 +753,8 @@ pub(crate) fn refuse_unrestorable_card(descriptor: &Descriptor) -> Result<(), Cl
                 hardened.join(" and ")
             )));
         }
-        for (i, payload) in descriptor.tlv.pubkeys.as_deref().unwrap_or_default() {
-            if payload[..32].iter().all(|b| *b == 0) {
+        for (i, entry) in descriptor.tlv.pubkeys.as_deref().unwrap_or_default() {
+            if entry.key[..32].iter().all(|b| *b == 0) {
                 return Err(CliError::Unsupported(format!(
                     "the key at @{i} has an all-zero chain code: it is one fixed key (this is \
                      how a WIF key is written as an extended key), not an HD account key, and \
@@ -800,6 +810,10 @@ pub(crate) fn emit_legacy_p2sh_advisory<W: std::io::Write>(tree: &Node, stderr: 
         );
     }
 }
+
+/// How `md encode` is given a master fingerprint.
+const FINGERPRINT_REMEDY: &str = "Before you engrave, pass --fingerprint @N=HEX for each (8 hex \
+     digits, shown by the signing device).";
 
 /// P1.2 (pathless/dead-card partial-decode): emit a loud stderr advisory
 /// when the FINAL descriptor (`--path` already applied) still carries an
@@ -920,6 +934,21 @@ fn emit_unseatable_template_advisory<W: std::io::Write>(
         }
     }
     if collisions.is_empty() {
+        let without: Vec<String> = expanded
+            .iter()
+            .filter(|e| e.fingerprint.is_none())
+            .map(|e| format!("@{}", e.idx))
+            .collect();
+        if without.len() > 1 {
+            let _ = writeln!(
+                stderr,
+                "note: this keyless card states no master fingerprint for {}, so it does not say \
+                 which seed goes with those keys. That is right for a template that is used for many \
+                 wallets. For one wallet, pass --fingerprint @N=HEX for each key, or keep its mk1 \
+                 key cards.",
+                without.join(", ")
+            );
+        }
         return;
     }
     collisions.sort_by_key(|(_, idxs)| idxs[0]);
@@ -968,8 +997,8 @@ fn emit_unseatable_template_advisory<W: std::io::Write>(
     };
     let _ = writeln!(
         stderr,
-        "warning: this keyless template's slots cannot be told apart \u{2014} {detail}. \
-         Restoring seats one key card per slot by matching the slot's declared origin \
+        "note: this keyless template's slots cannot be told apart \u{2014} {detail}. That is right \
+         for a template that is used for many wallets. For one wallet: restoring seats one key card per slot by matching the slot's declared origin \
          (and its fingerprint, when declared), so a card here matches several slots and \
          a device that will not guess must refuse the whole set. {remedy}"
     );
@@ -1105,6 +1134,7 @@ mod tests {
 
     fn key_at_depth(i: u8, depth: u8) -> ParsedKey {
         ParsedKey {
+            parent_fingerprint: [0; 4],
             i,
             depth,
             child_number: 0,

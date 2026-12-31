@@ -249,8 +249,8 @@ fn c1_a_key_at_its_own_path_is_silent() {
 #[test]
 fn c1_an_older_card_with_a_step_below_its_key_is_read_with_a_warning() {
     let old = [
-        "md1pm5rysgqyqf02guqqqz4qs0yvyqm7unqky8dq6dydk5gkxuy6vgks62pcmhndssvu2x23qf889cyjewp",
-        "md1pm5rysg8kxqwxyqac3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysks693mcjl276rpq",
+        "md1pl3tvsgqyqf02guqqqx4zsqqqqqqrerpqxlhyc93pmgxnfrd4z93hpxnz95xjswxaumvyrg0mf2uhpydxss",
+        "md1pl3tvsgyu28mrq8rzqwugura78ajxxdldjw7qcremsslu7lf938j7ezz82nnyqgp84zgtg56c9964fmjxpf",
     ];
     let says = "ends in a step without a hardening mark: @0 m/84'/1'/0'/0.";
     for verb in ["address", "descriptor", "decode", "inspect", "bytecode"] {

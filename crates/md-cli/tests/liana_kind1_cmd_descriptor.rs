@@ -75,7 +75,16 @@ fn kind1_descriptor() -> Descriptor {
     // shared component is "explicit" regardless of `tr()`'s non-canonical
     // shape here.
     let mut tlv = TlvSection::new_empty();
-    tlv.pubkeys = Some(vec![(0u8, test_xpub_bytes(1)), (1u8, test_xpub_bytes(2))]);
+    tlv.pubkeys = Some(vec![
+        (
+            0u8,
+            md_codec::AccountKey::with_unknown_parent(test_xpub_bytes(1)),
+        ),
+        (
+            1u8,
+            md_codec::AccountKey::with_unknown_parent(test_xpub_bytes(2)),
+        ),
+    ]);
     Descriptor {
         n: 2,
         path_decl: PathDecl {

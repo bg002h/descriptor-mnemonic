@@ -223,8 +223,8 @@ fn matching_depth_origin_is_silent() {
     );
     assert_eq!(
         stdout,
-        "md1pn6rtqgqyq802gggqpsq25zpa5j7pjz3xsqg36v06mlwfqhe20akwwlr0zzv3jyt0y57spsc4laxfv8ufn\n\
-         md1pn6rtqgxrg3fpjqmhfjgslnc8l2tgsm48jncdtjhdntlrpdzts0m7yyamj2fsul05h5he5h24swwgvd4\n"
+        "md1pe23mqgqyq802gggqpsq652q4t099j0dyhsvs5f5qzywnr7klmjg972nldnnhcmcsnyv3zmcdszlz5m9a4e5n\n\
+         md1pe23mqg9984p5g5seqdm5eyg0eurl495gd6nefux4etke4l3sk39c8alzzwae9ycw0h6t6vxfqhfkf0j7du\n"
     );
 }
 

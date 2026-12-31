@@ -127,7 +127,7 @@ fn o2_failed_overwrite_keeps_previous_file_descriptor_emit_md1() {
     let o = run(fsize(in_dir(d.path(), &args), 8));
     assert_eq!(rc(&o), 32);
     let want = format!(
-        "chunk-set-id: 0x7cbe6\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Leave the fingerprints out if you do not need them to tell slots apart.\n{}",
+        "chunk-set-id: 0xa0066\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Keep them on a card that holds the keys: a signing device finds its own key by its fingerprint.\n{}",
         err27(&dd)
     );
     assert_eq!(se(&o), want);

@@ -34,13 +34,14 @@ const PLAIN: &str = "md1pqpm6j8pqqxqqn59f2l6ztspjm";
 const UNKNOWN: &str = "md1pqpm6j8pqqxqz9sg2vsrdu5ptfqxpqw8";
 /// The same template with the public key, two chunks.
 const KEYED: [&str; 2] = [
-    "md1pud2ksgqyq802guyqqcq92pq7gcgphaexpvgw6p56gmdg3vdcf5c3dp55r3h0xmpqec5g8jav59yw0j75d",
-    "md1pud2ksg8mrq8rzqwugura78ajxxdldjw7qcremsslu7lf938j7ezz82nnyqgp84zgtgadc45le7u6uxr",
+    "md1pu0y3qgqyq802guyqqcqd29qqqqqqq8jxzqdlwfstzrksdxjxm2ytrwzdxytgd9qudmekcgyqzydaf9k5xzle",
+    "md1pu0y3qgxw9ra3sr33q8wywp7lr7errxlke80qvpuacg07005jcne0v3pr4fejqyqn63y95kv3wxr9ujetdg",
 ];
 /// `KEYED` with the same unknown field.
-const KEYED_UNKNOWN: [&str; 2] = [
-    "md1pe8v2sgqyq802guyqqcq92pq7gcgphaexpvgw6p56gmdg3vdcf5c3dp55r3h0xmpqec50kxqnnaa0ydrt6f5l",
-    "md1pe8v2sgywxyqac3c8mu0myvvm7myaups8nhpplea7jtz09ajyyw48xgqsz02ysks3vzznymddwr6pj03e28",
+const KEYED_UNKNOWN: [&str; 3] = [
+    "md1pccm3qsqyq802guyqqcqgkppfjd29qqqqqqq8jxzqdlwfstzrksdqsfhutz0cz58wl",
+    "md1pccm3qs8frd4z93hpxnz95xjswxaumvyr8z37ccpccsrhz8ql03lgtjfg92pkwf9pw",
+    "md1pccm3qs2gcehakfmcrq08wzrlnmayky7tmygga2wvspqy75fpdqvukzfeskey8x3",
 ];
 fn template_args(xpub_key: bool) -> Vec<String> {
     let mut a = vec![
