@@ -53,6 +53,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Next release: 0.29.0
 
+- Remove a repeated period from the decompose compatibility note.
+
 - Choose the retry advice for manual seating by the number of possible assignments without the directives, even with seven or more cards.
 
 - When a Taproot spend path needs no signature, experimental encoding warns that `mnemonic restore` refuses the policy.

@@ -590,8 +590,10 @@ pub fn decompose(raw: &[String], network: Network) -> Result<Decomposition, CliE
     // operator can still act, rather than letting them discover it when
     // `md encode` refuses the template decompose just printed.
     if let Err(e) = crate::parse::template::parse_template(&template, &[], &[]) {
+        let reason = e.to_string();
+        let reason = reason.trim_end_matches('.');
         notes.push(format!(
-            "`md encode` may not accept this template as printed: {e}. The decomposition itself \
+            "`md encode` may not accept this template as printed: {reason}. The decomposition itself \
              is sound — md's own template surface is narrower than BIP 388's."
         ));
     }
@@ -677,6 +679,22 @@ mod tests {
         for flag in ["--network testnet", "--network signet", "--network regtest"] {
             assert!(err.contains(flag), "{flag}: {err}");
         }
+    }
+
+    #[test]
+    fn sigless_decomposition_note_has_one_period() {
+        let hash = "a8".repeat(32);
+        let d = format!(
+            "wsh(or_d(pk([73c5da0a/84'/1'/0']{TPUB}/<0;1>/*),and_v(v:sha256({hash}),after(1383520))))"
+        );
+        let out = decompose(&[d], Network::Signet).unwrap();
+        assert!(
+            out.notes
+                .iter()
+                .any(|n| n.contains("resource limit violations. The decomposition")),
+            "{:?}",
+            out.notes
+        );
     }
 
     #[test]
