@@ -126,7 +126,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
     // the B2 address go to stderr.
     let mut seating_notes: Vec<String> = Vec::new();
     let mut seated = None;
-    let mut filled = Vec::new();
+    let filled;
     let descriptor = if args.from_mk1.is_empty() {
         if !args.seats.is_empty() {
             return Err(CliError::Seat(
@@ -135,7 +135,7 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
                     .into(),
             ));
         }
-        build_descriptor(&DescriptorInput {
+        let (descriptor, shown) = crate::cmd::build::build_with_origins(&DescriptorInput {
             experimental: args.experimental,
             phrases: args.phrases,
             template: args.template,
@@ -144,7 +144,9 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
             path: args.path,
             network: args.network,
             cmd: "descriptor",
-        })?
+        })?;
+        filled = shown;
+        descriptor
     } else {
         let seating = crate::seat::run(&crate::seat::SeatingRequest {
             phrases: args.phrases,
@@ -379,7 +381,11 @@ pub fn run(args: DescriptorArgs<'_>) -> Result<u8, CliError> {
         if let Some(f) = crate::origin_notes::filled_json(
             &descriptor,
             &filled,
-            crate::origin_notes::SEATING_REMEDY,
+            if args.template.is_some() {
+                "if the key was derived elsewhere, give its own path with --key '@N=[<8 hex>/<path>]<xpub>' and omit --path"
+            } else {
+                crate::origin_notes::SEATING_REMEDY
+            },
         ) {
             v["filled_origins"] = f;
         }

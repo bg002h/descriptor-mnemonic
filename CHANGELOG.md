@@ -53,6 +53,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Next release: 0.29.0
 
+- `md descriptor --template --json` names implicit standard paths in `filled_origins` for keys with fingerprints, matching the warning.
+
 - A refusal for a path without a key explains which checks still apply with `--experimental`, including timelock mixing.
 
 - **`md encode` with keys, and `md descriptor --emit md1`, put the parent fingerprint of each key on the card.** `md descriptor` then prints the xpubs of the signers character for character. Make the cards with keys again: this release does not read those of an earlier one.

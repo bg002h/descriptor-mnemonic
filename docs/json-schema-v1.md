@@ -146,7 +146,7 @@ Example:
 | `network` | string — `"mainnet"`/`"testnet"`/`"signet"`/`"regtest"` |
 | `chain` | u32, or `null` for the default multipath `<0;1>` form (`--chain N` / `--change` set it) |
 | `descriptor` | string — the concrete output descriptor with its BIP-380 `#checksum` |
-| `filled_origins` | array of `FilledOrigin`, or ABSENT, as in `address --json` |
+| `filled_origins` | array of `FilledOrigin`, or ABSENT, as in `address --json` or when a template key with a fingerprint received a standard path |
 
 ### `repair --json`
 The same object as `mnemonic repair --json`; it has no `schema`.
