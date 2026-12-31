@@ -472,16 +472,7 @@ fn origin_command(d: &Descriptor, rendered: &str, args: &DescriptorArgs<'_>) -> 
         }) else {
             return false;
         };
-        let Ok(again_slots) = md_codec::canonicalize::expand_per_at_n(&again) else {
-            return false;
-        };
-        again.tree == d.tree
-            && again_slots.len() == slots.len()
-            && again_slots.iter().zip(&slots).all(|(a, b)| {
-                a.origin_path == b.origin_path
-                    && a.use_site_path == b.use_site_path
-                    && a.xpub == b.xpub
-            })
+        same_origin_wallet(d, &slots, &again)
             && (args.allow_invalid_miniscript || md_codec::policy_shape::policy_type_checks(&again))
     };
     let experimental = [false, true].into_iter().find(|&e| builds(e))?;
@@ -505,6 +496,31 @@ fn origin_command(d: &Descriptor, rendered: &str, args: &DescriptorArgs<'_>) -> 
     }
     command.push_str(&format!(" --network {}", args.network_str));
     Some(command)
+}
+
+fn same_origin_wallet(
+    d: &Descriptor,
+    slots: &[md_codec::canonicalize::ExpandedKey],
+    again: &Descriptor,
+) -> bool {
+    let Ok(again_slots) = md_codec::canonicalize::expand_per_at_n(again) else {
+        return false;
+    };
+    again.tree == d.tree
+        && again_slots.len() == slots.len()
+        && again_slots.iter().zip(slots).all(|(a, b)| {
+            a.origin_path == b.origin_path && a.use_site_path == b.use_site_path && a.xpub == b.xpub
+        })
+}
+
+#[test]
+fn origin_command_requires_the_same_tree_even_with_identical_slots() {
+    let parse = |s| crate::parse::template::parse_template(s, &[], &[]).unwrap();
+    let original = parse("wsh(and_v(v:pk(@0/48'/1'/0'/2'/<0;1>/*),older(10)))");
+    let changed = parse("wsh(and_v(v:pk(@0/48'/1'/0'/2'/<0;1>/*),older(11)))");
+    let slots = md_codec::canonicalize::expand_per_at_n(&original).unwrap();
+    assert!(same_origin_wallet(&original, &slots, &original));
+    assert!(!same_origin_wallet(&original, &slots, &changed));
 }
 
 /// R3 — resolve `--verify-against`'s argument into a `Descriptor`. An
