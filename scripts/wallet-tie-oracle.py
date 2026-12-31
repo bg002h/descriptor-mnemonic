@@ -408,6 +408,7 @@ def verdict(shape, places, strings, cards, accept, seats=(), hrp="tb"):
         at = [j for j, c in enumerate(cards) if c.name == name]
         if not at: return "--seat refused", 2, [f"{no}--seat @{i}: ~"], None
         if at[0] not in fits[i]: return "--seat refused", 2, [f"{no}--seat @{i}: card {cards[at[0]].label} cannot sit~"], None
+    unpinned = fits.copy()
     for i, name in pinned.items(): fits[i] = [j for j, c in enumerate(cards) if c.name == name]
     if n > p:
         first_at = lambda c: min(strings.index(s) for x in cards if x.id == c.id for s in x.strings); given = sorted(cards, key=first_at)
@@ -431,7 +432,7 @@ def verdict(shape, places, strings, cards, accept, seats=(), hrp="tb"):
         if len(hit) > 1 or (not hit and len(set(ties.values())) > 1 and accept): return "orders, not decided", 2, [unclear], None
         if hit: seated = [s for s in seated if ties[s] in hit]
         elif len(set(ties.values())) > 1:
-            return "V2 several orders", 2, [f"{no}in none of the {len(orders)} orders in which they fit do the keys make a wallet that a key card names: {'; '.join(c.names for c in cards)}. {seated_end(cards, V2_ORDERS_SEAT) if seats else V2_ORDERS}"], None
+            return "V2 several orders", 2, [f"{no}in none of the {len(orders)} orders in which they fit do the keys make a wallet that a key card names: {'; '.join(c.names for c in cards)}. {seated_end(unpinned, V2_ORDERS_SEAT) if seats else V2_ORDERS}"], None
         decided = "V5 "
     else: decided = ""
     s = seated[0]; T = tie(s); say = [c for c in cards if T in c.ties]; one = n == p == 1
@@ -445,7 +446,7 @@ def verdict(shape, places, strings, cards, accept, seats=(), hrp="tb"):
     if named:                                                                  # V2
         facts = f"the keys make wallet {T}, and no key card names it: {'; '.join(c.names for c in cards)}. "
         if accept: return "V2 accepted", 0, ["warning: " + facts + "Accepted by --accept-tie-mismatch. Compare the first two addresses with ones you know before you trust it."] + old, s
-        return "V2", 2, [no + facts + (seated_end(cards, V2_SEAT) if seats else V2_END)], None
+        return "V2", 2, [no + facts + (seated_end(unpinned, V2_SEAT) if seats else V2_END)], None
     return "V3", 0, ["warning: the key card names no wallet, so nothing shows that it belongs to this policy. Compare the first two addresses with ones you know before you trust it." if one else
                      "warning: no key card names its wallet, so nothing shows that these keys belong together. Compare the first two addresses with ones you know before you trust it."] + old, s
 
@@ -460,9 +461,10 @@ V2_ORDERS_SEAT = SEATED + "If you know which place each card has, say it for eve
 V2_SEAT_MANY = "Check for a card of another wallet and check each place against your records. With more than 720 possible orders md needs --seat. Give each known place with --seat. Only if you know that every card belongs in its place, add --accept-tie-mismatch. Compare the first two addresses before you trust it."
 
 
-def seated_end(cards, usual):
-    """seven or more cards may have more than 720 orders without --seat"""
-    return usual if len(cards) <= 6 else V2_SEAT_MANY
+def seated_end(unpinned, usual):
+    """Check for a 721st assignment without the manual seats."""
+    orders = matchings(unpinned, len(unpinned))
+    return usual if next(itertools.islice(orders, 720, None), None) is None else V2_SEAT_MANY
 
 
 def matchings(fits, n):

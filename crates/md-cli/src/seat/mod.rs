@@ -238,7 +238,7 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
                 return Err(disposition::no_order_named(
                     orders,
                     &cards,
-                    !req.seats.is_empty(),
+                    (!req.seats.is_empty()).then_some(decls.as_slice()),
                 ));
             }
             matching::Outcome::NoPerfectMatching => {
@@ -259,7 +259,7 @@ pub fn run(req: &SeatingRequest<'_>) -> Result<Seating, CliError> {
         &cards,
         req.network,
         req.accept_tie_mismatch,
-        !req.seats.is_empty(),
+        (!req.seats.is_empty()).then_some(decls.as_slice()),
     )?);
     // bh1125-r1-m4: every path md fills in is named.
     notes.extend(crate::origin_notes::filled_in_seating_line(

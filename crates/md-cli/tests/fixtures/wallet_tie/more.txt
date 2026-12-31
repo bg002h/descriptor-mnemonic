@@ -1291,7 +1291,7 @@ seat @2=15950
 seat @5=a8a11
 seat @1=863af
 exit 2
-line md: seating refused: the keys make wallet e7ca1d42, and no key card names it: 15950 names ed40b91e; 19413 names ed40b91e; 5a8aa names ed40b91e; 64204 names ed40b91e; 6fa70 names ed40b91e; 863af names ed40b91e; a8a11 names ed40b91e. Check for a card of another wallet and check each place against your records. With more than 720 possible orders md needs --seat. Give each known place with --seat. Only if you know that every card belongs in its place, add --accept-tie-mismatch. Compare the first two addresses before you trust it.
+line md: seating refused: the keys make wallet e7ca1d42, and no key card names it: 15950 names ed40b91e; 19413 names ed40b91e; 5a8aa names ed40b91e; 64204 names ed40b91e; 6fa70 names ed40b91e; 863af names ed40b91e; a8a11 names ed40b91e. A card of another wallet may be among them, or --seat puts a card in the wrong place: leave --seat out, and md takes the order that a key card names, if there is one. If you know that these keys belong together and that each card is in its place, add --accept-tie-mismatch, and compare the first two addresses before you trust it.
 
 set 58: tap: one too many; X1
 template tr(UNSPENDABLE(liana),{{pk(@0/48'/1'/0'/3'/<0;1>/*),and_v(v:multi_a(2,@1/48'/1'/0'/3'/<0;1>/*,@2/48'/1'/0'/3'/<0;1>/*),older(144))},{and_v(v:multi_a(1,@3/48'/1'/0'/3'/<0;1>/*,@4/48'/1'/0'/3'/<0;1>/*),after(900000)),pk(@5/48'/1'/0'/3'/<0;1>/*)}})
