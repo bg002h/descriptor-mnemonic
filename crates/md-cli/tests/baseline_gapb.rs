@@ -232,3 +232,24 @@ fn check_over_non_key_reaches_the_mint_refusal() {
         );
     }
 }
+
+#[test]
+fn mixed_locks_do_not_get_an_experimental_promise() {
+    let tpl = "wsh(or_i(pk(@0/<0;1>/*),and_v(v:after(100),after(500000001))))";
+    let (_, err, code) = md(&["encode", "--network", "signet", "--path", "bip48", tpl]);
+    assert_eq!(code, 8, "{err}");
+    assert!(err.contains("needs no key"), "{err}");
+    assert!(!err.contains("pass --experimental here"), "{err}");
+    assert!(err.contains("timelock mixing"), "{err}");
+    let (_, err, code) = md(&[
+        "encode",
+        "--network",
+        "signet",
+        "--experimental",
+        "--path",
+        "bip48",
+        tpl,
+    ]);
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("heightlock and timelock"), "{err}");
+}

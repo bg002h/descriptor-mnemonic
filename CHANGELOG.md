@@ -53,6 +53,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Next release: 0.29.0
 
+- A refusal for a path without a key explains which checks still apply with `--experimental`, including timelock mixing.
+
 - **`md encode` with keys, and `md descriptor --emit md1`, put the parent fingerprint of each key on the card.** `md descriptor` then prints the xpubs of the signers character for character. Make the cards with keys again: this release does not read those of an earlier one.
 - A new card with keys that states no master fingerprint for a key gets a warning: a signing device finds its own key by it. On a card with keys the warning about fingerprints says to keep them.
 - A new card without keys that states no master fingerprints gets a note and no warning: that is right for a template that is used for many wallets.

@@ -3121,10 +3121,10 @@ pub fn parse_template_ext(
                 // The signature rule is the one `--experimental` relaxes; say so,
                 // the way `md compose` does, instead of only the library's line.
                 let hint = if e.to_string().contains("require a signature") {
-                    " -- a spend path that needs no key. `md compose` refuses the same shape \
-                     without --experimental; pass --experimental here to encode it as \
-                     EXPERIMENTAL (that path opens with no key, on a preimage or a timelock it \
-                     names; the warning --experimental prints says which)"
+                    " -- a spend path that needs no key. Anyone who can meet its conditions can \
+                     spend by that path. --experimental relaxes only the signature rule. It \
+                     still rejects timelock mixing, malleability, repeated keys and resource \
+                     limit violations."
                 } else {
                     ""
                 };
