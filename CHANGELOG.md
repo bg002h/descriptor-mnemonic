@@ -62,6 +62,7 @@ Next release: 0.29.0
 
 ### Added
 
+- `md` reads key cards (`mk1`) whose path is in the short form. Earlier releases refuse such a card.
 - One argument can hold a whole card (`md address "$(cat card.txt)"`): each word that begins with `md1` begins a string.
 - `md encode` notes a path without a key that ends in a step without a hardening mark (`wpkh(@0/84'/1'/0'/0/*)`): the key to give later is the one at the end of the path. `md decompose --emit commands` notes that its `mk encode` line needs mk 0.24.0.
 - `md shape-key -` reads the strings from standard input.
@@ -76,6 +77,7 @@ Next release: 0.29.0
 
 ### Changed
 
+- Refused now: an `mk1` card with a path or a number written in more bytes than it needs, a string without content, or a key that breaks a BIP 32 rule. `mk` and `mnemonic` never made one.
 - **The names of `--path` follow the script.** `bip48` is `m/48'/c'/0'/1'` for `sh(wsh(...))` (BIP 48; it was `2'`) and `2'` for `wsh(...)`. A name whose BIP does not cover the script is refused, with the standard path of the script. Names are read in any case. `md verify` names the path that an earlier md wrote.
 - `<0;0>`, one number twice in a `<...>`, is refused where a card is made (exit 2). Existing cards are read.
 - The slot number of `--key` and `--fingerprint` is digits alone (`@0`, not `@+0` or `@00`), and so is a hex `--path`.
