@@ -116,6 +116,12 @@ fn pair_refusal(n: usize) -> CliError {
 /// descriptor PAIR, and neither is reported as a checksum problem — the
 /// F-420 class SPEC P3 names.
 pub fn resolve_input(raw: &[String]) -> Result<String, CliError> {
+    // Bound work before JSON detection, checksum and descriptor parsing.
+    if raw.iter().any(|s| s.len() > 65536) {
+        return Err(CliError::Input(
+            "decompose: descriptor exceeds 65536 bytes".into(),
+        ));
+    }
     if raw.iter().any(|s| looks_like_json(s)) {
         return Err(json_refusal());
     }

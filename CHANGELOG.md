@@ -53,6 +53,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Next release: 0.29.0
 
+- Limit each decompose input to 65536 bytes before parsing, quote the export hint, and count digit-pair suffixes conservatively.
+
 - Explain multiline input files and use singular units for a one-block wait.
 
 - Show template slots in nested type errors, suggest apostrophes for hardened origins and omit out-of-range child values from key errors.

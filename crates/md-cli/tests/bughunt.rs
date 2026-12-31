@@ -404,3 +404,12 @@ fn encode_explains_multiline_file() {
         .failure()
         .stderr(predicates::str::contains("file has multiple lines"));
 }
+
+#[test]
+fn oversized_descriptor_stops_before_parsing() {
+    md().args(["decompose", "--in", "-"])
+        .write_stdin("x".repeat(65537))
+        .assert()
+        .code(2)
+        .stderr(predicates::str::contains("65536 bytes"));
+}

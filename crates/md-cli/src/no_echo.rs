@@ -163,6 +163,13 @@ const MAX_LIST_WEIGHT: usize = 80;
 /// What a number word can carry, in bits, under any encoding: 11 (a BIP-39
 /// word index) or 4 per character (a hex digit), whichever is larger.
 fn weight(w: &str) -> usize {
+    // Two digits and a suffix can carry more than twelve bits.
+    if w.len() == 3
+        && w.as_bytes()[..2].iter().all(u8::is_ascii_digit)
+        && w.as_bytes()[2].is_ascii_alphabetic()
+    {
+        return 13;
+    }
     (4 * w.chars().count()).max(11)
 }
 
@@ -1003,4 +1010,9 @@ mod tests {
         let m = format!("decompose: unrecognized name '{}'", p.to_uppercase());
         assert_eq!(scrub(&m, &a), "decompose: unrecognized name '(not echoed)'");
     }
+}
+
+#[test]
+fn digit_pair_with_letter_needs_thirteen_bits() {
+    assert!(weight("99z") >= 13);
 }
