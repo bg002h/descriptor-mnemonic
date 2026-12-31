@@ -149,6 +149,12 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
                     crate::keyless_advisory::Verb::Encode
                 )
             );
+            if matches!(&descriptor.tree.body, Body::Tr { .. }) {
+                eprintln!(
+                    "warning: mnemonic restore refuses this Taproot policy because a path needs \
+                     no signature. Do not fund a wallet that depends on that restore method."
+                );
+            }
         } else {
             eprintln!(
                 "note: --experimental was not needed for this descriptor. Every spend path \
