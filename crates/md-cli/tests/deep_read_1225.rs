@@ -456,6 +456,9 @@ fn w7_a_verb_that_shows_a_wallet_names_the_real_wait_and_goes_on() {
         for verb in ["address", "descriptor"] {
             let o = md(&[verb, "--template", &t, "--key", &key]);
             let what = format!("{verb} older({n})");
+            if shown == Some(NONE) {
+                assert!(o.stderr.contains(&format!("older({n})")), "{}", o.stderr);
+            }
             match shown {
                 Some(says) => {
                     assert_eq!(o.code, 0, "{what}: {}", o.stderr);

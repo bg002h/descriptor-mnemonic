@@ -252,3 +252,36 @@ fn descriptor_template_reports_only_implicit_origins_in_json() {
         assert!(!o.stdout.contains("filled_origins"));
     }
 }
+
+#[test]
+fn template_path_refusals_describe_the_actual_input() {
+    for verb in ["address", "descriptor"] {
+        let args = [
+            verb,
+            "--template",
+            "wpkh(@0/<0;1>/*)",
+            "--network",
+            "signet",
+            "--key",
+        ];
+        let a = format!("@0={KA}");
+        let b = format!("@0={KB}");
+        let mut explicit = args.to_vec();
+        explicit.extend([&a, "--path", "m/84/1/0"]);
+        let out = md(&explicit);
+        assert_eq!(out.code, 2);
+        assert!(out.stderr.contains("shell"), "{}", out.stderr);
+        if verb == "address" {
+            continue;
+        }
+        let mut implicit = args.to_vec();
+        implicit.extend([&b, "--fingerprint", "@0=12345678"]);
+        let out = md(&implicit);
+        assert_eq!(out.code, 2);
+        assert!(
+            out.stderr.contains("standard") && !out.stderr.contains("on the card"),
+            "{}",
+            out.stderr
+        );
+    }
+}

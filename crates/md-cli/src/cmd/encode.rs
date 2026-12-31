@@ -144,10 +144,7 @@ pub fn run(args: EncodeArgs<'_>) -> Result<u8, CliError> {
             // — the operator's memory and this line are the only trace.
             eprintln!(
                 "{}",
-                crate::keyless_advisory::render_keyless_warning(
-                    args.template,
-                    crate::keyless_advisory::Verb::Encode
-                )
+                crate::keyless_advisory::render_keyless_warning(args.template)
             );
             if matches!(&descriptor.tree.body, Body::Tr { .. }) {
                 eprintln!(
@@ -483,8 +480,8 @@ pub(crate) fn refuse_key_origin_contradiction(
                 return Err(CliError::BadXpub {
                     i: key.i,
                     why: format!(
-                        "no origin was given for @{i}, so md would write this shape's standard \
-                         origin `{origin}` on the card, but the key's own header (depth \
+                        "no origin was given for @{i}, so md would use this shape's standard \
+                         origin `{origin}`, but the key's own header (depth \
                          {depth}, child number {child}) says it was not derived there. A keyed \
                          card records each key's origin, and md will not record or confirm one \
                          the key contradicts. Write the path this key was derived at in the \
@@ -907,7 +904,7 @@ fn emit_unseatable_template_advisory<W: std::io::Write>(
         by_path
             .entry(path)
             .or_default()
-            .push((e.idx, e.fingerprint));
+            .push((e.idx, e.fingerprint.filter(|fp| *fp != [0; 4])));
     }
 
     let mut collisions: Vec<(String, Vec<u8>)> = Vec::new();
@@ -942,10 +939,10 @@ fn emit_unseatable_template_advisory<W: std::io::Write>(
     if collisions.is_empty() {
         let without: Vec<String> = expanded
             .iter()
-            .filter(|e| e.fingerprint.is_none())
+            .filter(|e| e.fingerprint.is_none_or(|fp| fp == [0; 4]))
             .map(|e| format!("@{}", e.idx))
             .collect();
-        if without.len() > 1 {
+        if !without.is_empty() && expanded.len() > 1 {
             let _ = writeln!(
                 stderr,
                 "note: this keyless card states no master fingerprint for {}, so it does not say \

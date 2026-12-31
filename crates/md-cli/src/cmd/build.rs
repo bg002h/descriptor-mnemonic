@@ -356,7 +356,15 @@ pub(super) fn build_with_origins(
             .filter(|k| !filled.contains(&k.i) || has_fp(k.i))
             .cloned()
             .collect();
-        crate::cmd::encode::refuse_key_origin_contradiction(&descriptor, &judged, &filled)?;
+        if let Err(error) =
+            crate::cmd::encode::refuse_key_origin_contradiction(&descriptor, &judged, &filled)
+        {
+            if let Some(path) = args.path {
+                let parsed = crate::parse::path::parse_path(path, template, args.network)?;
+                crate::parse::path::refuse_lost_marks(&parsed)?;
+            }
+            return Err(error);
+        }
         // `--path m` puts the key at the master itself. The descriptor would
         // print it anew as a key of depth 0, which no wallet exported.
         if args.path.is_some() {

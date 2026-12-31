@@ -838,7 +838,12 @@ fn claimed(policy: &str, line: &str, c: Chain) -> bool {
                 bits != 0 || !said[after.len() + end.len()..].starts_with(PART),
                 "{line}"
             );
-            if after == format!("{wait} blocks after each coin confirms") {
+            if after
+                == format!(
+                    "{wait} {} after each coin confirms",
+                    if wait == 1 { "block" } else { "blocks" }
+                )
+            {
                 c.blocks >= wait
             } else {
                 assert_eq!(after, format!("{wait} seconds after each coin confirms"));
