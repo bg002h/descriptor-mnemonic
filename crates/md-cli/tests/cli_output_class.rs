@@ -7,6 +7,9 @@
 #[allow(dead_code)]
 #[path = "../src/output_advisory.rs"]
 mod output_advisory;
+#[allow(dead_code)]
+#[path = "../src/wallet_notes.rs"]
+mod wallet_notes;
 
 use assert_cmd::Command;
 use std::process::Command as StdCommand;

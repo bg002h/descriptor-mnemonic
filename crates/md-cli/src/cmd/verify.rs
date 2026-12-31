@@ -193,6 +193,12 @@ pub fn run(args: VerifyArgs<'_>) -> Result<u8, CliError> {
             decoded_bytes.len()
         )));
     }
+    crate::output_advisory::emit_wallet_notes(
+        &decoded.tree,
+        args.network != bitcoin::Network::Bitcoin,
+        crate::wallet_notes::Verb::Shows,
+        &mut std::io::stderr(),
+    );
     println!("OK");
     let keyed: Vec<u8> = parsed_keys.iter().map(|k| k.i).collect();
     for line in crate::coin_type::keyed_slot_mismatches(&expected, &keyed, args.network)

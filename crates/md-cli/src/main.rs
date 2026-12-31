@@ -25,6 +25,7 @@ mod output_advisory;
 mod parse;
 mod process_hardening;
 mod seat;
+mod wallet_notes;
 
 use clap::{CommandFactory, Parser, Subcommand};
 use std::io::Write;
@@ -342,7 +343,10 @@ enum Command {
         /// One spend path in listed order: `<k>of<n>[,older=N|older=Nu|after=H|after=Tt][,<hash>=HEX][,unsorted]`
         /// or `keyless,<hash>=HEX[,older=..|after=..]`, where `<hash>` is one of
         /// `sha256`/`hash256` (64 hex) or `ripemd160`/`hash160` (40 hex), at most
-        /// one per path. Repeatable. Mutually exclusive with --scheme.
+        /// one per path. A hash is that of a secret of exactly 32 bytes; `ms hashlock`
+        /// makes one. after=H is a block height and after=Tt a Unix time: the
+        /// moment the lock opens, not a number of blocks to wait. Repeatable.
+        /// Mutually exclusive with --scheme.
         // `--path` is the old spelling, kept as a hidden alias (the origin path is `--path` on every other md verb).
         #[arg(long = "spend-path", alias = "path", value_name = "SPEND_PATH", action = clap::ArgAction::Append)]
         paths: Vec<String>,
@@ -351,6 +355,7 @@ enum Command {
         /// `kofn-recovery,2of3,older=26280`. Mutually exclusive with --spend-path.
         /// For decaying-multisig, `older1` locks the FIRST (primary) tier and
         /// `older2` the second -- the primary tier does not spend immediately.
+        /// A hash is that of a secret of exactly 32 bytes; `ms hashlock` makes one.
         // `--preset` is the old spelling, kept as a hidden alias.
         #[arg(long, value_name = "SCHEME", alias = "preset")]
         scheme: Option<String>,

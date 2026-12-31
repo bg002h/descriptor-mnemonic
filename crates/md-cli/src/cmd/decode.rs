@@ -30,6 +30,12 @@ pub fn run(
     // only the disposition differs (`crate::parse::reuse`).
     crate::parse::reuse::check_descriptor(&descriptor, crate::parse::reuse::Disposition::Warn)?;
     crate::output_advisory::emit_short_wait_warning(&descriptor, &mut std::io::stderr());
+    crate::output_advisory::emit_wallet_notes(
+        &descriptor.tree,
+        false,
+        crate::wallet_notes::Verb::Shows,
+        &mut std::io::stderr(),
+    );
     let unres = descriptor.unresolved_origin_indices();
     let partial = !unres.is_empty();
 
