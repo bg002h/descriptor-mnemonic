@@ -72,10 +72,7 @@ pub fn filled_json(d: &Descriptor, filled: &[u8], remedy: &str) -> Option<serde_
 /// The slots of a KEYLESS card that state no path, in a wrapper that has a
 /// standard one. Keyed cards are `output_advisory`'s to speak for.
 pub fn unstated_slots(d: &Descriptor) -> Vec<u8> {
-    if !d.tlv.unknown.is_empty()
-        || d.is_wallet_policy()
-        || md_codec::canonical_origin::canonical_origin(&d.tree).is_none()
-    {
+    if d.is_wallet_policy() || md_codec::canonical_origin::canonical_origin(&d.tree).is_none() {
         return Vec::new();
     }
     let Ok(expanded) = md_codec::canonicalize::expand_per_at_n(d) else {
@@ -103,8 +100,12 @@ pub fn standard_text(d: &Descriptor) -> Option<String> {
     Some(format!("{main} (on a test network {test})"))
 }
 
-/// What `md inspect` and `md decode` print for such a slot instead of `m`.
+/// What `md inspect` and `md decode` print for such a slot instead of `m`. A
+/// field this release does not read may hold the path, so none is ruled out.
 pub fn unstated_text(d: &Descriptor) -> Option<String> {
+    if !d.tlv.unknown.is_empty() {
+        return Some("(md reads no path on the card)".into());
+    }
     Some(format!(
         "(the card states no path; the standard one is {})",
         standard_text(d)?
@@ -130,6 +131,9 @@ pub fn unstated_line(d: &Descriptor) -> Option<String> {
 /// The `unstated_origins` member of `--json`.
 #[cfg(feature = "json")]
 pub fn unstated_json(d: &Descriptor) -> Option<serde_json::Value> {
+    if !d.tlv.unknown.is_empty() {
+        return None;
+    }
     let slots = unstated_slots(d);
     if slots.is_empty() {
         return None;

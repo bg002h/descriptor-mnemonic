@@ -87,3 +87,19 @@ fn both_reserved_fields_are_shown_once_in_order() {
         );
     }
 }
+
+/// A keyless card that states no path is not shown as the master key `m`, even
+/// when it holds a field this release does not read.
+#[test]
+fn reader_unknown_field_card_without_a_path_is_not_shown_at_m() {
+    const CARD: &str = "md1pqqgqpss3vzzny2rrs9t6fewgx2";
+    for verb in ["decode", "inspect"] {
+        let (code, out, err) = md(&[verb, CARD]);
+        assert_eq!(code, Some(2), "{verb}");
+        let shown = format!("{out}{err}");
+        assert!(
+            shown.contains("  @0: (md reads no path on the card)\n"),
+            "{verb}: {shown}"
+        );
+    }
+}

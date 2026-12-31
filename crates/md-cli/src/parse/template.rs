@@ -274,7 +274,7 @@ pub fn lex_placeholders(template: &str) -> Result<Vec<PlaceholderOccurrence>, Cl
             None => (inner, None),
         };
         let suggestion = match path {
-            Some(p) => format!("`@{i}/{}/…`", p.replace('h', "'")),
+            Some(p) => format!("`@{i}/{}/…`", p.replace(['h', 'H'], "'")),
             None => format!("`@{i}/<origin path>/…`"),
         };
         // Name the fingerprint half explicitly. A reader who moves only the path
@@ -513,7 +513,8 @@ fn no_placeholders_message(template: &str) -> String {
         "this looks like a BlueWallet `Key: value` setup file, not an md1 template — \
          `md encode` takes a template whose keys are `@i` placeholders. A wallet \
          export is packed by the engraver's own converter:\n    \
-         me sysw pack --as descriptor --in '<your export file>'  # use --as md1 to make a card"
+         me sysw pack --as descriptor --in '<your export file>'\n\
+         To make a card, use --as md1 in place of --as descriptor."
             .into()
     } else if key.is_match(template) {
         // SPEC §4a: for a `tr(...)` descriptor specifically, name the
@@ -3315,6 +3316,8 @@ mod entry_tests {
     #[test]
     fn origin_advice_uses_accepted_spelling() {
         let err = parse_template("wpkh([73c5da0a/84h/1h/0h]@0/<0;1>/*)", &[], &[]).unwrap_err();
+        assert!(err.to_string().contains("@0/84'/1'/0'/"), "{err}");
+        let err = parse_template("wpkh([73c5da0a/84H/1H/0H]@0/<0;1>/*)", &[], &[]).unwrap_err();
         assert!(err.to_string().contains("@0/84'/1'/0'/"), "{err}");
     }
 
