@@ -100,6 +100,12 @@ pub fn run(args: AddressArgs<'_>) -> Result<u8, CliError> {
         ));
     }
     crate::output_advisory::emit_short_wait_warning(&descriptor, &mut std::io::stderr());
+    crate::output_advisory::emit_wallet_notes(
+        &descriptor.tree,
+        args.network != bitcoin::Network::Bitcoin,
+        crate::wallet_notes::Verb::Shows,
+        &mut std::io::stderr(),
+    );
     // md#1 (bug hunt 2026-11-25): addresses do not depend on the origin, but
     // a keyed CARD with none is said so loudly here too (not `--template`).
     if args.template.is_none() {

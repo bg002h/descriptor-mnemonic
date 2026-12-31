@@ -725,6 +725,12 @@ pub fn run(
     if let Some(line) = example_hash_line(&list) {
         eprintln!("{line}");
     }
+    crate::output_advisory::emit_wallet_notes(
+        &composed.descriptor.tree,
+        false,
+        crate::wallet_notes::Verb::Makes,
+        &mut std::io::stderr(),
+    );
     // `unsorted` where sorted was never available is dropped by the lowering
     // (spec §5a: the §8b confirm fires only where sorted was legal); say so
     // rather than accept a typed request silently. No preset ever sets

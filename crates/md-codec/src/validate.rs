@@ -232,8 +232,9 @@ pub fn validate_use_site_overrides_canonical(
 /// the chain releases in three months is a funds-safety defect.
 ///
 /// A relative lock cannot express a longer delay at all (65535 blocks ~ 1.25
-/// years; 65535 x 512s ~ 388 days), so the fix is always an absolute
-/// `after(height)`, never a bigger `older()`.
+/// years; 65535 x 512s ~ 388 days), so the fix is always `after()`, which takes
+/// the block height or the Unix time at which the lock opens, never a bigger
+/// `older()`.
 ///
 /// **This codec does NOT call it, deliberately.** A codec's job is to
 /// round-trip anything the descriptor layer accepts, and rust-miniscript 13.0.0

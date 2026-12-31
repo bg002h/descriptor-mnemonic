@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **The encoder refuses a card when two of its keys give one public key at the same address**, whatever their steps (`Error::DuplicateKeySlots`, with a new text). Before, it compared only equal keys with equal steps, so `X/<0;5>/*` beside the key of `X/5` at `/*` passed. Different keys of one person pass, as before: accounts of one seed, and one key at `<0;1>` and at `<2;3>`. Existing cards are read.
 - 17 test vectors with keys (`keyed_wpkh`, `keyed_tr_keyonly`, 13 `keyed_compose_*` and the two `keyed_tr_liana_*` with recoveries) hold the account keys that stand at their paths, so that `md encode` makes every keyed vector. `keyed_wpkh` and `keyed_tr_keyonly` are now the wallets of BIP 84 and BIP 86, with their paths. A program that vendors these files takes them anew.
 - The format text says that a card does not name its network.
+- The refusal of an `older()` above 65535 says what `after()` takes.
 
 ## md-codec [0.55.0] — 2026-12-26
 
@@ -63,6 +64,8 @@ Next release: 0.29.0
 ### Added
 
 - `md` reads key cards (`mk1`) whose path is in the short form. Earlier releases refuse such a card.
+- `md` says what each `after(n)` of a wallet means: a block height with the month it is due, or a Unix time with its date. It warns when a new wallet's lock is already past, and when a lock is more than 30 years away.
+- `md` says that a hash path opens only with a secret of exactly 32 bytes.
 - One argument can hold a whole card (`md address "$(cat card.txt)"`): each word that begins with `md1` begins a string.
 - `md encode` notes a path without a key that ends in a step without a hardening mark (`wpkh(@0/84'/1'/0'/0/*)`): the key to give later is the one at the end of the path. `md decompose --emit commands` notes that its `mk encode` line needs mk 0.24.0.
 - `md shape-key -` reads the strings from standard input.

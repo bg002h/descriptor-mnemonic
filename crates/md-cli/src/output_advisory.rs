@@ -5,6 +5,8 @@
 //! toolkit and cannot depend on it, so the helper is duplicated; cross-repo
 //! byte parity is enforced by `tests/cli_output_class.rs::byte_parity_advisory_lines`.
 
+use crate::wallet_notes::{self, Verb};
+use std::collections::BTreeSet;
 use std::io::Write;
 
 /// Security class of what a command wrote to stdout. Byte-identical variant set
@@ -61,6 +63,72 @@ pub fn short_wait_text(v: u32) -> Option<String> {
         "older({v}) does not wait for {v}: the network reads only the low 16 bits (and bit 22 \
          for the unit), so this lock waits {wait} {unit}."
     ))
+}
+
+/// What each `after(n)` of the wallet means, smallest first, and what the secret
+/// behind a hash path must be. `test_network` is true when the command was told a
+/// network other than mainnet. stderr only.
+pub fn emit_wallet_notes<W: Write>(
+    tree: &md_codec::tree::Node,
+    test_network: bool,
+    verb: Verb,
+    stderr: &mut W,
+) {
+    let mut after = BTreeSet::new();
+    let mut hash = false;
+    locks_and_hashes(tree, &mut after, &mut hash);
+    emit_note_lines(&after, hash, test_network, verb, stderr);
+}
+
+/// The same for `md compile`, whose template is not always a tree: it is read
+/// from the template's text.
+#[cfg_attr(not(feature = "cli-compiler"), allow(dead_code))]
+pub fn emit_wallet_notes_of_text<W: Write>(template: &str, stderr: &mut W) {
+    let after = template
+        .split("after(")
+        .skip(1)
+        .filter_map(|rest| rest.split(')').next()?.parse().ok())
+        .collect();
+    let hash = ["sha256(", "hash256(", "hash160(", "ripemd160("]
+        .iter()
+        .any(|kind| template.contains(kind));
+    emit_note_lines(&after, hash, false, Verb::Makes, stderr);
+}
+
+fn emit_note_lines<W: Write>(
+    after: &BTreeSet<u32>,
+    hash: bool,
+    test_network: bool,
+    verb: Verb,
+    stderr: &mut W,
+) {
+    let now = wallet_notes::clock_now();
+    for &n in after {
+        let line = wallet_notes::after_line(n, test_network, verb, now);
+        let _ = writeln!(stderr, "{line}");
+    }
+    if hash {
+        let _ = writeln!(stderr, "{}", wallet_notes::hash_line("md", verb));
+    }
+}
+
+fn locks_and_hashes(node: &md_codec::tree::Node, after: &mut BTreeSet<u32>, hash: &mut bool) {
+    use md_codec::tag::Tag;
+    use md_codec::tree::Body;
+    *hash |= matches!(
+        node.tag,
+        Tag::Sha256 | Tag::Hash256 | Tag::Hash160 | Tag::Ripemd160
+    );
+    match &node.body {
+        Body::Timelock(v) if node.tag == Tag::After => {
+            after.insert(*v);
+        }
+        Body::Children(c) | Body::Variable { children: c, .. } => {
+            c.iter().for_each(|n| locks_and_hashes(n, after, hash));
+        }
+        Body::Tr { tree: Some(t), .. } => locks_and_hashes(t, after, hash),
+        _ => {}
+    }
 }
 
 /// `md encode` refuses to make a card whose lock waits less than typed; a verb
