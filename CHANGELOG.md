@@ -77,7 +77,8 @@ Next release: 0.29.0
 
 ### Changed
 
-- Refused now: an `mk1` card with a path or a number written in more bytes than it needs, a string without content, or a key that breaks a BIP 32 rule. `mk` and `mnemonic` never made one.
+- Refused now: an `mk1` card with a path of the 14 standard ones written out, a number written in more bytes than it needs, a string without content, or a key that breaks a BIP 32 rule. `mk` and `mnemonic` never made one of version 1.
+- The position of a wrong character in an `mk1` string is counted from 1.
 - **The names of `--path` follow the script.** `bip48` is `m/48'/c'/0'/1'` for `sh(wsh(...))` (BIP 48; it was `2'`) and `2'` for `wsh(...)`. A name whose BIP does not cover the script is refused, with the standard path of the script. Names are read in any case. `md verify` names the path that an earlier md wrote.
 - `<0;0>`, one number twice in a `<...>`, is refused where a card is made (exit 2). Existing cards are read.
 - The slot number of `--key` and `--fingerprint` is digits alone (`@0`, not `@+0` or `@00`), and so is a hex `--path`.

@@ -242,8 +242,8 @@ pub fn partition(strings: &[&str]) -> Outcome {
 /// the same bytes as `encode_bytecode` for every card that function takes.
 /// It runs the structural checks only (at most 255 ties, `depth == path
 /// length`, path <= `MAX_PATH_COMPONENTS`), not the key-origin rules, which
-/// an old card that `mk_codec::decode` still reads can fail. Unreachable
-/// through the real pipeline: every card here already round-tripped through
+/// `mk_codec::decode` applies to every card it reads. Unreachable through the
+/// real pipeline: every card here already round-tripped through
 /// `mk_codec::decode`, which enforces the structural checks -- but this
 /// function is also called directly by its own unit test on a hand-built card
 /// that violates one, same rationale as M3.
