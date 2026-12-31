@@ -651,8 +651,8 @@ pub fn seat_notes(cards: &[DecodedCard], ap_notes: &[PartitionNote]) -> Vec<Stri
 mod tests {
     use super::*;
 
-    /// A card of mk-codec 0.5.0: depth 1, and an origin fingerprint that is not
-    /// the key's parent. It is still read; `mk_codec::encode` no longer writes it.
+    /// The strings of a card with the set id given, which is not derived from its content,
+    /// as a card made with `mk encode --chunk-set-id` has it.
     fn old_card_strings(chunk_set_id: u32, seed: u8) -> Vec<String> {
         use bitcoin::bip32::{ChainCode, ChildNumber, DerivationPath, Fingerprint, Xpub};
         use bitcoin::hashes::{Hash, sha256};
@@ -668,7 +668,7 @@ mod tests {
             Xpub {
                 network: bitcoin::NetworkKind::Main,
                 depth: 1,
-                parent_fingerprint: Fingerprint::from([0x02; 4]),
+                parent_fingerprint: Fingerprint::from([0x01; 4]),
                 child_number: ChildNumber::Hardened { index: 48 },
                 public_key: PublicKey::from_secret_key(&Secp256k1::new(), &sk),
                 chain_code: ChainCode::from([seed; 32]),
