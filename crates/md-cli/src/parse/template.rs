@@ -274,7 +274,7 @@ pub fn lex_placeholders(template: &str) -> Result<Vec<PlaceholderOccurrence>, Cl
             None => (inner, None),
         };
         let suggestion = match path {
-            Some(p) => format!("`@{i}/{p}/…`"),
+            Some(p) => format!("`@{i}/{}/…`", p.replace('h', "'")),
             None => format!("`@{i}/<origin path>/…`"),
         };
         // Name the fingerprint half explicitly. A reader who moves only the path
@@ -3053,14 +3053,20 @@ pub fn parse_template_ext(
 
     let (substituted, key_map) = substitute_synthetic(template, ctx)?;
     // NonTopLevel carries the complete Debug tree after synthetic key substitution.
-    fn parse_failure(e: miniscript::Error) -> String {
+    let parse_failure = |e: miniscript::Error| -> String {
         match e {
             miniscript::Error::NonTopLevel(_) => {
                 "miniscript parse failed: the top level must have type B (boolean)".into()
             }
-            other => format!("miniscript parse failed: {other}"),
+            other => {
+                let mut msg = format!("miniscript parse failed: {other}");
+                for (key, slot) in &key_map {
+                    msg = msg.replace(key.as_str(), &format!("@{slot}"));
+                }
+                msg
+            }
         }
-    }
+    };
     let ms_desc = if experimental {
         // Parse the tree WITHOUT `from_str`'s tr-only sanity gate, then re-apply
         // every rule except `top_unsafe` ourselves -- per leaf for `tr`, on the
@@ -3307,8 +3313,48 @@ pub(crate) fn is_bare_keypath_tr(head: &str) -> bool {
 #[cfg(test)]
 mod entry_tests {
     #[test]
+    fn origin_advice_uses_accepted_spelling() {
+        let err = parse_template("wpkh([73c5da0a/84h/1h/0h]@0/<0;1>/*)", &[], &[]).unwrap_err();
+        assert!(err.to_string().contains("@0/84'/1'/0'/"), "{err}");
+    }
+
+    #[test]
+    fn nested_type_error_keeps_placeholders() {
+        for experimental in [false, true] {
+            let err = parse_template_ext(
+                "wsh(and_v(pk(@0/<0;1>/*),pk(@1/<0;1>/*)))",
+                &[],
+                &[],
+                experimental,
+                crate::parse::reuse::Disposition::Refuse,
+            )
+            .unwrap_err();
+            let text = err.to_string();
+            assert!(
+                text.contains("@0") && text.contains("@1") && !text.contains("xpub"),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
     fn top_level_type_error_does_not_dump_synthetic_key() {
         let err = parse_template("wsh(v:pk(@0/<0;1>/*))", &[], &[]).unwrap_err();
+        let text = err.to_string();
+        assert!(text.contains("top level"), "{text}");
+        assert!(!text.contains("XPub") && !text.contains("DescriptorXKey"));
+    }
+
+    #[test]
+    fn experimental_top_level_type_error_does_not_dump_synthetic_key() {
+        let err = parse_template_ext(
+            "wsh(v:pk(@0/<0;1>/*))",
+            &[],
+            &[],
+            true,
+            crate::parse::reuse::Disposition::Refuse,
+        )
+        .unwrap_err();
         let text = err.to_string();
         assert!(text.contains("top level"), "{text}");
         assert!(!text.contains("XPub") && !text.contains("DescriptorXKey"));

@@ -53,6 +53,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Next release: 0.29.0
 
+- Show template slots in nested type errors, suggest apostrophes for hardened origins and omit out-of-range child values from key errors.
+
 - Remove a repeated period from the decompose compatibility note.
 
 - Choose the retry advice for manual seating by the number of possible assignments without the directives, even with seven or more cards.
