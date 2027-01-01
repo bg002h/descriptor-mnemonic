@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-codec [Unreleased]
 
-## md-codec [0.56.1] — UNRELEASED
+## md-codec [0.56.1] — 2027-01-01
 
 - The Liana compatibility report names the wrappers it requires (`wsh` or `tr`).
   The relative-lock diagnostic uses the singular when the enforced delay is one block.
@@ -59,7 +59,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
-## md-cli [0.30.0] — UNRELEASED
+## md-cli [0.30.0] — 2027-01-01
 
 This minor release changes the input limit for `decompose` and the contents of
 `filled_origins` in descriptor JSON. Check both if a script calls `md`.
