@@ -1058,26 +1058,17 @@ fn main() -> ExitCode {
     ExitCode::from(out::exit_code(code))
 }
 
-fn print_keep_card_note(error: &md_codec::Error) {
-    match error {
-        md_codec::Error::WireVersionMismatch { got } => eprintln!("{}", keep_card_note(*got)),
-        md_codec::Error::UnknownTlv { .. } | md_codec::Error::VersionDisagrees { .. } => {
-            eprintln!("note: Keep the card. Use a version of md that reads it.")
-        }
-        _ => {}
-    }
-}
+/// The note that goes with the refusal of a card this release cannot read.
+const KEEP_CARD_NOTE: &str = "note: Keep the card. Use a version of md that reads it.";
 
-/// What goes with the refusal of a card by its version. md 0.24.0 and earlier
-/// had a flag beside the number in the first character, so their versions 4 and
-/// 8 read as six numbers here. The number alone does not prove such a card.
-fn keep_card_note(got: u8) -> &'static str {
-    match got {
-        4 | 8 | 9 | 17 | 20 | 24 => {
-            "note: Keep the card. It may be an older one, which md 0.24.0 reads: \
-             https://github.com/bg002h/descriptor-mnemonic/releases/tag/descriptor-mnemonic-md-cli-v0.24.0"
-        }
-        _ => "note: Keep the card. Use a version of md that reads it.",
+fn print_keep_card_note(error: &md_codec::Error) {
+    if matches!(
+        error,
+        md_codec::Error::WireVersionMismatch { .. }
+            | md_codec::Error::UnknownTlv { .. }
+            | md_codec::Error::VersionDisagrees { .. }
+    ) {
+        eprintln!("{KEEP_CARD_NOTE}");
     }
 }
 

@@ -123,6 +123,16 @@ fn out_overwrites_on_a_second_run() {
     assert_eq!(mode_of(&f), 0o600);
 }
 
+/// What the IO library says before it writes a file on a system that is not Unix, where it cannot
+/// make the file owner-only; empty on Unix.
+fn lib_warning() -> &'static str {
+    if cfg!(unix) {
+        ""
+    } else {
+        "Warning: owner-only file permissions cannot be enforced here. Use a private destination.\n"
+    }
+}
+
 /// `--out` SUPPRESSES NOTHING ELSE. The chunk-set-id and the output-class
 /// advisory still fire; only the artifact moved, and stderr carries no copy.
 #[test]
@@ -132,6 +142,7 @@ fn out_suppresses_nothing_on_stderr() {
     let (_, _, plain_err) = out_of(&["encode", TEMPLATE]);
     let (code, _, out_err) = out_of(&["encode", TEMPLATE, "--out", f.to_str().unwrap()]);
     assert_eq!(code, Some(0));
+    let out_err = out_err.replacen(lib_warning(), "", 1);
     assert_eq!(
         out_err, plain_err,
         "--out must not change what stderr carries"

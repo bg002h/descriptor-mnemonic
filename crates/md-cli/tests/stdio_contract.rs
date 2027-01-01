@@ -97,6 +97,16 @@ fn assert_stdout_is(id: &str, code: i32, stdout: &str) {
     assert_eq!(o.stdout, stdout, "{id} stderr: {}", o.stderr);
 }
 
+/// What the IO library says before it writes a file on a system that is not Unix, where it cannot
+/// make the file owner-only; empty on Unix.
+fn lib_warning() -> &'static str {
+    if cfg!(unix) {
+        ""
+    } else {
+        "Warning: owner-only file permissions cannot be enforced here. Use a private destination.\n"
+    }
+}
+
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn assert_pty_count(id: &str, count: &str) {
     let o = run(id);
@@ -411,7 +421,7 @@ fn stdio_r55_dot_slash_dash_is_a_file() {
     let o = run("R55");
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert_eq!(o.stdout, "a file ./- exists\n");
-    assert_eq!(o.stderr, NOTE);
+    assert_eq!(o.stderr, format!("{}{NOTE}", lib_warning()));
 }
 
 #[test]
@@ -440,7 +450,10 @@ fn stdio_r61_replaced_line_encode() {
     let o = run("R61");
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert_eq!(o.stdout, format!("{CARD}\n"));
-    assert_eq!(o.stderr, format!("md: replaced r.txt\n{NOTE}"));
+    assert_eq!(
+        o.stderr,
+        format!("{}md: replaced r.txt\n{NOTE}", lib_warning())
+    );
 }
 
 #[test]
@@ -450,12 +463,24 @@ fn stdio_r62_no_replaced_line_for_a_new_file() {
 
 #[test]
 fn stdio_r63_replaced_path_single_quoted() {
-    assert_stdout_is("R63", 0, "md: replaced 'a b.txt'\n");
+    // The row keeps the first line of stderr, which off Unix is the library's warning.
+    let first = if cfg!(unix) {
+        "md: replaced 'a b.txt'\n"
+    } else {
+        lib_warning()
+    };
+    assert_stdout_is("R63", 0, first);
 }
 
 #[test]
 fn stdio_r64_replaced_leading_dash_gets_dot_slash() {
-    assert_stdout_is("R64", 0, "md: replaced ./-r.txt\n");
+    // The row keeps the first line of stderr, which off Unix is the library's warning.
+    let first = if cfg!(unix) {
+        "md: replaced ./-r.txt\n"
+    } else {
+        lib_warning()
+    };
+    assert_stdout_is("R64", 0, first);
 }
 
 #[cfg(unix)]
@@ -472,11 +497,14 @@ fn stdio_r66_replaced_symlink_named_as_given() {
 
 #[test]
 fn stdio_r67_replaced_line_after_chunk_set_id() {
-    assert_stdout_is(
-        "R67",
-        0,
-        "chunk-set-id: 0x1479f\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Keep them on a card that holds the keys: a signing device finds its own key by its fingerprint.\nmd: replaced o.txt\n",
-    );
+    // The row keeps three lines of stderr; off Unix the third is the library's warning.
+    let third = if cfg!(unix) {
+        "md: replaced o.txt\n"
+    } else {
+        lib_warning()
+    };
+    let head = "chunk-set-id: 0x1479f\nwarning: this card will carry master-key fingerprints. A fingerprint identifies the seed behind a key and links the card to that seed's other wallets: anyone who reads the card learns it. Keep them on a card that holds the keys: a signing device finds its own key by its fingerprint.\n";
+    assert_stdout_is("R67", 0, &format!("{head}{third}"));
 }
 
 #[test]
@@ -489,7 +517,10 @@ fn stdio_r68_replaced_line_with_json() {
             "{{\n  \"network\": \"mainnet\",\n  \"phrase\": \"{CARD}\",\n  \"schema\": \"md-cli/2\",\n  \"unstated_origins\": [\n    {{\n      \"slot\": 0,\n      \"standard_path\": \"m/84'/0'/0'\",\n      \"standard_path_test_network\": \"m/84'/1'/0'\"\n    }}\n  ]\n}}\n{CARD}\n"
         )
     );
-    assert_eq!(o.stderr, format!("md: replaced r.txt\n{NOTE}"));
+    assert_eq!(
+        o.stderr,
+        format!("{}md: replaced r.txt\n{NOTE}", lib_warning())
+    );
 }
 
 #[test]
@@ -510,7 +541,10 @@ fn stdio_r70_stdin_is_never_the_same_file() {
     let o = run("R70");
     assert_eq!(o.code, 0, "{}", o.stderr);
     assert_eq!(o.stdout, format!("{CARD}\n"));
-    assert_eq!(o.stderr, format!("md: replaced t.txt\n{NOTE}"));
+    assert_eq!(
+        o.stderr,
+        format!("{}md: replaced t.txt\n{NOTE}", lib_warning())
+    );
 }
 
 #[test]
@@ -524,7 +558,7 @@ fn stdio_r71_no_replaced_line_on_a_failed_write() {
     } else {
         "md: cannot write the output: the --out file: Is a directory (os error 21)\n"
     };
-    assert_eq!(o.stderr, want);
+    assert_eq!(o.stderr, format!("{}{want}", lib_warning()));
 }
 
 #[cfg(unix)]

@@ -540,8 +540,8 @@ dependencies = [
 
 [[package]]
 name = "mk-codec"
-version = "0.9.0"
-source = "git+https://github.com/bg002h/mnemonic-key?rev=44898969f5382f6eed90d444801f523ad7e2e36f#44898969f5382f6eed90d444801f523ad7e2e36f"
+version = "0.10.0"
+source = "git+https://github.com/bg002h/mnemonic-key?rev=9c0b5a53de87689b3fc5876ce90bcd9034b8e2f3#9c0b5a53de87689b3fc5876ce90bcd9034b8e2f3"
 dependencies = [
  "bech32",
  "bitcoin",
@@ -550,9 +550,9 @@ dependencies = [
 
 [[package]]
 name = "mnemonic-io-lib"
-version = "0.1.7"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d93b5b3b4ecffffba3073f0ab02cf89607ce1363ef6315fe28e45526f1d7cf72"
+checksum = "ab13a5adb3fde64c96b9b2bf4577ebd5555b9deea43ec4ac14dcfa4f7e6af04a"
 
 [[package]]
 name = "normalize-line-endings"

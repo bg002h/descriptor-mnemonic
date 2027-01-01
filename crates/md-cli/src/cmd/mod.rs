@@ -279,9 +279,8 @@ impl<'a> InputName<'a> {
 
 // The three functions below are a copy, kept line-for-line, of the private
 // `spelled_alias`, `stdio_alias_of` and `alias_fd` in the vendored
-// mnemonic-io-lib (`vendor/mnemonic-io-lib/src/write.rs`, lines 517-597). md
-// uses them only to decide whether `--out` is a stream alias. Drop the copy when
-// io-lib exports them (FOLLOWUPS io-lib-stdio-alias-identity).
+// mnemonic-io-lib (`vendor/mnemonic-io-lib/src/write.rs`). md uses them only to
+// decide whether `--out` is a stream alias (FOLLOWUPS io-lib-stdio-alias-identity).
 
 /// The descriptor `p` names: as given, or as its canonical parent joined with
 /// its name (`/dev/./stdout`, or `d/1` with `d` -> `/dev/fd`).
