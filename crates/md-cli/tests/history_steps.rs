@@ -32,6 +32,7 @@ fn stderr(args: &[&str]) -> String {
 /// The block follows the sentence about who else can read the line, and none of the old steps and
 /// sentences is printed.
 fn holds(e: &str, words: &str) {
+    assert_eq!(e.matches("If your zsh history file").count(), 1);
     let want = format!("treat the secret as seen.\n{}", printed(words));
     assert!(e.contains(&want), "expected:\n{want}\nin:\n{e}");
     for gone in [
