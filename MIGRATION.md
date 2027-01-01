@@ -2,6 +2,12 @@
 
 Migration steps for upgrading between major releases of `md-codec` (formerly `wdm-codec`).
 
+## md-codec 0.56.0 -> 0.56.1 and md-cli 0.29.0 -> 0.30.0
+
+Keep each `md decompose` input within 65,536 bytes. When reading the JSON from
+`md descriptor --template`, allow `filled_origins` to include implicit standard
+paths for keys with fingerprints. No card conversion is needed.
+
 ## md-codec 0.55.0 -> 0.56.0 + md-cli 0.28.0 -> 0.29.0: account keys with their parent fingerprint [BREAKING]
 
 - **Cards with keys have a new form.** The keys are in field `0x06`, 69 bytes
