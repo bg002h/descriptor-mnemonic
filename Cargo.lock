@@ -540,8 +540,8 @@ dependencies = [
 
 [[package]]
 name = "mk-codec"
-version = "0.9.0"
-source = "git+https://github.com/bg002h/mnemonic-key?rev=44898969f5382f6eed90d444801f523ad7e2e36f#44898969f5382f6eed90d444801f523ad7e2e36f"
+version = "0.10.0"
+source = "git+https://github.com/bg002h/mnemonic-key?rev=9c0b5a53de87689b3fc5876ce90bcd9034b8e2f3#9c0b5a53de87689b3fc5876ce90bcd9034b8e2f3"
 dependencies = [
  "bech32",
  "bitcoin",
