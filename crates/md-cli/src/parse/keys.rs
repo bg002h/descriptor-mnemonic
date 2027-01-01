@@ -883,7 +883,12 @@ pub fn parse_key_with_origin(
     } else {
         DerivationPath::from_str(path_str).map_err(|e| CliError::BadOrigin {
             i,
-            why: format!("path could not be parsed: {e}"),
+            why: match e {
+                bitcoin::bip32::Error::InvalidChildNumber(_) => {
+                    "path could not be parsed: child number must be below 2147483648".into()
+                }
+                _ => format!("path could not be parsed: {e}"),
+            },
         })?
     };
 
@@ -911,6 +916,18 @@ mod origin_tests {
     // Real xpub at depth 4 (m/48'/0'/0'/2') from the abandon-mnemonic,
     // mainnet — same fixture `tests` (above) uses.
     const XPUB_DEPTH4: &str = "xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf";
+
+    #[test]
+    fn invalid_origin_child_stays_private() {
+        let e = parse_key_with_origin(
+            "@0=[deadbeef/2147483649]invalid",
+            ScriptCtx::MultiSig,
+            bitcoin::Network::Signet,
+        )
+        .unwrap_err();
+        assert!(matches!(e, CliError::BadOrigin { .. }));
+        assert!(!e.to_string().contains("2147483649"));
+    }
 
     // ─── Accepted forms ─────────────────────────────────────────────────
 

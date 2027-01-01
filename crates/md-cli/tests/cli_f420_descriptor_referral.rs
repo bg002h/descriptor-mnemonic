@@ -19,7 +19,9 @@
 use assert_cmd::Command;
 
 /// The BlueWallet arm's referral — a `Key: value` export is still `me`'s job.
-const REFERRAL: &str = "me sysw pack --as <descriptor|md1>";
+/// The command stands alone on its line: an interactive zsh passes a trailing
+/// `# ...` to the program as arguments.
+const REFERRAL: &str = "\n    me sysw pack --as descriptor --in '<your export file>'\n";
 
 /// The concrete-descriptor arm's referral — this repo, this binary.
 const DECOMPOSE_REFERRAL: &str = "md decompose";

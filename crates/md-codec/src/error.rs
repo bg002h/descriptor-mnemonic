@@ -594,7 +594,8 @@ pub enum Error {
     /// Unix time at which the lock opens, not a number of blocks to wait. It
     /// then opens for every coin at once, however new.
     #[error(
-        "older({written}) is not what consensus enforces: BIP-68 reads only the low 16 bits (and bit 22 for units), so this locks for {enforced} {units}, not {written}. A relative timelock cannot exceed 65535 {units}. For a longer wait use after(), which takes the block height or the Unix time at which the lock opens, not a number of blocks to wait. It then opens for every coin at once, however new"
+        "older({written}) is not what consensus enforces: BIP-68 reads only the low 16 bits (and bit 22 for units), so this locks for {enforced} {}, not {written}. A relative timelock cannot exceed 65535 {units}. For a longer wait use after(), which takes the block height or the Unix time at which the lock opens, not a number of blocks to wait. It then opens for every coin at once, however new",
+        if *.enforced == 1 { .units.trim_end_matches('s') } else { *.units }
     )]
     RelativeTimelockTruncated {
         /// The value written in the descriptor.

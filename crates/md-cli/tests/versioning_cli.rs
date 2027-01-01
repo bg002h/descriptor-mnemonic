@@ -433,7 +433,12 @@ fn versioning_md_unknown_field_before_a_later_fault() {
             let out = showing(cmd, &cards, false);
             assert_eq!(out.status.code(), Some(2), "{id} {cmd}");
             assert_eq!(text(&out.stdout), "", "{id} {cmd}");
-            assert_eq!(text(&out.stderr), format!("md: codec error: {sentence}\n"));
+            assert_eq!(
+                text(&out.stderr),
+                format!(
+                    "md: codec error: {sentence}\nnote: Keep the card. Use a version of md that reads it.\n"
+                )
+            );
         }
     }
 }

@@ -90,7 +90,7 @@ pub(crate) fn mk_needs_path_exact(path: &DerivationPath) -> bool {
 /// the step after the account, for the four-step 270028 path of `ms derive` the
 /// fourth step) are hardened. A path written in the template is in quotes
 /// already and stays allowed.
-fn refuse_lost_marks(path: &DerivationPath) -> Result<(), CliError> {
+pub(crate) fn refuse_lost_marks(path: &DerivationPath) -> Result<(), CliError> {
     use bitcoin::bip32::ChildNumber::{self, Hardened, Normal};
     let steps: &[ChildNumber] = path.as_ref();
     let Some(Normal { index: purpose } | Hardened { index: purpose }) = steps.first() else {

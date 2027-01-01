@@ -53,6 +53,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-cli [Unreleased]
 
+- Describe Liana’s wrapper requirement directly.
+- Keep unreadable cards and avoid classifying unknown fields as keyless.
+- Name zero delays and missing fingerprints, distinguish unknown parents and explain path errors without assuming a master key.
+- Limit each decompose input to 65536 bytes before parsing, quote the export hint, and count digit-pair suffixes conservatively.
+- Explain multiline input files and use singular units for a one-block wait.
+- Show template slots in nested type errors, suggest apostrophes for hardened origins and omit out-of-range child values from key errors.
+- Remove a repeated period from the decompose compatibility note.
+- Choose the retry advice for manual seating by the number of possible assignments without the directives, even with seven or more cards.
+- When a Taproot spend path needs no signature, experimental encoding warns that `mnemonic restore` refuses the policy.
+- After a tie mismatch with seven or more cards, the `--seat` advice accounts for the 720-order limit.
+- `md descriptor --template --json` names implicit standard paths in `filled_origins` for keys with fingerprints, matching the warning.
+- A refusal for a path without a key explains which checks still apply with `--experimental`, including timelock mixing.
+
 ## md-cli [0.29.0] — 2026-12-31
 
 - **`md encode` with keys, and `md descriptor --emit md1`, put the parent fingerprint of each key on the card.** `md descriptor` then prints the xpubs of the signers character for character. **`md1` cards with keys made by md-cli 0.28.0 or earlier are not read any more.** `md address`, `md descriptor`, `md decode` and `md inspect` stop with exit 2 and `md: codec error: md1 field 0x02 is not one this release reads` (`decode` and `inspect` first print what they could read, a template without keys: it is not the card's content). Make the cards with keys again from the xpubs or the descriptor. Earlier programs do not read the new cards: they say the same of field `0x06`. Cards without keys do not change.

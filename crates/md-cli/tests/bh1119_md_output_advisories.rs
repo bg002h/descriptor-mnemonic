@@ -443,3 +443,27 @@ fn i8_c2_decode_json_ordinary_card_has_no_warning() {
     assert_eq!(c, 0, "{e}");
     assert_eq!(e, format!("{TMPL}\n"));
 }
+
+#[test]
+fn experimental_taproot_mint_warns_about_restore_only_when_needed() {
+    let key = format!("@0={KA}");
+    for (template, warn) in [
+        ("tr(@0/<0;1>/*,older(5))", true),
+        ("tr(@0/<0;1>/*)", false),
+        ("wsh(or_i(pk(@0/<0;1>/*),older(5)))", false),
+    ] {
+        let (_, err, code) = md(&[
+            "encode",
+            "--experimental",
+            "--network",
+            "signet",
+            "--path",
+            "m/86h/1h/0h",
+            "--key",
+            &key,
+            template,
+        ]);
+        assert_eq!(code, 0, "{err}");
+        assert_eq!(err.contains("mnemonic restore"), warn, "{err}");
+    }
+}

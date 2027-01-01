@@ -256,8 +256,8 @@ fn descriptor_dates_the_core_import_the_day_it_was_measured() {
 /// Liana's own re-render of the composer's `preset-simple-timelocked-
 /// inheritance-wsh` wallet (mnemonic-engrave
 /// design/evidence/composer-fable-r0/fable-liana-parse-out.jsonl, `liana_desc`
-/// of the `ok` rows), in the two variants the harness fed it: `md` (the xpubs
-/// `md descriptor` prints, parent fingerprint `00000000`) and `real-xpub` (the
+/// of the `ok` rows), in the two variants the harness fed it: `md` (historical xpubs
+/// with unknown parent fingerprint `00000000`) and `real-xpub` (the
 /// same keys as a wallet exports them, real parent fingerprints `0x1cf29716`
 /// and `0xee71f8c5`). Same chain codes, same points: one wallet.
 const LIANA_WSH_MD: &str = "wsh(or_i(pkh([73c5da0a/48'/0'/0'/2']xpub6DXuQW1Q2JpZxsEnFKrPvDuiRMmQgU4fzHU1wsvM5EqgGAWRJ3cmwbtS8u1HQjrEHg3YFb7XGnFovPydJ8qpaGNNd2hSEPoheWd27EABdGH/<0;1>/*),and_v(v:pkh([3f635a63/48'/0'/0'/2']xpub6DXuQW1Q2JpZwZhyeFyRwoVcxxRQUvWjfWf5X5tre7aRCMTYwNR1DnwZAehowmtGsB2oEka2aWofzRgVnexutt2KVBZfRcPtuxS6JYwywD5/<0;1>/*),older(26280))))#mxj7j54n";

@@ -221,3 +221,67 @@ fn bh1125_r1_m4_seating_names_the_path_it_filled() {
         assert_names(line, &["@0", "@1", "key card"]);
     }
 }
+
+#[test]
+fn descriptor_template_reports_only_implicit_origins_in_json() {
+    let key = format!("@0={KA}");
+    let common = [
+        "descriptor",
+        "--template",
+        "wpkh(@0/<0;1>/*)",
+        "--network",
+        "signet",
+        "--key",
+        &key,
+        "--json",
+    ];
+    let mut args = common.to_vec();
+    args.extend(["--fingerprint", "@0=12345678"]);
+    let o = md(&args);
+    assert_eq!(o.code, 0, "{}", o.stderr);
+    let v: serde_json::Value = serde_json::from_str(&o.stdout).unwrap();
+    let fills = v["filled_origins"].as_array().expect("template fill");
+    assert_eq!(fills.len(), 1);
+    assert_eq!(fills[0]["slot"], 0);
+    assert_eq!(fills[0]["path"], "m/84'/1'/0'");
+    assert!(fills[0]["remedy"].as_str().unwrap().contains("--key"));
+    args.extend(["--path", "bip84"]);
+    for input in [&args[..], &common[..]] {
+        let o = md(input);
+        assert_eq!(o.code, 0, "{}", o.stderr);
+        assert!(!o.stdout.contains("filled_origins"));
+    }
+}
+
+#[test]
+fn template_path_refusals_describe_the_actual_input() {
+    for verb in ["address", "descriptor"] {
+        let args = [
+            verb,
+            "--template",
+            "wpkh(@0/<0;1>/*)",
+            "--network",
+            "signet",
+            "--key",
+        ];
+        let a = format!("@0={KA}");
+        let b = format!("@0={KB}");
+        let mut explicit = args.to_vec();
+        explicit.extend([&a, "--path", "m/84/1/0"]);
+        let out = md(&explicit);
+        assert_eq!(out.code, 2);
+        assert!(out.stderr.contains("shell"), "{}", out.stderr);
+        if verb == "address" {
+            continue;
+        }
+        let mut implicit = args.to_vec();
+        implicit.extend([&b, "--fingerprint", "@0=12345678"]);
+        let out = md(&implicit);
+        assert_eq!(out.code, 2);
+        assert!(
+            out.stderr.contains("standard") && !out.stderr.contains("on the card"),
+            "{}",
+            out.stderr
+        );
+    }
+}
