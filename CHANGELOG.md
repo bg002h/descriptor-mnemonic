@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## md-codec [Unreleased]
 
+## md-codec [0.56.1] — UNRELEASED
+
+- The Liana compatibility report names the wrappers it requires (`wsh` or `tr`).
+  The relative-lock diagnostic uses the singular when the enforced delay is one block.
+  Encoding and decoding are unchanged.
+
 ## md-codec [0.56.0] — 2026-12-31
 
 ### Added
@@ -52,6 +58,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Documentation: the `policy_type_checks`, `KeyPathKind::Nums` and `SkeletonError::NotMiniscript` comments, and the README dependency pin check.
 
 ## md-cli [Unreleased]
+
+## md-cli [0.30.0] — UNRELEASED
+
+This minor release changes the input limit for `decompose` and the contents of
+`filled_origins` in descriptor JSON. Check both if a script calls `md`.
+
+- On Windows, `--out` warns that owner-only permissions cannot be enforced.
 
 - Describe Liana’s wrapper requirement directly.
 - Keep unreadable cards and avoid classifying unknown fields as keyless.
