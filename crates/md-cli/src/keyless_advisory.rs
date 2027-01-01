@@ -97,7 +97,7 @@ fn lock_piece(p: &Pol) -> String {
             let (count, unit) = if time {
                 (wait * 512, "seconds")
             } else {
-                (wait, "blocks")
+                (wait, if wait == 1 { "block" } else { "blocks" })
             };
             let mut s = format!(" older({n}) is {count} {unit} after each coin confirms");
             s.push_str(if wait == 0 {
@@ -117,33 +117,31 @@ fn lock_piece(p: &Pol) -> String {
     }
 }
 
-fn fallback(verb: Verb) -> String {
-    match verb {
-        Verb::Encode => format!(
-            "warning: --experimental relaxed the signature rule. rust-miniscript could not prove that every spend path here needs a signature, and md could not name a spend path without one. Check every spend path of this descriptor before funding it.{TAIL_E}"
-        ),
-        Verb::Decode => format!(
-            "warning: this card's policy fails the rule that every spend path needs a signature, and md could not name a spend path without one. Check every spend path before funding it.{TAIL_D}"
-        ),
-    }
+fn fallback() -> String {
+    format!(
+        "warning: --experimental relaxed the signature rule. rust-miniscript could not prove that every spend path here needs a signature, and md could not name a spend path without one. Check every spend path of this descriptor before funding it.{TAIL_E}"
+    )
 }
 
-/// The warning for the (relaxed) template text; one line, no trailing newline.
-pub fn render_keyless_warning(template: &str, verb: Verb) -> String {
+/// Only a relaxed mint can need the fallback. Readers classify the policy first.
+pub fn render_keyless_warning(template: &str) -> String {
     let lifted =
         crate::parse::template::relaxed_ms_descriptor(template).and_then(|d| d.lift().ok());
-    render_from(lifted.as_ref(), verb)
+    render_from(lifted.as_ref())
 }
 
-/// The `K`/`T`/text work of `render_keyless_warning`, on an already-lifted policy.
-pub fn render_from(lifted: Option<&Pol>, verb: Verb) -> String {
+fn render_from(lifted: Option<&Pol>) -> String {
     let Some(p) = lifted else {
-        return fallback(verb);
+        return fallback();
     };
     let k = strip(p, false).normalized();
     if k.is_unsatisfiable() {
-        return fallback(verb);
+        return fallback();
     }
+    render_open(p, k, Verb::Encode)
+}
+
+fn render_open(p: &Pol, k: Pol, verb: Verb) -> String {
     let (head, tail) = match verb {
         Verb::Encode => (
             "warning: --experimental relaxed the signature rule. This descriptor",
@@ -349,8 +347,9 @@ pub(crate) fn card_warnings(descriptor: &md_codec::encode::Descriptor, verb: Ver
     }
     let (policy, checked) = ways_to_spend(descriptor);
     let mut out = Vec::new();
-    if !strip(&policy, false).normalized().is_unsatisfiable() {
-        out.push(render_from(Some(&policy), verb));
+    let k = strip(&policy, false).normalized();
+    if !k.is_unsatisfiable() {
+        out.push(render_open(&policy, k, verb));
     }
     if !checked {
         out.push(UNCHECKED.to_string());
@@ -439,7 +438,7 @@ fn advisories(
     for line in &warnings {
         let _ = writeln!(w, "{line}");
     }
-    if wallet && !warnings.is_empty() {
+    if !descriptor.tlv.unknown.is_empty() || (wallet && !warnings.is_empty()) {
         return;
     }
     let class = if wallet {
@@ -479,31 +478,17 @@ mod tests {
 
     const KEY: &str = "tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M/<0;1>/*";
 
-    fn want(verb: Verb) -> String {
-        fallback(verb)
-    }
-
     #[test]
     fn i8_u1_fallback_when_policy_cannot_be_lifted() {
         assert_eq!(
-            render_from(None, Verb::Encode),
+            render_from(None),
             "warning: --experimental relaxed the signature rule. rust-miniscript could not prove that every spend path here needs a signature, and md could not name a spend path without one. Check every spend path of this descriptor before funding it. Malleability, resource limits, repeated keys and timelock mixing were still checked."
-        );
-        assert_eq!(
-            render_from(None, Verb::Decode),
-            "warning: this card's policy fails the rule that every spend path needs a signature, and md could not name a spend path without one. Check every spend path before funding it. The card carries no record of how it was made; this is read from the policy itself."
         );
     }
 
     #[test]
     fn i8_u2_fallback_when_every_path_needs_a_key() {
         let p: Pol = Policy::Key(DescriptorPublicKey::from_str(KEY).unwrap());
-        for v in [Verb::Encode, Verb::Decode] {
-            assert_eq!(render_from(Some(&p), v), want(v));
-        }
-        assert_eq!(
-            render_from(Some(&p), Verb::Decode),
-            render_from(None, Verb::Decode)
-        );
+        assert_eq!(render_from(Some(&p)), fallback());
     }
 }

@@ -134,11 +134,13 @@ fn locks_and_hashes(node: &md_codec::tree::Node, after: &mut BTreeSet<u32>, hash
 /// `md encode` refuses to make a card whose lock waits less than typed; a verb
 /// that shows a wallet, which may hold money, says the real wait and goes on.
 pub fn emit_short_wait_warning<W: Write>(d: &md_codec::encode::Descriptor, stderr: &mut W) {
-    if let Some(note) = md_codec::validate::zero_delay_warning(&d.tree) {
-        let _ = writeln!(stderr, "warning: {note}");
-    }
     let mut values = std::collections::BTreeSet::new();
     older_values(&d.tree, &mut values);
+    if let Some(note) = md_codec::validate::zero_delay_warning(&d.tree) {
+        for v in values.iter().filter(|v| **v & 0xffff == 0) {
+            let _ = writeln!(stderr, "warning: older({v}): {note}");
+        }
+    }
     for text in values.into_iter().filter_map(short_wait_text) {
         let _ = writeln!(stderr, "warning: {text}");
     }
@@ -304,8 +306,8 @@ fn emit_origin_warning<W: Write>(
     let _ = writeln!(
         stderr,
         "warning: the origin path of {slots} is NOT on this card, and md does not guess it \
-         (it is neither the master key nor assumed to be the standard path). A signer will not \
-         recognise the key until the path it was derived at is supplied. Addresses do not \
+         (check whether this is the master key or a derived key). A signer may need the \
+         exact derivation path to recognise a derived key. Addresses do not \
          depend on the path.{omitted}"
     );
 }

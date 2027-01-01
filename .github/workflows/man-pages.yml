@@ -185,7 +185,7 @@ jobs:
   # toolkit repo (the recipe checkout would 404).
   repro:
     needs: resolve-miniscript-rev
-    uses: bg002h/mnemonic-toolkit/.github/workflows/reproducible-musl-build.yml@3a1cf334148843d20a02ad55e22d26e33623e245
+    uses: bg002h/mnemonic-toolkit/.github/workflows/reproducible-musl-build.yml@386b2f846c8c816817dee5beceb9a031e14b0028
     permissions:
       contents: read
       packages: write
@@ -202,7 +202,7 @@ jobs:
       git_source_rev: ${{ needs.resolve-miniscript-rev.outputs.mk_rev }}
       # Source the centralized recipe from the toolkit at the same commit. MUST
       # match the `uses:` pin above.
-      toolkit_ref: 3a1cf334148843d20a02ad55e22d26e33623e245
+      toolkit_ref: 386b2f846c8c816817dee5beceb9a031e14b0028
 
   # Static, dependency-free `md` binaries for air-gapped / Alpine / musl boxes.
   # Builds both musl targets and attaches a static tarball per arch + a per-arch

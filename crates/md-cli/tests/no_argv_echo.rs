@@ -191,6 +191,16 @@ fn args(s: &[&str]) -> Vec<String> {
 
 const FOOTER: &str = "\nFor more information, try '--help'.\n";
 
+/// What the IO library says before it writes a file on a system that is not Unix, where it cannot
+/// make the file owner-only; empty on Unix.
+fn lib_warning() -> &'static str {
+    if cfg!(unix) {
+        ""
+    } else {
+        "Warning: owner-only file permissions cannot be enforced here. Use a private destination.\n"
+    }
+}
+
 /// MDE-W1, W2 and W5, exact: the kind, the position (`md` is 0), the declared
 /// names, clap's usage line and footer; a file named by its flag; a quoted
 /// fragment not echoed while md's own words stay.
@@ -257,6 +267,7 @@ fn an_error_names_the_position_or_the_flag_and_never_the_text() {
                     "The system cannot find the path specified. (os error 3)",
                     "No such file or directory (os error 2)",
                 )
+                .replace(lib_warning(), "")
         } else {
             r.stderr.clone()
         };

@@ -373,6 +373,13 @@ fn fingerprint_notice_precedes_a_failed_write_and_covers_descriptor_display() {
     let (rc, _, err) = run(&failing);
     assert_ne!(rc, 0);
     assert_eq!(err.matches(FP_WARNING).count(), 1, "{err}");
+    #[cfg(feature = "json")]
+    {
+        failing.push("--json");
+        let (rc, _, err) = run(&failing);
+        assert_ne!(rc, 0);
+        assert_eq!(err.matches(FP_WARNING).count(), 1, "{err}");
+    }
     let (rc, card, err) = run(&mint);
     assert_eq!(rc, 0, "{err}");
     let mut read = vec!["descriptor"];

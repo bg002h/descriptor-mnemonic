@@ -126,8 +126,8 @@ fn keyed_mint_refuses_a_key_the_canonical_origin_contradicts() {
     assert_eq!((code, out.as_str()), (2, ""), "{err}");
     assert!(
         err.starts_with(
-            "md: --key @0: no origin was given for @0, so md would write this shape's standard \
-             origin `m/84'/0'/0'` on the card"
+            "md: --key @0: no origin was given for @0, so md would use this shape's standard \
+             origin `m/84'/0'/0'`"
         ),
         "{err}"
     );

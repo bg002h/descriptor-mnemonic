@@ -369,6 +369,7 @@ fn encode_no_false_delay_before_refusal() {
     assert!(out.stdout.is_empty());
     let err = String::from_utf8(out.stderr).unwrap();
     assert!(err.contains("not what consensus enforces"));
+    assert!(err.contains("locks for 1 block,"), "{err}");
     assert!(!err.contains("65537 blocks after"), "{err}");
 }
 
@@ -391,4 +392,40 @@ fn encode_explains_multiline_stdin() {
         .code(2)
         .stdout("")
         .stderr(predicates::str::contains("stdin has multiple lines"));
+}
+
+#[test]
+fn encode_explains_multiline_file() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), "wpkh(@0/<0;1>/*)\nwpkh(@0/<0;1>/*)\n").unwrap();
+    md().args(["encode", "--in"])
+        .arg(file.path())
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("file has multiple lines"));
+}
+
+#[test]
+fn oversized_descriptor_stops_before_parsing() {
+    md().args(["decompose", "--in", "-"])
+        .write_stdin("x".repeat(65537))
+        .assert()
+        .code(2)
+        .stderr(predicates::str::contains("65536 bytes"));
+}
+
+/// `00000000` says "not known": such a slot takes any key card at its path.
+#[test]
+fn zero_fingerprint_does_not_tell_template_slots_apart() {
+    for (second, together) in [("00000000", true), ("01020304", false)] {
+        let second = format!("@1={second}");
+        let out = md()
+            .args(["encode", "wsh(sortedmulti(2,@0/<0;1>/*,@1/<0;1>/*))"])
+            .args(["--fingerprint", "@0=73c5da0a", "--fingerprint", &second])
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        let err = String::from_utf8(out.stderr).unwrap();
+        assert_eq!(err.contains("cannot be told apart"), together, "{err}");
+    }
 }

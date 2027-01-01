@@ -60,18 +60,20 @@ miniscript = { workspace = true }
 # `Endpoint` are the items `md` adopts from the P3 boundary table, reached as
 # `mnemonic_io_lib::write::...` -- `write` is a `pub mod` with NO root re-export,
 # so an unqualified path is an E0425.
-mnemonic-io-lib = "0.1.7"
+mnemonic-io-lib = "0.2.0"
 # The wallet-form converter's mk1 decoding (D1,
 # `design/IMPLEMENTATION_PLAN_wallet_form_converter.md` §2). A git pin to
-# mk-codec at the merge of the short path form (mnemonic-key PR 74), which reads
+# mk-codec at the commit of the mk-codec-v0.10.0 tag, which reads
 # mk1 version 1 (SPEC_mk1_optional_wallet_tie_v0_4.md), until such a release is
 # on crates.io. The pin is by commit, not `tag =`, because the
 # reproducible-build checks accept only a 40-hex rev. It moves with
 # `ci/repro/vendor-git-sources.txt`, `docs/verify-reproducibility.md` §4 and
 # `.github/workflows/man-pages.yml`.
-mk-codec = { version = "0.9.0", git = "https://github.com/bg002h/mnemonic-key", rev = "44898969f5382f6eed90d444801f523ad7e2e36f" }
+mk-codec = { version = "0.10.0", git = "https://github.com/bg002h/mnemonic-key", rev = "9c0b5a53de87689b3fc5876ce90bcd9034b8e2f3" }
 
 [dev-dependencies]
+# Integration tests can parse output even in a no-default-features build.
+serde_json = "1.0"
 assert_cmd = "2.0"
 predicates = "3.1"
 insta = { version = "1.40", features = ["json"] }

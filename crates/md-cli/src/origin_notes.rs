@@ -100,8 +100,12 @@ pub fn standard_text(d: &Descriptor) -> Option<String> {
     Some(format!("{main} (on a test network {test})"))
 }
 
-/// What `md inspect` and `md decode` print for such a slot instead of `m`.
+/// What `md inspect` and `md decode` print for such a slot instead of `m`. A
+/// field this release does not read may hold the path, so none is ruled out.
 pub fn unstated_text(d: &Descriptor) -> Option<String> {
+    if !d.tlv.unknown.is_empty() {
+        return Some("(md reads no path on the card)".into());
+    }
     Some(format!(
         "(the card states no path; the standard one is {})",
         standard_text(d)?
@@ -127,6 +131,9 @@ pub fn unstated_line(d: &Descriptor) -> Option<String> {
 /// The `unstated_origins` member of `--json`.
 #[cfg(feature = "json")]
 pub fn unstated_json(d: &Descriptor) -> Option<serde_json::Value> {
+    if !d.tlv.unknown.is_empty() {
+        return None;
+    }
     let slots = unstated_slots(d);
     if slots.is_empty() {
         return None;

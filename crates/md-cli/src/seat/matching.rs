@@ -83,6 +83,16 @@ pub fn candidates(decls: &[SlotDecl], cards: &[DecodedCard]) -> Vec<Vec<usize>> 
         .collect()
 }
 
+/// Only on a refusal with manual seats, check whether dropping the directives
+/// would exhaust the same bounded search. Never compose a second wallet.
+pub(super) fn over_limit_without_seats(decls: &[SlotDecl], cards: &[DecodedCard]) -> bool {
+    cards.len() > 6
+        && matches!(
+            enumerate(&candidates(decls, cards), cards.len()),
+            Enumerated::OverBound
+        )
+}
+
 /// Enumerate perfect matchings by depth-first assignment of slots in index
 /// order, bounded at [`MATCHING_BOUND`].
 ///
@@ -594,6 +604,18 @@ mod tests {
             );
         }
         assert!(msg.contains("--seat"), "{msg}");
+    }
+
+    #[test]
+    fn seat_retry_advice_accounts_for_matching_limit() {
+        for (fixture, large) in [(V_BOUND_SEAT, false), (V_CAP, true)] {
+            let c = case(fixture);
+            let msg =
+                crate::seat::disposition::no_order_named(2, &c.cards, Some(&c.decls)).to_string();
+            assert_eq!(msg.contains("leave --seat out"), !large, "{msg}");
+            assert_eq!(msg.contains("720"), large, "{msg}");
+            assert!(msg.contains("Compare the first two addresses"), "{msg}");
+        }
     }
 
     #[test]

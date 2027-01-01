@@ -22,11 +22,12 @@ const UNKNOWN_VERSION: &str = "md1vgjtvyyy5jmpprjjtvyy49gqpsgwzyxhdmf46v9dqfmj";
 
 #[test]
 fn reader_unknown_field_is_shown_in_json_only() {
-    const T3: &str = "md: codec error: md1 field 0x04 is not one this release reads\n";
+    const T3: &str = "md: codec error: md1 field 0x04 is not one this release reads\nnote: Keep the card. Use a version of md that reads it.\n";
     for verb in ["decode", "inspect"] {
         let (code, out, err) = md(&[verb, UNKNOWN_FIELD]);
         assert_eq!(code, Some(2), "{verb}");
         assert!(err.ends_with(T3), "{verb}: {err}");
+        assert!(!err.contains("no keys"), "{err}");
         // The known part: the first line is the one the card without the field gives.
         let known = md(&[verb, PLAIN]).1;
         assert_eq!(out.lines().next(), known.lines().next(), "{verb}: {out}");
@@ -40,6 +41,7 @@ fn reader_unknown_field_is_shown_in_json_only() {
         let (code, out, err) = md(&[verb, "--json", UNKNOWN_FIELD]);
         assert_eq!(code, Some(2), "{verb} --json");
         assert!(err.ends_with(T3), "{verb} --json: {err}");
+        assert!(!err.contains("no keys"), "{err}");
         let flat: String = out.split_whitespace().collect();
         assert!(flat.contains(r#""unknown":[[4,"4299",16]]"#), "{out}");
         for member in [
@@ -82,6 +84,22 @@ fn both_reserved_fields_are_shown_once_in_order() {
                 "unknown field 0x04: 1 bits, 80",
                 "unknown field 0x05: 2 bits, c0"
             ]
+        );
+    }
+}
+
+/// A keyless card that states no path is not shown as the master key `m`, even
+/// when it holds a field this release does not read.
+#[test]
+fn reader_unknown_field_card_without_a_path_is_not_shown_at_m() {
+    const CARD: &str = "md1pqqgqpss3vzzny2rrs9t6fewgx2";
+    for verb in ["decode", "inspect"] {
+        let (code, out, err) = md(&[verb, CARD]);
+        assert_eq!(code, Some(2), "{verb}");
+        let shown = format!("{out}{err}");
+        assert!(
+            shown.contains("  @0: (md reads no path on the card)\n"),
+            "{verb}: {shown}"
         );
     }
 }

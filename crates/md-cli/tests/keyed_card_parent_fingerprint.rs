@@ -241,3 +241,24 @@ fn keyless_card_with_different_paths_gets_a_note_only() {
          which seed goes with those keys.",
     ));
 }
+
+#[test]
+fn single_unknown_fingerprint_is_named() {
+    for value in [None, Some("@1=00000000")] {
+        let mut args = vec![
+            "encode",
+            "wsh(sortedmulti(2,@0/48'/1'/0'/2'/<0;1>/*,@1/48'/1'/1'/2'/<0;1>/*))",
+            "--network",
+            "signet",
+            "--fingerprint",
+            "@0=11223344",
+        ];
+        if let Some(v) = value {
+            args.extend(["--fingerprint", v]);
+        }
+        md().args(args)
+            .assert()
+            .success()
+            .stderr(contains("no master fingerprint for @1,"));
+    }
+}

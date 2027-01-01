@@ -11,7 +11,7 @@ const Y: &str = "xpub6DzhyrnFFYQ1HimDiM388xHnDiRPNdZJFBmmxge3Y1WWcHLtMJLfRuhRHqn
 
 const NO_FORM_BLOCK: &str =
     "note: coordinators for this descriptor (verified versions only; newer: unmeasured):
-  Liana 8.0-15.0: refuses (legacy wrapper)
+  Liana 8.0-15.0: refuses (requires wsh or tr)
   Nunchuk 2.1.1: unproven (not measured for this policy)
   Bitcoin Core 24.2-31.1: unproven (not measured for this policy)
 ";
@@ -125,7 +125,7 @@ fn q1_c1_descriptor_multipath_no_chain_unchanged() {
     assert!(
         err.contains(
             "note: coordinators for this descriptor, multipath form (verified versions only; newer: unmeasured):
-  Liana 8.0-15.0: refuses (legacy wrapper)
+  Liana 8.0-15.0: refuses (requires wsh or tr)
   Nunchuk 2.1.1: unproven (not measured for this policy)
   Bitcoin Core 24.2-28.4: refuses (the <0;1> multipath spelling (use --chain 0 and --chain 1))
   Bitcoin Core 29.4-31.1: unproven (not measured for this policy)

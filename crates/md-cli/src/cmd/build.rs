@@ -289,6 +289,13 @@ pub(crate) fn refuse_path_below_a_key(
 }
 
 pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliError> {
+    build_with_origins(args).map(|(descriptor, _)| descriptor)
+}
+
+/// Return the same implicit origins we name on stderr, for descriptor JSON.
+pub(super) fn build_with_origins(
+    args: &DescriptorInput<'_>,
+) -> Result<(Descriptor, Vec<u8>), CliError> {
     // Defense in depth — clap's ArgGroup::required(true) is the primary guard;
     // this catches the case where it ever fails (clap regression, a custom
     // invocation bypassing the parser) and routes to a clean exit-64 Usage
@@ -349,7 +356,15 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
             .filter(|k| !filled.contains(&k.i) || has_fp(k.i))
             .cloned()
             .collect();
-        crate::cmd::encode::refuse_key_origin_contradiction(&descriptor, &judged, &filled)?;
+        if let Err(error) =
+            crate::cmd::encode::refuse_key_origin_contradiction(&descriptor, &judged, &filled)
+        {
+            if let Some(path) = args.path {
+                let parsed = crate::parse::path::parse_path(path, template, args.network)?;
+                crate::parse::path::refuse_lost_marks(&parsed)?;
+            }
+            return Err(error);
+        }
         // `--path m` puts the key at the master itself. The descriptor would
         // print it anew as a key of depth 0, which no wallet exported.
         if args.path.is_some() {
@@ -384,13 +399,14 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
                     });
                 }
             }
-            let shown: Vec<u8> = filled.iter().copied().filter(|&i| has_fp(i)).collect();
+            let shown: Vec<u8> = filled.into_iter().filter(|&i| has_fp(i)).collect();
             if let Some(line) = crate::origin_notes::filled_in_descriptor_line(&descriptor, &shown)
             {
                 eprintln!("{line}");
             }
+            return Ok((descriptor, shown));
         }
-        return Ok(descriptor);
+        return Ok((descriptor, Vec::new()));
     }
     // Phrase path. mstring display-grouping (SPEC §3.2): strip separators so a
     // grouped or unbroken card both re-ingest.
@@ -410,7 +426,7 @@ pub fn build_descriptor(args: &DescriptorInput<'_>) -> Result<Descriptor, CliErr
     // what Acceptance 5 forbids.
     crate::parse::reuse::check_descriptor(&descriptor, crate::parse::reuse::Disposition::Refuse)?;
     refuse_key_reuse_across_slots(&descriptor, args.cmd)?;
-    Ok(descriptor)
+    Ok((descriptor, Vec::new()))
 }
 
 /// SPEC P1's per-datum precedence (`design/SPEC_wallet_form_converter.md`

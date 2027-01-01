@@ -22,7 +22,7 @@ fn md(args: &[&str]) -> (Option<i32>, String, String) {
     )
 }
 
-const T3: &str = "md1 field 0x04 is not one this release reads";
+const T3: &str = "md1 field 0x04 is not one this release reads\nnote: Keep the card. Use a version of md that reads it.";
 
 fn run(head: &[&str], tail: &[&str]) -> (Option<i32>, String, String) {
     md(&[head, tail].concat())
@@ -196,25 +196,20 @@ fn unsupported_version_is_refused_by_every_reader_naming_it_wanted() {
 }
 
 #[test]
-fn an_older_card_names_the_md_that_reads_it() {
-    const OLDER: &str = "note: Keep the card. It may be an older one, which md 0.24.0 reads: https://github.com/bg002h/descriptor-mnemonic/releases/tag/descriptor-mnemonic-md-cli-v0.24.0";
-    const OTHER: &str = "note: Keep the card. Use a version of md that reads it.";
-    let older: &[u8] = &[4, 8, 9, 17, 20, 24];
-    let other: &[u8] = &[0, 2, 3, 5, 7, 16, 25, 31];
-    for (versions, note) in [(older, OLDER), (other, OTHER)] {
-        for &v in versions {
-            for cards in cards_at(v) {
-                let cards: Vec<&str> = cards.iter().map(String::as_str).collect();
-                assert_eq!(
-                    run(&["decode"], &cards),
-                    (
-                        Some(2),
-                        String::new(),
-                        format!("md: codec error: {}\n{note}\n", mismatch(v))
-                    ),
-                    "v{v} {cards:?}"
-                );
-            }
+fn a_card_of_an_earlier_release_gets_the_keep_line() {
+    const NOTE: &str = "note: Keep the card. Use a version of md that reads it.";
+    for v in [0, 2, 3, 4, 5, 7, 8, 9, 16, 17, 20, 24, 25, 31] {
+        for cards in cards_at(v) {
+            let cards: Vec<&str> = cards.iter().map(String::as_str).collect();
+            assert_eq!(
+                run(&["decode"], &cards),
+                (
+                    Some(2),
+                    String::new(),
+                    format!("md: codec error: {}\n{NOTE}\n", mismatch(v))
+                ),
+                "v{v} {cards:?}"
+            );
         }
     }
     // A card that an earlier md made.
@@ -225,7 +220,7 @@ fn an_older_card_names_the_md_that_reads_it() {
     let cards: Vec<&str> = first.split_whitespace().collect();
     let (code, out, err) = run(&["decode"], &cards);
     assert_eq!((code, out.as_str()), (Some(2), ""), "{err}");
-    assert!(err.ends_with(&format!("{OLDER}\n")), "{err}");
+    assert!(err.ends_with(&format!("{NOTE}\n")), "{err}");
 }
 
 /// `card` with its last character changed: one correctable error.
@@ -242,6 +237,7 @@ fn unsupported_version_repair_keeps_one_cards_correction_and_exits_22_wanted() {
         for cards in &cards_at(v)[..2] {
             let (code, out, err) = run(&["repair"], &[&damaged(&cards[0])]);
             assert_eq!(code, Some(22), "v{v}: {err}");
+            assert!(err.contains("Keep the card."));
             assert!(out.contains(&cards[0]), "{out}");
             let said: Vec<&str> = err
                 .lines()
@@ -278,6 +274,7 @@ fn unsupported_version_damaged_or_mixed_chunk_set_is_refused_wanted() {
         }
         let (code, out, err) = run(&["repair"], &damaged_set);
         assert_eq!(code, Some(22), "v{v}: {err}");
+        assert!(err.contains("Keep the card."));
         for card in &set {
             assert!(out.lines().any(|l| l == card), "{out}");
         }

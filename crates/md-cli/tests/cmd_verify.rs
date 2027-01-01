@@ -340,7 +340,7 @@ fn verify_own_card(template: &str, flags: &[&str]) -> (Option<i32>, String, Stri
 /// no key gets the warning of `md decode` beside it.
 #[test]
 fn verify_warns_of_a_path_without_a_key() {
-    const W1: &str = "warning: this card can be spent with NO key when: older(1). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(1) is 1 blocks after each coin confirms. The card carries no record of how it was made; this is read from the policy itself.";
+    const W1: &str = "warning: this card can be spent with NO key when: older(1). A path there needs no secret at all: once its timelock condition is met, anyone who has this policy and its public keys can spend it. older(1) is 1 block after each coin confirms. The card carries no record of how it was made; this is read from the policy itself.";
     const W2: &str = "warning: this card can be spent with NO key, NO secret and NO timelock: anyone who has this policy and its public keys can spend it now. The card carries no record of how it was made; this is read from the policy itself.";
     let rows: [(&str, &[&str], &str); 5] = [
         ("wsh(or_d(pk(@0/<0;1>/*),older(1)))", &[], W1),

@@ -1045,8 +1045,8 @@ fn main() -> ExitCode {
             // Whatever a parser quoted from an argument is not printed back
             // (MDE-W5).
             eprintln!("md: {}", no_echo::shown(&e.to_string()));
-            if let CliError::Codec(md_codec::Error::WireVersionMismatch { got }) = &e {
-                eprintln!("{}", keep_card_note(*got));
+            if let CliError::Codec(error) = &e {
+                print_keep_card_note(error);
             }
             e.exit_code()
         }
@@ -1058,16 +1058,17 @@ fn main() -> ExitCode {
     ExitCode::from(out::exit_code(code))
 }
 
-/// What goes with the refusal of a card by its version. md 0.24.0 and earlier
-/// had a flag beside the number in the first character, so their versions 4 and
-/// 8 read as six numbers here. The number alone does not prove such a card.
-fn keep_card_note(got: u8) -> &'static str {
-    match got {
-        4 | 8 | 9 | 17 | 20 | 24 => {
-            "note: Keep the card. It may be an older one, which md 0.24.0 reads: \
-             https://github.com/bg002h/descriptor-mnemonic/releases/tag/descriptor-mnemonic-md-cli-v0.24.0"
-        }
-        _ => "note: Keep the card. Use a version of md that reads it.",
+/// The note that goes with the refusal of a card this release cannot read.
+const KEEP_CARD_NOTE: &str = "note: Keep the card. Use a version of md that reads it.";
+
+fn print_keep_card_note(error: &md_codec::Error) {
+    if matches!(
+        error,
+        md_codec::Error::WireVersionMismatch { .. }
+            | md_codec::Error::UnknownTlv { .. }
+            | md_codec::Error::VersionDisagrees { .. }
+    ) {
+        eprintln!("{KEEP_CARD_NOTE}");
     }
 }
 
@@ -1250,9 +1251,14 @@ fn dispatch(c: Command) -> Result<u8, CliError> {
                 experimental,
                 accept_coin_type_mismatch,
             });
-            if done.is_err() && lines > 1 && in_file.as_deref() == Some(std::path::Path::new("-")) {
+            if let Some(path) = in_file.as_deref().filter(|_| done.is_err() && lines > 1) {
+                let source = if path == std::path::Path::new("-") {
+                    "stdin"
+                } else {
+                    "input file"
+                };
                 eprintln!(
-                    "note: stdin has multiple lines. md encode takes one template at a time."
+                    "note: {source} has multiple lines. md encode takes one template at a time."
                 );
             }
             done

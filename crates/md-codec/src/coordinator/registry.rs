@@ -85,7 +85,7 @@ const LIANA_CLAUSES: &[Clause] = &[
     },
     Clause {
         reason: Reason {
-            class: "legacy wrapper",
+            class: "requires wsh or tr",
             cite: "liana analysis.rs:586-587 (wsh or tr only)",
         },
         reads: S,

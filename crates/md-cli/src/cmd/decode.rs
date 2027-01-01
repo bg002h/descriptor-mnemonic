@@ -137,10 +137,12 @@ pub fn run(
     // origins through the whole normative renderer and rewriting every vector's
     // `.template`, which is a design change and is still filed under F-219.
     emit_origins_stderr(&descriptor, &mut std::io::stderr());
-    crate::output_advisory::emit_output_class_advisory(
-        crate::output_advisory::OutputClass::Template,
-        &mut std::io::stderr(),
-    );
+    if descriptor.tlv.unknown.is_empty() {
+        crate::output_advisory::emit_output_class_advisory(
+            crate::output_advisory::OutputClass::Template,
+            &mut std::io::stderr(),
+        );
+    }
     crate::output_advisory::emit_shown_origin_warning(&descriptor, &mut std::io::stderr());
     crate::output_advisory::emit_fingerprint_privacy_note(
         &descriptor,

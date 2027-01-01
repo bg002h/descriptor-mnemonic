@@ -226,6 +226,7 @@ fn only_parents_differ(
     command: &md_codec::Descriptor,
 ) -> Option<String> {
     let (mut of_card, mut of_command) = (card.clone(), command.clone());
+    let mut unknown = false;
     let mut lines = Vec::new();
     for ((i, a), (_, b)) in of_card
         .tlv
@@ -235,6 +236,7 @@ fn only_parents_differ(
         .zip(of_command.tlv.pubkeys.iter_mut().flatten())
     {
         if a.parent_fingerprint != b.parent_fingerprint {
+            unknown |= a.parent_fingerprint == [0; 4];
             lines.push(format!(
                 "@{i} (card {}, command {})",
                 crate::format::text::hex(&a.parent_fingerprint),
@@ -248,9 +250,13 @@ fn only_parents_differ(
     }
     Some(format!(
         "\n      Only the parent fingerprint of a key differs: {}. The keys, the paths and the \
-         addresses are the same, the xpub text is not. 00000000 means that it was not known \
-         when the card was made.",
-        lines.join(", ")
+         addresses are the same, the xpub text is not.{}",
+        lines.join(", "),
+        if unknown {
+            " 00000000 means that it was not known when the card was made."
+        } else {
+            ""
+        }
     ))
 }
 
@@ -282,4 +288,21 @@ fn card_holds_more(
     .into_iter()
     .filter_map(|(lacks, what, how)| lacks.then_some((what, how)))
     .collect()
+}
+
+#[test]
+fn known_card_parent_needs_no_zero_explanation() {
+    use crate::parse::{keys::parse_key, template::parse_template};
+    let key = parse_key("@0=tpubDC8msFGeGuwnKG9Upg7DM2b4DaRqg3CUZa5g8v2SRQ6K4NSkxUgd7HsL2XVWbVm39yBA4LAxysQAm397zwQSQoQgewGiYZqrA9DsP4zbQ1M",crate::parse::keys::ScriptCtx::SingleSig, bitcoin::Network::Signet).unwrap();
+    let mut card = parse_template("wpkh(@0/<0;1>/*)", &[key], &[]).unwrap();
+    card.tlv.pubkeys.as_mut().unwrap()[0].1.parent_fingerprint = [1; 4];
+    let mut command = card.clone();
+    command.tlv.pubkeys.as_mut().unwrap()[0]
+        .1
+        .parent_fingerprint = [0; 4];
+    assert!(
+        !only_parents_differ(&card, &command)
+            .unwrap()
+            .contains("00000000 means")
+    );
 }
