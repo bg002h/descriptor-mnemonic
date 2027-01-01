@@ -60,7 +60,7 @@ miniscript = { workspace = true }
 # `Endpoint` are the items `md` adopts from the P3 boundary table, reached as
 # `mnemonic_io_lib::write::...` -- `write` is a `pub mod` with NO root re-export,
 # so an unqualified path is an E0425.
-mnemonic-io-lib = "0.1.7"
+mnemonic-io-lib = "0.2.0"
 # The wallet-form converter's mk1 decoding (D1,
 # `design/IMPLEMENTATION_PLAN_wallet_form_converter.md` §2). A git pin to
 # mk-codec at the commit of the mk-codec-v0.10.0 tag, which reads

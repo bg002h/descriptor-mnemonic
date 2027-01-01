@@ -516,3 +516,21 @@ fn md12c_json_out_dev_stdout_onto_a_redirect_is_refused() {
 mod same_file;
 #[cfg(unix)]
 use same_file::{SAME_AS_IN, SAME_AS_MK1, SAME_AS_STDOUT};
+
+/// A name that ends in `/` or `/.` names a directory: the open fails, and no file is made under the
+/// name without that end.
+#[test]
+fn an_out_name_ending_in_a_slash_writes_no_file() {
+    for name in ["new/", "new/."] {
+        let d = tempfile::tempdir().unwrap();
+        let o = run(in_dir(d.path(), &["encode", T, "--out", name]));
+        assert_eq!(rc(&o), 32, "{name}: {}", se(&o));
+        assert!(
+            se(&o).contains("md: cannot write the output: the --out file: "),
+            "{name}: {}",
+            se(&o)
+        );
+        assert_eq!(so(&o), "", "{name}");
+        assert_eq!(std::fs::read_dir(d.path()).unwrap().count(), 0, "{name}");
+    }
+}

@@ -550,9 +550,9 @@ dependencies = [
 
 [[package]]
 name = "mnemonic-io-lib"
-version = "0.1.7"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d93b5b3b4ecffffba3073f0ab02cf89607ce1363ef6315fe28e45526f1d7cf72"
+checksum = "ab13a5adb3fde64c96b9b2bf4577ebd5555b9deea43ec4ac14dcfa4f7e6af04a"
 
 [[package]]
 name = "normalize-line-endings"

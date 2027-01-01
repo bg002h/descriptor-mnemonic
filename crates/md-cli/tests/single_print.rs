@@ -105,6 +105,16 @@ fn encode_group_size_groups_stdout() {
     assert_eq!(text(&o.stderr), format!("{CSID}{FP_WARN}{WATCH_NOTE}"));
 }
 
+/// What the IO library says before it writes a file on a system that is not Unix, where it cannot
+/// make the file owner-only; empty on Unix.
+fn lib_warning() -> &'static str {
+    if cfg!(unix) {
+        ""
+    } else {
+        "Warning: owner-only file permissions cannot be enforced here. Use a private destination.\n"
+    }
+}
+
 #[test]
 fn encode_out_writes_the_stdout_bytes() {
     let grouped = text(&encode(&["--group-size", "5"]).stdout);
@@ -114,7 +124,10 @@ fn encode_out_writes_the_stdout_bytes() {
     assert_eq!(o.status.code(), Some(0));
     assert_eq!(text(&o.stdout), "");
     assert_eq!(std::fs::read_to_string(&f).unwrap(), grouped);
-    assert_eq!(text(&o.stderr), format!("{CSID}{FP_WARN}{WATCH_NOTE}"));
+    assert_eq!(
+        text(&o.stderr),
+        format!("{CSID}{FP_WARN}{}{WATCH_NOTE}", lib_warning())
+    );
 }
 
 #[test]
